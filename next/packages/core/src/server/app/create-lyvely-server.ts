@@ -5,6 +5,7 @@ import { mountModules, type AnyLyvelyModule, type ModuleRouters } from '../modul
 import { resolveConfig, type LyvelyConfig } from '../platform/config';
 import { LyvelyPlatform } from '../platform/platform';
 import type { PolicyOverride } from '../platform/policies';
+import { watchContentChanges } from '../live/content-changes';
 import { coreModule } from './core.module';
 import { coreRouter } from './core.router';
 import { createHttpServer } from './create-server';
@@ -49,18 +50,28 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
     /** Applies migrations of core and every module, runs module setup hooks and starts listening. */
     async start({ port = 8080, host }: { port?: number; host?: string } = {}) {
       const database = typeof options.database === 'string' ? createDatabase(options.database) : options.database;
+      let stopWatching: (() => Promise<void>) | undefined;
       try {
         for (const module of modules) {
           if (module.migrations) await database.migrate(module.migrations, { table: migrationsTable(module.id) });
         }
+        stopWatching = await watchContentChanges(database, platform.live);
         for (const module of modules) await module.setup?.(platform);
       } catch (error) {
+        await stopWatching?.();
         await database.close();
         throw error;
       }
 
       const http = createHttpServer({ router, db: database.db, platform });
-      const address: AddressInfo = await http.listen(port, host);
+      let address: AddressInfo;
+      try {
+        address = await http.listen(port, host);
+      } catch (error) {
+        await stopWatching?.();
+        await database.close();
+        throw error;
+      }
 
       return {
         address,
@@ -68,6 +79,7 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
         db: database.db,
         async stop() {
           await http.close();
+          await stopWatching?.();
           await database.close();
         },
       };

@@ -15,6 +15,20 @@
       "when": 1793456885460,
       "tag": "0001_profile-settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793456885461,
+      "tag": "0002_content-notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793456885462,
+      "tag": "0003_generic-notifications",
+      "breakpoints": true
     }
   ]
 }

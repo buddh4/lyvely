@@ -10,7 +10,6 @@ import {
   roleLevel,
   roleOfLevel,
   type ContentChangeAction,
-  type ContentChangedEvent,
   type ContentModel,
   type ContentTypeDefinition,
   type ProfileRole,
@@ -257,14 +256,5 @@ const events: Record<ContentChangeAction, EventDefinition<ContentEventPayload>> 
 
 async function afterWrite(context: WriteContext, action: ContentChangeAction, row: ContentRow) {
   const model = toContentModel(row);
-  context.platform.live.publishProfileEvent<ContentChangedEvent>({
-    kind: 'content.changed',
-    action,
-    pid: row.pid,
-    cid: row.id,
-    contentType: row.type,
-    visibility: roleOfLevel(row.visibility),
-    model: action === 'deleted' ? null : model,
-  });
   await context.platform.events.emit(events[action], { db: context.db, model, actor: context.user });
 }

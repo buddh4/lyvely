@@ -30,7 +30,7 @@ export interface ContentChangedEvent extends ProfileLiveEvent {
   model: ContentModel | null;
 }
 
-/** First event of every subscription: from here on no event is missed, so clients may (re)load state. */
+/** Subscription is active. Also sent after notification gaps: clients must replace their snapshot. */
 export interface LiveReadyEvent {
   kind: 'live.ready';
 }

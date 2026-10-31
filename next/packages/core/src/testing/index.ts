@@ -20,6 +20,7 @@ function createPgliteDatabase(): Database {
   const db = drizzle({ client });
   return {
     db: db as unknown as Db,
+    listen: (channel, onPayload) => client.listen(channel, onPayload),
     migrate: (migrationsFolder, options) => migrate(db, { migrationsFolder, migrationsTable: options?.table }),
     close: () => client.close(),
   };

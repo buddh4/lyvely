@@ -1,13 +1,13 @@
 import { EventPublisher } from '@orpc/server';
-import type { ProfileLiveEvent, UserLiveEvent } from '@/shared';
+import type { LiveReadyEvent, ProfileLiveEvent, UserLiveEvent } from '@/shared';
 
 /**
- * In-process pub/sub for live events.
- *
- * Running more than one server instance needs a Redis bridge that forwards `publish*` calls between instances.
+ * Local fan-out to connected clients. Content changes originate from database notifications.
+ * Custom module/user events published here remain local to this server.
  */
 export class LiveBus {
-  private readonly profiles = new EventPublisher<Record<string, ProfileLiveEvent>>();
+  private readonly profiles = new EventPublisher<Record<string, ProfileLiveEvent | LiveReadyEvent>>();
+  private readonly profileSubscribers = new Map<string, number>();
   private readonly users = new EventPublisher<Record<string, UserLiveEvent>>();
 
   publishProfileEvent<TEvent extends ProfileLiveEvent>(event: TEvent) {
@@ -20,7 +20,32 @@ export class LiveBus {
 
   /** Registers the subscription immediately; events published afterwards are buffered until read. */
   subscribeProfile(pid: string, signal?: AbortSignal) {
-    return this.profiles.subscribe(pid, { signal });
+    const events = this.profiles.subscribe(pid, { signal });
+    if (signal?.aborted) return events;
+    this.profileSubscribers.set(pid, (this.profileSubscribers.get(pid) ?? 0) + 1);
+    const subscribers = this.profileSubscribers;
+    let cleaned = false;
+    function cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      signal?.removeEventListener('abort', cleanup);
+      const remaining = (subscribers.get(pid) ?? 1) - 1;
+      if (remaining) subscribers.set(pid, remaining);
+      else subscribers.delete(pid);
+    }
+    signal?.addEventListener('abort', cleanup, { once: true });
+    return (async function* () {
+      try {
+        yield* events;
+      } finally {
+        cleanup();
+      }
+    })();
+  }
+
+  /** Notification gaps cannot be replayed; clients must replace their snapshot. */
+  resyncProfiles() {
+    for (const pid of this.profileSubscribers.keys()) this.profiles.publish(pid, { kind: 'live.ready' });
   }
 
   subscribeUser(uid: string, signal?: AbortSignal) {

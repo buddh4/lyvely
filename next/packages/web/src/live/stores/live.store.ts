@@ -91,8 +91,8 @@ export const useLiveStore = defineStore('live', () => {
     void follow(
       (client, signal) => client.core.live.profile({ pid }, { signal }) as Promise<AsyncIterable<V2LiveEvent>>,
       controller.signal,
-      // Events published while disconnected are lost, so streams reload their head once subscribed again.
-      () => emitLocalLiveEvent({ module: 'content', name: ContentUpdateStateLiveEvent.eventName, pid, updatesAvailable: true } as ILiveEvent)
+      // Replace snapshots after reconnecting: missed changes can include edits and deletions.
+      () => emitLocalLiveEvent({ module: 'content', name: 'resync', pid } as ILiveEvent)
     );
   }
 

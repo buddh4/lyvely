@@ -1,3 +1,4 @@
+import { getProfileAccess } from '../profiles/profiles.service';
 import { z } from 'zod';
 import { authedProcedure, publicProcedure, requireProfile } from '../rpc/procedures';
 import { canSee, zId, type LiveReadyEvent, type ProfileLiveEvent, type UserLiveEvent } from '@/shared';
@@ -15,7 +16,9 @@ export const liveRouter = {
       yield { kind: 'live.ready' };
 
       for await (const event of events) {
-        if (canSee(context.role, event.visibility)) yield event;
+        const access = await getProfileAccess(context.db, input.pid, context.user);
+        if (!access) return;
+        if (!('visibility' in event) || canSee(access.role, event.visibility)) yield event;
       }
     }),
 

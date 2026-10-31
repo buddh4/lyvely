@@ -2,6 +2,7 @@ import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
+import { listenPostgres, type DatabaseNotifications } from './notifications';
 
 export type Db = PgDatabase<PgQueryResultHKT>;
 
@@ -10,7 +11,7 @@ export interface MigrateOptions {
   table?: string;
 }
 
-export interface Database {
+export interface Database extends DatabaseNotifications {
   db: Db;
   migrate(migrationsFolder: string, options?: MigrateOptions): Promise<void>;
   close(): Promise<void>;
@@ -22,6 +23,7 @@ export function createDatabase(url: string): Database {
   const db = drizzle({ client: pool });
   return {
     db: db as unknown as Db,
+    listen: (channel, onPayload, onReconnect) => listenPostgres(url, channel, onPayload, onReconnect),
     migrate: (migrationsFolder, options) =>
       migrate(db, { migrationsFolder, migrationsTable: options?.table }),
     close: () => pool.end(),

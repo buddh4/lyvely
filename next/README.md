@@ -133,8 +133,49 @@ cd examples/polls-project && pnpm install --force && pnpm test
 
 - Remaining v1 screens: registration, account settings, profile settings, tags, notifications, invitations, avatars
 - Moving stores from the bridge to the v2 clients, then removing `legacy-interface` and `legacy-common`
-- Redis bridge for `LiveBus` (needed for more than one server instance)
+- Distributed transport for custom module/user live events (content updates already use PostgreSQL)
 - Session refresh and revocation (sessions are 30-day JWT cookies)
 - Global (non-profile) permissions and features
 - Invitations (`profiles.setMember` stands in), tags, archiving, streams, files, notifications, mails, i18n
 - Package names are `@lyvely-next/*` until the v2 packages replace the v1 ones on npm
+
+## Database-driven live content
+
+Content inserts, updates and deletes (including direct SQL) are tracked by a PostgreSQL trigger.
+Each server holds a dedicated `LISTEN lyvely_content` connection and forwards committed changes to its
+local WebSocket/SSE subscribers. The same trigger and listener API run in PGlite tests.
+
+Notifications contain identifiers and routing metadata; the server loads the current model and checks
+subscriber access before delivery. Soft deletes and visibility/profile changes remove old cached copies.
+Domain events remain in the content service and retain their actor information.
+
+Notifications are not a durable event log. On database-listener reconnection, active profile subscriptions
+receive `live.ready` again. Clients must subscribe first, load/replace their snapshot, and buffer changes
+while loading. They must also replace snapshots after WebSocket reconnection. The web content stream
+reloads on changes and resynchronization. Custom module and user events published through `LiveBus`
+remain local to the publishing server.
+
+### Tracking another table
+
+The reusable `notify_entity_change` trigger takes a channel, an allowlist mapping payload keys to column
+names, and an optional soft-delete timestamp column. For example, profiles can use their own ID as the
+profile routing key, without needing content's `pid` or `deleted_at` columns:
+
+```sql
+CREATE TRIGGER profile_change AFTER INSERT OR UPDATE OR DELETE ON profiles
+FOR EACH ROW EXECUTE FUNCTION notify_entity_change(
+  'lyvely_profiles',
+  '{"id":"id","pid":"id","visibility":"visibility"}'
+);
+```
+
+Each notification contains `schema`, `table`, `operation`, `previous`, and `current`. Selected metadata
+is included in each row snapshot along with a reserved `deleted` flag (false when no soft-delete column
+is configured). Inserts have `previous: null`; hard deletes have `current: null`. The mapping defaults to
+`{"id":"id"}` when omitted. Unknown columns fail the write so configuration errors cannot silently break
+routing. Keep the mapping limited to small identifiers and access metadata, within PostgreSQL's notification
+payload limit.
+
+Content uses the same function with `deleted_at` as its third argument. This migration installs only the
+content trigger; the profile example also needs a server listener/model mapper before it can deliver
+profile updates to clients.

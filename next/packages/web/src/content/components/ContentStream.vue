@@ -6,6 +6,7 @@ import {
   ContentModel,
   ContentRequestFilter,
   ContentUpdateStateLiveEvent,
+  type ILiveProfileEvent,
   StreamDirection,
   useContentStreamClient,
 } from '@lyvely-next/legacy-interface';
@@ -91,15 +92,37 @@ function selectTag(tagId: string) {
   filter.value.addTagId(tagId);
 }
 
-function onContentUpdate(evt: ContentUpdateStateLiveEvent) {
-  if (
-    evt.pid === profile.value?.id &&
-    evt.updatesAvailable &&
-    filter.value.parentId === evt.parentId
-  ) {
-    stream.loadHead();
+let refreshPending = false;
+let refreshing = false;
+let acceptingUpdates = false;
+
+// Replace the snapshot: loading only the head misses edits, deletes, and visibility changes.
+function onContentUpdate(evt: ILiveProfileEvent) {
+  if (evt.pid !== profile.value?.id) return;
+  resetHistory();
+  refreshPending = true;
+  void refreshSnapshot();
+}
+
+async function refreshSnapshot() {
+  if (!acceptingUpdates || refreshing || isLoading.value) return;
+  refreshing = true;
+  try {
+    while (refreshPending && acceptingUpdates) {
+      refreshPending = false;
+      await stream.reload();
+      error.value = undefined;
+    }
+  } catch (e) {
+    error.value = 'content.stream.initError';
+    console.error(e);
+  } finally {
+    refreshing = false;
   }
 }
+watch(isLoading, (loading) => {
+  if (!loading && refreshPending) void refreshSnapshot();
+});
 
 const contentStore = useContentStore();
 const onContentCreated = (content: ContentModel) => {
@@ -150,16 +173,21 @@ onMounted(() => {
     scrolled.value = true;
   }
 
+  live.on('content', ContentUpdateStateLiveEvent.eventName, onContentUpdate);
+  live.on('content', 'resync', onContentUpdate);
   initOrRestore().then(() => {
-    live.on('content', ContentUpdateStateLiveEvent.eventName, onContentUpdate);
+    acceptingUpdates = true;
+    if (refreshPending) void refreshSnapshot();
     unWatchFilter = watch(filter, () => stream.reload(), { deep: true });
     contentStore.onContentCreated('*', onContentCreated);
   });
 });
 
 onUnmounted(() => {
+  acceptingUpdates = false;
   if (unWatchFilter) unWatchFilter();
   live.off('content', ContentUpdateStateLiveEvent.eventName, onContentUpdate);
+  live.off('content', 'resync', onContentUpdate);
   contentStore.offContentCreated('*', onContentCreated);
 });
 </script>
