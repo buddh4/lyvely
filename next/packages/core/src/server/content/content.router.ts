@@ -1,0 +1,43 @@
+import { z } from 'zod';
+import { publicProcedure, requireProfile } from '../rpc/procedures';
+import { zId } from '@/shared';
+import { requireContent } from './content.middleware';
+import { loadStreamHead, loadStreamTail, toContentModel } from './content.service';
+
+const streamState = z.object({
+  head: z.number().optional(),
+  headIds: z.array(zId).max(100).optional(),
+  tail: z.number().optional(),
+  tailIds: z.array(zId).max(100).optional(),
+  isEnd: z.boolean().optional(),
+});
+
+export const contentRouter = {
+  /**
+   * Pages through the profile stream: visible content of all types, newest first. `tail` loads older entries,
+   * `head` newer ones; pass the returned `state` back to continue.
+   */
+  stream: publicProcedure
+    .input(
+      z.object({
+        pid: zId,
+        /** Children of this content; root content if omitted. */
+        parentId: zId.optional(),
+        direction: z.enum(['tail', 'head']).default('tail'),
+        state: streamState.default({}),
+        batchSize: z.number().int().min(1).max(100).default(25),
+      })
+    )
+    .use(requireProfile(), (input) => input.pid)
+    .handler(({ context, input }) => {
+      const query = { ...input, parentId: input.parentId ?? null, role: context.role };
+      return input.direction === 'head' ? loadStreamHead(context.db, query) : loadStreamTail(context.db, query);
+    }),
+
+  /** Any visible content of the profile, regardless of its type. */
+  get: publicProcedure
+    .input(z.object({ pid: zId, cid: zId }))
+    .use(requireProfile(), (input) => input.pid)
+    .use(requireContent('read'), (input) => input.cid)
+    .handler(({ context }) => toContentModel(context.content)),
+};

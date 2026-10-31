@@ -1,0 +1,115 @@
+import { z } from 'zod';
+import type { Feature } from './features';
+import type { Permission } from './permissions';
+import type { ProfileRole } from './roles';
+
+export const zId = z.uuid();
+
+/** Metadata of a content entry, in the shape v1's `ContentMetadataModel` used. */
+export interface ContentMeta {
+  createdBy: string;
+  /** Who the content is shown as written by. v2 only creates content as users so far. */
+  createdAs: { type: 'user' | 'profile' | 'organization'; authorId: string };
+  createdAt: Date;
+  updatedAt: Date;
+  parentId: string | null;
+  /** Sort key of the profile stream, in milliseconds. */
+  streamSort: number;
+  /** Role level that may see the content. */
+  visibility: number;
+  /** Archiving is not ported yet; always `false`. */
+  archived: boolean;
+}
+
+/**
+ * A content entry as clients receive it, in the shape of v1's `ContentModel` so existing components keep working.
+ * Storage is flat; see `toContentModel`.
+ */
+export interface ContentModel<TType extends string = string, TConfig = unknown, TState = unknown> {
+  id: string;
+  oid: string | null;
+  pid: string;
+  type: TType;
+  content: { title: string | null; text: string | null };
+  meta: ContentMeta;
+  /** Tags are not ported yet; always empty. */
+  tagIds: string[];
+  config: TConfig;
+  state: TState;
+}
+
+/** Cursor of a content stream, compatible with v1's `IStreamState`. Sort values are `meta.streamSort`. */
+export interface StreamState {
+  head?: number;
+  headIds?: string[];
+  tail?: number;
+  tailIds?: string[];
+  /** Whether the oldest entry was loaded. */
+  isEnd?: boolean;
+}
+
+export interface StreamPage<TModel extends ContentModel = ContentModel> {
+  /** Newest first. */
+  models: TModel[];
+  state: StreamState;
+  hasMore: boolean;
+}
+
+/** The parts of a content row a content type controls. */
+export interface ContentParts<TConfig, TState> {
+  title?: string | null;
+  text?: string | null;
+  config: TConfig;
+  state: TState;
+}
+
+/**
+ * Create and update are generic over the schemas, not their output types, so clients see the schemas' input
+ * types; `z.ZodType<T>` would type the input as `unknown`.
+ */
+export interface ContentTypeDefinition<
+  TType extends string = string,
+  TConfig = any,
+  TState = any,
+  TCreate extends z.ZodType = z.ZodType,
+  TUpdate extends z.ZodType = z.ZodType,
+> {
+  /** Unique type id stored in `content.type`. */
+  type: TType;
+  config: z.ZodType<TConfig>;
+  state: z.ZodType<TState>;
+  /** Input schema of `<module>.create`. */
+  create: TCreate;
+  /** Input schema of `<module>.update`. */
+  update: TUpdate;
+  permissions: {
+    /** Required to create content of this type. */
+    create: Permission;
+  };
+  /** If set, the type's procedures fail while the feature is disabled in the profile. */
+  feature?: Feature;
+  /** Default visibility of new content. Defaults to `member`. */
+  visibility?: ProfileRole;
+  /** Maps validated create input to the stored parts of the row. */
+  build(input: z.output<TCreate>): ContentParts<TConfig, TState>;
+  /** Maps validated update input to the changed parts of the row. */
+  applyUpdate(
+    current: ContentModel<TType, TConfig, TState>,
+    input: z.output<TUpdate>
+  ): Partial<ContentParts<TConfig, TState>>;
+}
+
+export type ModelOf<T extends ContentTypeDefinition> =
+  T extends ContentTypeDefinition<infer TType, infer TConfig, infer TState>
+    ? ContentModel<TType, TConfig, TState>
+    : never;
+
+export function defineContentType<
+  TType extends string,
+  TConfig,
+  TState,
+  TCreate extends z.ZodType,
+  TUpdate extends z.ZodType,
+>(definition: ContentTypeDefinition<TType, TConfig, TState, TCreate, TUpdate>) {
+  return definition;
+}

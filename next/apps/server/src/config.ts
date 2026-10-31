@@ -1,0 +1,28 @@
+import type { LyvelyConfig } from '@lyvely-next/core/server';
+
+export interface ServerEnv {
+  databaseUrl?: string;
+  port: number;
+  lyvely: LyvelyConfig;
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerEnv {
+  const production = env.NODE_ENV === 'production';
+  const jwtSecret = env.LYVELY_JWT_SECRET ?? (production ? undefined : 'dev-secret-change-me');
+  if (!jwtSecret) throw new Error('LYVELY_JWT_SECRET is required in production');
+
+  return {
+    databaseUrl: env.DATABASE_URL,
+    port: Number(env.PORT ?? 8080),
+    lyvely: {
+      registrationMode: registrationMode(env.LYVELY_REGISTRATION_MODE ?? (production ? 'none' : 'public')),
+      auth: { jwtSecret, cookieSecure: production },
+      allowedOrigins: (env.LYVELY_ALLOWED_ORIGINS ?? 'http://localhost:3000').split(','),
+    },
+  };
+}
+
+function registrationMode(value: string): 'public' | 'invite' | 'none' {
+  if (value === 'public' || value === 'invite' || value === 'none') return value;
+  throw new Error(`LYVELY_REGISTRATION_MODE must be public, invite or none, got "${value}"`);
+}

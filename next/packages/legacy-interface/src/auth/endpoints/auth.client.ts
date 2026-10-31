@@ -1,0 +1,32 @@
+import { useSingleton } from '@lyvely-next/legacy-common';
+import { IAuthClient, ILoadUserResponse, ILoginResponse, IRefreshTokenResponse } from './auth.endpoint';
+import { LoginModel } from '../models';
+import { UnauthorizedServiceException } from '../../exceptions';
+import { v2 } from '../../bridge/v2.bridge';
+import { toUserModel } from '../../bridge/v2.mappers';
+
+/** Sessions are cookies in v2, so there are no tokens to refresh or expire on the client. */
+const NO_EXPIRATION = Number.MAX_SAFE_INTEGER;
+
+export class AuthClient implements IAuthClient {
+  async login(loginModel: LoginModel): Promise<ILoginResponse> {
+    const user = await v2().core.auth.login({ email: loginModel.usernameOrEmail, password: loginModel.password });
+    return { user: toUserModel(user), vid: user.id, token_expiration: NO_EXPIRATION };
+  }
+
+  async logout(_vid?: string) {
+    await v2().core.auth.logout();
+  }
+
+  async loadUser(): Promise<ILoadUserResponse> {
+    const user = await v2().core.auth.me();
+    if (!user) throw new UnauthorizedServiceException();
+    return { user: toUserModel(user), token_expiration: NO_EXPIRATION };
+  }
+
+  async refresh(_vid?: string): Promise<IRefreshTokenResponse> {
+    return { token_expiration: NO_EXPIRATION } as IRefreshTokenResponse;
+  }
+}
+
+export const useAuthClient = useSingleton(() => new AuthClient());

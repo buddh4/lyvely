@@ -1,0 +1,22 @@
+{
+  "name": "lyvely-next",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:server": "pnpm --filter @lyvely-next/server dev",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.legacy.json && tsc -p packages/legacy-common/tsconfig.json --noEmit && tsc -p packages/legacy-interface/tsconfig.json --noEmit && pnpm --filter @lyvely-next/ui --filter @lyvely-next/web --filter @lyvely-next/web-app typecheck",
+    "db:generate": "pnpm --filter @lyvely-next/core db:generate",
+    "db:up": "pnpm --filter @lyvely-next/server db:up",
+    "dev:web": "pnpm --filter @lyvely-next/web-app dev",
+    "build": "pnpm --filter \"./packages/*\" build",
+    "pack:local": "pnpm --filter @lyvely-next/core --filter @lyvely-next/messages build && mkdir -p .packs && pnpm --filter @lyvely-next/core --filter @lyvely-next/messages exec pnpm pack --pack-destination ../../.packs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "~4.1.12",
+    "tsdown": "~0.23.4"
+  },
+  "packageManager": "pnpm@10.30.1"
+}

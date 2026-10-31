@@ -1,0 +1,57 @@
+import { IProfilesClient } from './profiles.endpoint';
+import { CreateProfileModel, UpdateProfileModel, ProfileWithRelationsModel } from '../models';
+import { useSingleton } from '@lyvely-next/legacy-common';
+import { SettingsUpdateResponse } from '../../settings';
+import { CalendarPreferences } from '../../common';
+import { notPorted, v2 } from '../../bridge/v2.bridge';
+import { toProfileWithRelations, type V2Profile } from '../../bridge/v2.mappers';
+import { DocumentNotFoundException } from '../../exceptions';
+
+async function withMembers(profile: V2Profile): Promise<ProfileWithRelationsModel> {
+  return toProfileWithRelations(profile, await v2().core.profiles.members({ pid: profile.id }));
+}
+
+class ProfilesClient implements IProfilesClient {
+  async create(model: CreateProfileModel): Promise<ProfileWithRelationsModel> {
+    const handle = `${model.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}-${Date.now().toString(36)}`;
+    return withMembers(await v2().core.profiles.createGroup({ name: model.name, handle }));
+  }
+
+  async update(_id: string, _model: UpdateProfileModel): Promise<ProfileWithRelationsModel> {
+    return notPorted('Profile settings');
+  }
+
+  async archive(): Promise<void> {
+    return notPorted('Profile archiving');
+  }
+
+  async restore(): Promise<void> {
+    return notPorted('Profile archiving');
+  }
+
+  async getProfileByHandle(handle: string): Promise<ProfileWithRelationsModel> {
+    return withMembers(await v2().core.profiles.byHandle({ handle }));
+  }
+
+  async getProfileById(id: string): Promise<ProfileWithRelationsModel> {
+    return withMembers(await v2().core.profiles.get({ pid: id }));
+  }
+
+  /** The user's private profile, else the first profile they are a member of. */
+  async getDefaultProfile(): Promise<ProfileWithRelationsModel> {
+    const profiles = await v2().core.profiles.mine();
+    const profile = profiles.find((p) => p.type === 'user') ?? profiles[0];
+    if (!profile) throw new DocumentNotFoundException();
+    return withMembers(profile);
+  }
+
+  async updateAvatar(_formData: any) {
+    return notPorted('Profile avatars');
+  }
+
+  async setCalendarPreferences(_dto: CalendarPreferences): Promise<SettingsUpdateResponse> {
+    return notPorted('Calendar preferences');
+  }
+}
+
+export const useProfilesClient = useSingleton(() => new ProfilesClient());

@@ -1,0 +1,398 @@
+<script lang="ts" setup>
+import { ref, onMounted, Ref, useAttrs } from 'vue';
+import { RouteLocationRaw } from 'vue-router';
+import { isDevelopmentEnvironment } from '../../config';
+import { t, Translatable } from '../../i18n';
+import { useTwMerge } from '../../composables';
+import { omit } from '@lyvely-next/common';
+
+defineOptions({
+  inheritAttrs: false,
+});
+
+export interface IProps {
+  type?: 'button' | 'reset' | 'submit' | undefined;
+  text?: Translatable;
+  active?: boolean;
+  disabled?: boolean;
+  loading?: boolean;
+  isToggle?: boolean;
+  route?: RouteLocationRaw;
+}
+
+const props = withDefaults(defineProps<IProps>(), {
+  active: false,
+  type: 'button',
+  text: '',
+  disabled: false,
+  loading: false,
+  route: undefined,
+  isToggle: false,
+});
+
+const attrs = useAttrs();
+
+function getClassNames(isActive?: boolean) {
+  const { classResult } = useTwMerge([
+    'button select-none no-underline text-center inline-block rounded-l rounded-r py-1.5 px-2.5',
+    {
+      loading: props.loading,
+      active: props.active || isActive,
+    },
+  ]);
+
+  return classResult.value;
+}
+
+defineEmits(['click']);
+
+const button = ref<HTMLElement>() as Ref<HTMLElement>;
+
+if (isDevelopmentEnvironment()) {
+  onMounted(() => {
+    if (!button.value) return;
+    const buttonEl = button.value;
+    const title = buttonEl.getAttribute('title') || '';
+    const ariaLabel = buttonEl.getAttribute('aria-label') || '';
+    const textContent = buttonEl.textContent || '';
+    if (
+      title.length <= 3 &&
+      ariaLabel.length <= 3 &&
+      textContent.length <= 3 &&
+      buttonEl.getAttribute('aria-hidden') !== 'true'
+    ) {
+      console.warn('Button without aria information detected');
+      console.warn({ ariaMissingIn: buttonEl });
+    }
+  });
+}
+
+function getAriaSelected($attrs: any) {
+  if ($attrs['aria-selected']) {
+    return $attrs['aria-selected'];
+  }
+
+  if (
+    $attrs['role'] &&
+    [
+      'tab',
+      'option',
+      'menuitemradio',
+      'treeitem',
+      'gridcell',
+      'row',
+      'rowheader',
+      'columnheader',
+    ].includes($attrs['role'])
+  ) {
+    return props.active ? 'yes' : 'no';
+  }
+}
+
+function getAriaPressed($attrs: any) {
+  if ($attrs['aria-pressed']) {
+    return $attrs['aria-pressed'];
+  }
+
+  if (props.isToggle) {
+    return props.active ? 'yes' : 'no';
+  }
+}
+</script>
+
+<template>
+  <button
+    v-if="!route"
+    ref="button"
+    :aria-pressed="getAriaPressed(attrs)"
+    :aria-selected="getAriaSelected(attrs)"
+    :class="getClassNames()"
+    v-bind="omit(attrs, 'class')"
+    :type="type"
+    :disabled="disabled || loading"
+    :data-loading="loading"
+    @click.prevent="$emit('click')">
+    <slot :active="active">{{ t(text) }}</slot>
+  </button>
+  <router-link v-if="route" v-slot="{ navigate, isActive }" :to="route" custom>
+    <button
+      ref="button"
+      :class="getClassNames(isActive)"
+      :aria-selected="isActive ? 'true' : 'false'"
+      v-bind="omit(attrs, 'class')"
+      :type="type"
+      :disabled="disabled"
+      @click="navigate">
+      <slot :active="isActive">{{ t(text) }}</slot>
+    </button>
+  </router-link>
+</template>
+
+<style>
+.button {
+  transition: background 0.5s;
+}
+.button.disabled,
+.button:disabled {
+  cursor: not-allowed;
+}
+
+.button.primary,
+.button.secondary,
+.button.warning,
+.button.info,
+.button.success,
+.button.secondary,
+.button.danger {
+  @apply border text-inverted;
+}
+
+.button.loading {
+  animation-duration: 1.8s;
+  animation-fill-mode: forwards;
+  animation-iteration-count: infinite;
+  animation-name: placeHolderShimmer;
+  animation-timing-function: linear;
+}
+
+.button.primary.loading {
+  background: linear-gradient(
+    to right,
+    rgb(var(--color-primary) / 1) 8%,
+    rgb(var(--color-primary-light) / 1) 38%,
+    rgb(var(--color-primary) / 1) 54%
+  );
+  background-size: 1000px 640px;
+  position: relative;
+}
+
+.button.secondary.loading {
+  background: linear-gradient(
+    to right,
+    rgb(var(--color-secondary) / 1) 8%,
+    rgb(var(--color-secondary-light) / 1) 38%,
+    rgb(var(--color-secondary) / 1) 54%
+  );
+  background-size: 1000px 640px;
+  position: relative;
+}
+
+.button.info.loading {
+  background: linear-gradient(
+    to right,
+    rgb(var(--color-info) / 1) 8%,
+    rgb(var(--color-info-light) / 1) 38%,
+    rgb(var(--color-info) / 1) 54%
+  );
+  background-size: 1000px 640px;
+  position: relative;
+}
+
+.button.success.loading {
+  background: linear-gradient(
+    to right,
+    rgb(var(--color-success) / 1) 8%,
+    rgb(var(--color-success-light) / 1) 38%,
+    rgb(var(--color-success) / 1) 54%
+  );
+  background-size: 1000px 640px;
+  position: relative;
+}
+
+.button.warning.loading {
+  background: linear-gradient(
+    to right,
+    rgb(var(--color-warning) / 1) 8%,
+    rgb(var(--color-warning-light) / 1) 38%,
+    rgb(var(--color-warning) / 1) 54%
+  );
+  background-size: 1000px 640px;
+  position: relative;
+}
+
+.button.danger.loading {
+  animation-duration: 1.8s;
+  animation-fill-mode: forwards;
+  animation-iteration-count: infinite;
+  animation-name: placeHolderShimmer;
+  animation-timing-function: linear;
+  background: linear-gradient(
+    to right,
+    rgb(var(--color-danger) / 1) 8%,
+    rgb(var(--color-danger-light) / 1) 38%,
+    rgb(var(--color-danger) / 1) 54%
+  );
+  background-size: 1000px 640px;
+  position: relative;
+}
+
+.dark .button {
+  @apply text-main;
+}
+
+.button.attachment-l {
+  @apply rounded-l-none;
+}
+
+.button.attachment-r {
+  @apply rounded-r-none;
+}
+
+.button.primary {
+  @apply border-primary bg-primary;
+}
+
+.button.outlined {
+  @apply border;
+}
+
+.button.primary.outlined:not(.loading, .active, :hover, :disabled) {
+  @apply border-primary bg-transparent text-primary;
+}
+
+.button.primary:hover,
+.button.primary.active {
+  @apply border-primary-dark bg-primary-dark;
+}
+
+.button.primary:disabled,
+.button.primary.disabled {
+  @apply border-primary-light bg-primary-light;
+}
+
+.button.primary.outlined:hover,
+.button.primary.outlined.active {
+  @apply border-primary bg-primary;
+}
+
+.button.secondary {
+  @apply border-secondary bg-secondary dark:border-gray-600 dark:bg-gray-600;
+}
+
+.button.secondary:hover {
+  @apply border-secondary-dark bg-secondary-dark dark:border-gray-700 dark:bg-gray-700;
+}
+
+.button.secondary:disabled,
+.button.secondary.disabled {
+  @apply border-secondary-light bg-secondary-light;
+}
+
+.button.secondary.outlined:not(.loading, .active, :hover, :disabled) {
+  @apply border-secondary-light bg-transparent text-secondary dark:border-gray-600;
+}
+
+.button.secondary.outlined:hover,
+.button.secondary.outlined.active {
+  @apply border-secondary-light bg-secondary dark:border-gray-600 dark:bg-gray-700;
+}
+
+.button.info {
+  @apply border-info bg-blue-400;
+}
+
+.button.info:hover {
+  @apply border-info bg-blue-500;
+}
+
+.button.info.outlined:not(.loading, .active, :hover, :disabled) {
+  @apply border-info bg-transparent text-info-dark;
+}
+
+.button.info.outlined:hover {
+  @apply border-info bg-blue-400;
+}
+
+.button.info:disabled,
+.button.info.disabled {
+  @apply border-info-light bg-blue-300;
+}
+
+.button.success {
+  @apply border border-success bg-success;
+}
+
+.button.success.outlined:not(.loading, .active, :hover, :disabled) {
+  @apply border-success bg-transparent text-success;
+}
+
+.button.success:hover,
+.button.success.active {
+  @apply border-success-dark bg-success-dark;
+}
+
+.button.success:disabled,
+.button.success.disabled {
+  @apply border-success-light bg-success-light;
+}
+
+.button.success.outlined:hover,
+.button.success.outlined.active {
+  @apply border-success bg-success;
+}
+
+.button.warning {
+  @apply border-warning bg-warning;
+}
+
+.button.warning.outlined:not(.loading, .active, :hover, :disabled) {
+  @apply border-warning bg-transparent text-warning;
+}
+
+.button.warning:hover,
+.button.warning.active {
+  @apply border-warning-dark bg-warning-dark;
+}
+
+.button.warning:disabled,
+.button.warning.disabled {
+  @apply border-warning-light bg-warning-light;
+}
+
+.button.warning.outlined:hover,
+.button.warning.outlined.active {
+  @apply border-warning bg-warning;
+}
+
+.button.danger {
+  @apply border-danger bg-danger;
+}
+
+.button.danger.outlined:not(.loading, .active, :hover, :disabled) {
+  @apply border-danger bg-transparent text-danger;
+}
+
+.button.danger:hover,
+.button.danger.active {
+  @apply border-danger-dark bg-danger-dark;
+}
+
+.button.danger:disabled,
+.button.danger.disabled {
+  @apply border-danger-light bg-danger-light;
+}
+
+.button.danger.outlined:hover,
+.button.danger.outlined.active {
+  @apply border-danger bg-danger;
+}
+
+.button-group .button:not(:first-child) {
+  border-left: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
+.button-group .button:not(:last-child) {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+.button-group .button:first-child {
+  @apply rounded-l;
+}
+
+.button-group .button:last-child {
+  @apply rounded-r;
+}
+</style>

@@ -1,0 +1,24 @@
+{
+  "name": "@lyvely-next/server",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
+    "db:up": "docker compose -f ../../docker-compose.yml up -d postgres"
+  },
+  "dependencies": {
+    "@hono/node-server": "~2.1.5",
+    "@lyvely-next/core": "workspace:*",
+    "@lyvely-next/messages": "workspace:*",
+    "hono": "~4.13.14",
+    "ws": "~8.22.1"
+  },
+  "devDependencies": {
+    "tsx": "~4.23.15",
+    "@types/ws": "~8.18.2",
+    "@orpc/client": "~1.16.1"
+  }
+}

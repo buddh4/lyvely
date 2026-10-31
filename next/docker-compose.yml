@@ -1,0 +1,12 @@
+# Local PostgreSQL for development. Tests run against in-process PGlite and need no database.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: lyvely
+      POSTGRES_PASSWORD: lyvely
+      POSTGRES_DB: lyvely
+    ports:
+      - '5432:5432'
+    volumes:
+      - ./.data/postgres:/var/lib/postgresql/data

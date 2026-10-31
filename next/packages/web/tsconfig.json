@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.legacy.json",
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "jsx": "preserve",
+    "types": ["node", "vite/client"],
+    "paths": { "@/shared": ["../core/src/shared/index.ts"], "@/*": ["./src/*"] }
+  },
+  "include": ["src"]
+}

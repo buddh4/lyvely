@@ -1,0 +1,35 @@
+{
+  "name": "@lyvely-next/messages",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./shared": "./src/shared/index.ts",
+    "./server": "./src/server/index.ts"
+  },
+  "dependencies": {
+    "@lyvely-next/core": "workspace:*",
+    "zod": "~4.6.7",
+    "@orpc/server": "~1.16.1"
+  },
+  "version": "0.0.0",
+  "scripts": {
+    "build": "tsdown"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "exports": {
+      "./shared": {
+        "types": "./dist/shared.d.mts",
+        "import": "./dist/shared.mjs",
+        "default": "./dist/shared.mjs"
+      },
+      "./server": {
+        "types": "./dist/server.d.mts",
+        "import": "./dist/server.mjs",
+        "default": "./dist/server.mjs"
+      }
+    }
+  }
+}

@@ -1,0 +1,88 @@
+import { z } from 'zod';
+import { unwrapOrThrow } from '../rpc/errors';
+import { authedProcedure, publicProcedure, requireFeature, requirePermission, requireProfile } from '../rpc/procedures';
+import { zId, type ContentModel, type ContentTypeDefinition } from '@/shared';
+import { requireContent, type ContentAction } from './content.middleware';
+import { createContent, deleteContent, listContent, toContentModel, updateContent } from './content.service';
+
+const contentRef = z.object({ pid: zId, cid: zId });
+
+// Zod can't resolve the keys of an object whose shape holds a generic schema, so generic code reads the input
+// through these types. Clients still see the concrete schemas.
+type Ref = { pid: string; cid: string };
+
+/**
+ * Base for a content type's domain procedures, e.g. `polls.vote`. Takes `{ pid, cid, ...shape }` as input, loads
+ * the content into `context.content` and checks the type's feature and the access rule for `action`.
+ */
+export function contentProcedure<TShape extends z.ZodRawShape>(
+  definition: ContentTypeDefinition,
+  action: ContentAction,
+  shape: TShape
+) {
+  return authedProcedure
+    .input(contentRef.extend(shape))
+    .use(requireProfile(), (input) => (input as Ref).pid)
+    .use(requireFeature(definition.feature))
+    .use(requireContent(action, definition.type), (input) => (input as Ref).cid);
+}
+
+/**
+ * Generates `create`, `update`, `delete`, `get` and `list` procedures for a content type.
+ *
+ * Every write publishes a `content.changed` live event and a server-side content event, so modules need no
+ * live-update code for basic CRUD. Spread the result into a module router next to the type's domain procedures.
+ */
+export function contentCrud<
+  TType extends string,
+  TConfig,
+  TState,
+  TCreate extends z.ZodType,
+  TUpdate extends z.ZodType,
+>(definition: ContentTypeDefinition<TType, TConfig, TState, TCreate, TUpdate>) {
+  type Model = ContentModel<TType, TConfig, TState>;
+
+  return {
+    create: authedProcedure
+      .input(z.object({ pid: zId, parentId: zId.optional(), data: definition.create }))
+      .use(requireProfile(), (input) => input.pid)
+      .use(requireFeature(definition.feature))
+      .use(requirePermission(definition.permissions.create))
+      .handler(async ({ context, input }) => {
+        const data = (input as { data: z.output<TCreate> }).data;
+        return unwrapOrThrow(await createContent(context, definition, data, input.parentId), {
+          parent_not_found: { code: 'NOT_FOUND', message: 'Parent content not found' },
+        });
+      }),
+
+    update: contentProcedure(definition, 'write', { data: definition.update }).handler(({ context, input }) =>
+      updateContent(context, definition, context.content, (input as { data: z.output<TUpdate> }).data)
+    ),
+
+    delete: contentProcedure(definition, 'delete', {}).handler(({ context }) =>
+      deleteContent(context, context.content)
+    ),
+
+    get: publicProcedure
+      .input(contentRef)
+      .use(requireProfile(), (input) => input.pid)
+      .use(requireFeature(definition.feature))
+      .use(requireContent('read', definition.type), (input) => input.cid)
+      .handler(({ context }): Model => toContentModel(context.content)),
+
+    list: publicProcedure
+      .input(
+        z.object({
+          pid: zId,
+          before: z.coerce.date().optional(),
+          limit: z.number().int().min(1).max(100).default(50),
+        })
+      )
+      .use(requireProfile(), (input) => input.pid)
+      .use(requireFeature(definition.feature))
+      .handler(
+        async ({ context, input }) =>
+          (await listContent(context.db, { ...input, role: context.role, type: definition.type })) as Model[]
+      ),
+  };
+}

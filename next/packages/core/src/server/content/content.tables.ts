@@ -1,0 +1,37 @@
+import { index, jsonb, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { profileColumns } from '../profiles/profiles.tables';
+import { users } from '../users/users.tables';
+
+/**
+ * One table for all content types.
+ *
+ * Fields shared by every type are columns. `config` (the type's definition, changed by updates) and `state`
+ * (shared mutable state, changed by domain actions) hold what differs per type. Per-user state belongs in side
+ * tables, not in jsonb arrays.
+ */
+export const content = pgTable(
+  'content',
+  {
+    ...profileColumns(),
+    type: text('type').notNull(),
+    parentId: uuid('parent_id'),
+    title: text('title'),
+    text: text('text'),
+    config: jsonb('config').$type<unknown>().notNull().default({}),
+    state: jsonb('state').$type<unknown>().notNull().default({}),
+    /** Role level that may see the content, see `roleLevel()`. */
+    visibility: smallint('visibility').notNull(),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    /** Sort key of the profile stream; bumped when content should move to the top. */
+    streamAt: timestamp('stream_at', { withTimezone: true }).defaultNow().notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('content_pid_stream_idx').on(t.pid, t.streamAt),
+    index('content_pid_type_stream_idx').on(t.pid, t.type, t.streamAt),
+  ]
+);
+
+export type ContentRow = typeof content.$inferSelect;

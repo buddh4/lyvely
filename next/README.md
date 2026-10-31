@@ -1,0 +1,140 @@
+# Lyvely v2
+
+The v2 rewrite: PostgreSQL + Drizzle, oRPC procedures over HTTP and WebSocket, generic content CRUD with live
+updates, and a module contract that third-party projects use the same way core modules do. No NestJS. The v1 web
+app (layouts, components, stores) runs on top of it through a temporary bridge.
+
+## Run
+
+```bash
+pnpm install
+cp apps/server/.env.example apps/server/.env
+pnpm db:up         # PostgreSQL 17 in Docker
+pnpm dev:server           # server on :8080
+pnpm dev:web       # web app on http://localhost:3000, proxies /rpc and /ws to :8080
+```
+
+```bash
+pnpm test          # integration tests against in-process PGlite, no database needed
+TEST_DATABASE_URL=postgres://lyvely:lyvely@localhost:5432/lyvely pnpm test   # against real PostgreSQL (use in CI)
+pnpm typecheck
+```
+
+With `TEST_DATABASE_URL`, each run creates and drops its own `lyvely_test_*` database, so the user needs
+`CREATEDB`. PGlite is an optional peer dependency used only by `@lyvely-next/core/testing`.
+
+After changing core tables: `pnpm db:generate <name>`, e.g. `pnpm db:generate add-tags`.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `packages/core/src/shared` | Roles, permissions, features, content type contract, live event types. Safe for client and server. |
+| `packages/core/src/server` | `createLyvelyServer`, `defineModule`, platform registries, tables, procedures and middleware, auth, profiles, content, live bus. |
+| `packages/core/src/client` | `createLyvelyClient` with typed core and per-module clients, `ContentCache` for live events. |
+| `packages/core/src/testing` | `createTestDatabase()`: PGlite or a throwaway PostgreSQL database. |
+| `packages/core/drizzle` | Core migrations, shipped with the package. |
+| `packages/messages` | A module that is just a content type. |
+| `apps/server` | The Lyvely distribution: `createLyvelyServer` with the modules of this repository, plus tests. |
+| `packages/ui`, `packages/dates`, `packages/common` | v1's component library, date helpers and plain helpers. |
+| `packages/web` | v1's web app (`LyvelyWebApp`, module system, layouts, stores), running on v2. |
+| `packages/legacy-interface`, `packages/legacy-common` | **Temporary bridge.** v1's models, enums and permission helpers; the clients the ported screens use call v2 (`src/bridge`). Shrinks as stores move to the v2 clients. |
+| `apps/web` | Starts `LyvelyWebApp` with Tailwind, like v1's PWA app. |
+| `examples/polls-project` | A project outside this workspace: installs the packed packages and adds its own Polls module. |
+
+## The v1 web app on v2
+
+Ported so far: login, the profile layout and menus, the profile stream with messages, replies and live updates.
+Other v1 clients still call the old REST API and fail with 404; they are bridged or replaced one at a time:
+
+- A ported client keeps its v1 signature and maps v2 results to v1 models (`legacy-interface/src/**/*.client.ts`,
+  helpers in `src/bridge`). Stores and components stay unchanged.
+- The live store subscribes over the v2 WebSocket and emits v1 events (`content` / `contentUpdateStateEvent`).
+- Ported packages compile with v1's TypeScript settings (`tsconfig.legacy.json`), to be tightened one by one.
+- `tools/rewrite-alias.mjs` rewrites v1 `@/…` imports and package names when copying more v1 code.
+
+## Writing a module
+
+A module is one package (or folder) with `shared` and `server` parts:
+
+```ts
+// shared: definitions used by server and web
+export const PollsFeature = defineFeature({ id: 'polls', moduleId: 'polls', enabledByDefault: false });
+export const CreatePollPermission = definePermission({ id: 'polls.create', moduleId: 'polls', default: 'member' });
+export const PollType = defineContentType({ type: 'poll', create, update, config, state,
+  permissions: { create: CreatePollPermission }, feature: PollsFeature, build, applyUpdate });
+
+// server
+export const pollsModule = defineModule({
+  id: 'polls',
+  contentTypes: [PollType],
+  permissions: [VotePollPermission],
+  config: z.object({ allowRevote: z.boolean().default(true) }),
+  migrations: findMigrations(import.meta.url),
+  router: {
+    ...contentCrud(PollType),                       // create, update, delete, get, list + live events
+    vote: contentProcedure(PollType, 'read', { optionId: z.string() })
+      .use(requirePermission(VotePollPermission))
+      .handler(async ({ context, input }) => { /* … */ }),
+  },
+  setup(platform) {
+    platform.events.on(ContentDeletedEvent, async ({ db, model }) => { /* … */ });
+  },
+});
+```
+
+| Contract | What it does |
+| --- | --- |
+| `contentCrud(type)` | Generic procedures with permission, feature and policy checks; every write publishes `content.changed` and a server-side content event. |
+| `contentProcedure(type, action, shape)` | Base for domain procedures: loads the content and checks access. |
+| `requirePermission`, `requireFeature` | Access checks a profile can configure (`profiles.setPermission`, `profiles.setFeature`). |
+| `definePolicy` / `overridePolicy` | Named access rules a project can replace, e.g. `ContentWritePolicy`. |
+| `platform.events` | Typed server events between modules. |
+| `platform.live.publishProfileEvent` | Custom live events, e.g. `polls.voted`. |
+| `platform.moduleConfig(module)` | The module's validated entry in `config.modules`. |
+| `migrations` | The module's drizzle folder; it runs with its own migrations table after core's. |
+
+Routers handle input, access checks and the response shape; queries live in services. A router never imports
+tables or `drizzle-orm`; it calls service functions, which take `db` as their first argument
+(see `examples/polls-project/src/modules/polls/polls.service.ts`).
+
+A service that can fail for expected reasons returns `Result<T, Reason>` (`ok(value)` / `fail('email_taken')`)
+instead of `null`. The router maps every reason with `unwrapOrThrow(result, { email_taken: { code, message } })`;
+the client receives the reason as `error.data.reason`, and a new reason fails to compile until each router maps it.
+
+On the client, a module is typed from itself, not from the whole project:
+
+```ts
+const client = createLyvelyClient({ url: '/rpc' });
+const polls = client.module<typeof pollsModule>('polls');   // type-only import of the module
+await polls.vote({ pid, cid, optionId: 'o1' });
+```
+
+## Starting a project
+
+```ts
+const lyvely = createLyvelyServer({
+  modules: [messagesModule, pollsModule],
+  config: { auth: { jwtSecret }, allowedOrigins, modules: { polls: { allowRevote: false } } },
+  database: process.env.DATABASE_URL,
+  policies: [overridePolicy(ContentWritePolicy, myRule)],   // optional
+});
+await lyvely.start({ port: 8080 });
+```
+
+`examples/polls-project` does exactly this against the built packages:
+
+```bash
+pnpm pack:local                       # builds packages/* with tsdown into .packs/*.tgz
+cd examples/polls-project && pnpm install --force && pnpm test
+```
+
+## Not done yet
+
+- Remaining v1 screens: registration, account settings, profile settings, tags, notifications, invitations, avatars
+- Moving stores from the bridge to the v2 clients, then removing `legacy-interface` and `legacy-common`
+- Redis bridge for `LiveBus` (needed for more than one server instance)
+- Session refresh and revocation (sessions are 30-day JWT cookies)
+- Global (non-profile) permissions and features
+- Invitations (`profiles.setMember` stands in), tags, archiving, streams, files, notifications, mails, i18n
+- Package names are `@lyvely-next/*` until the v2 packages replace the v1 ones on npm

@@ -1,0 +1,8 @@
+# Its own root, so it installs the packed packages like any outside project would.
+packages: []
+
+overrides:
+  '@lyvely-next/core': file:../../.packs/lyvely-next-core-0.0.0.tgz
+
+onlyBuiltDependencies:
+  - esbuild

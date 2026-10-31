@@ -1,0 +1,17 @@
+import type { Db } from '../db/database';
+import type { LyvelyPlatform } from '../platform/platform';
+
+/** Context every procedure starts with, provided by the HTTP and WebSocket handlers. */
+export interface BaseContext {
+  db: Db;
+  platform: LyvelyPlatform;
+  reqHeaders: Headers;
+  /** Only present for HTTP requests; WebSocket calls cannot set cookies. */
+  resHeaders?: Headers;
+}
+
+export interface SessionUser {
+  id: string;
+  email: string;
+  displayName: string;
+}

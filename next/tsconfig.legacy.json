@@ -1,0 +1,23 @@
+{
+  // Packages ported from v1 compile with v1's settings until they are tightened one by one.
+  "compilerOptions": {
+    "paths": { "@/*": ["./packages/core/src/*"] },
+    "target": "ES2022",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "strict": true,
+    "strictPropertyInitialization": false,
+    "noImplicitOverride": true,
+    "noImplicitThis": false,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "allowJs": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "useDefineForClassFields": false
+  },
+  "include": ["packages/common/src", "packages/dates/src"]
+}

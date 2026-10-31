@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.legacy.json",
+  "compilerOptions": { "jsx": "preserve", "types": ["node", "vite/client"] },
+  "include": ["src"]
+}

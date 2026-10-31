@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.legacy.json",
+  "compilerOptions": { "experimentalDecorators": true },
+  "include": ["src"]
+}

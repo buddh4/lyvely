@@ -1,0 +1,36 @@
+{
+  "messages": {
+    "fields": {
+      "text": "Message"
+    },
+    "content": {
+      "name": "Message"
+    },
+    "create": {
+      "title": "Create Message"
+    },
+    "update": {
+      "title": "Edit Message"
+    },
+    "permissions": {
+      "message": {
+        "create": {
+          "name": "Create a Message",
+          "description": "Allows users to create new chat messages."
+        },
+        "manage": {
+          "name": "Mange Messages",
+          "description": "Allows users to create, delete, edit any chat message."
+        },
+        "delete": {
+          "name": "Delete Messages",
+          "description": "Allows users to delete any chat message."
+        },
+        "write": {
+          "name": "Edit Messages",
+          "description": "Allows users to edit any chat message."
+        }
+      }
+    }
+  }
+}

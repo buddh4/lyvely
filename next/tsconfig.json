@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "paths": { "@/*": ["./packages/core/src/*"] },
+    "target": "ES2023",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": [
+      "node"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "exactOptionalPropertyTypes": false,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "noEmit": true
+  },
+  "include": [
+    "packages/core/src",
+    "packages/messages/src",
+    "apps/*/src",
+    "apps/*/test",
+    "vitest.config.ts",
+    "packages/*/drizzle.config.ts"
+  ],
+  "exclude": [
+    "apps/web"
+  ]
+}

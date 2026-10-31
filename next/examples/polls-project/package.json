@@ -1,0 +1,29 @@
+{
+  "name": "lyvely-polls-example",
+  "private": true,
+  "type": "module",
+  "description": "A Lyvely project outside the core workspace: published packages plus a custom Polls module.",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate --name"
+  },
+  "dependencies": {
+    "@lyvely-next/core": "file:../../.packs/lyvely-next-core-0.0.0.tgz",
+    "@lyvely-next/messages": "file:../../.packs/lyvely-next-messages-0.0.0.tgz",
+    "@orpc/server": "~1.16.1",
+    "drizzle-orm": "~0.45.4",
+    "zod": "~4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "~0.5.14",
+    "@types/node": "^24.0.0",
+    "@types/ws": "~8.18.2",
+    "drizzle-kit": "~0.31.11",
+    "tsx": "~4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "~4.1.12",
+    "ws": "~8.22.1"
+  }
+}

@@ -1,0 +1,118 @@
+import type { ProfileRole } from '@lyvely-next/core/shared';
+import type { LyvelyClient } from '@lyvely-next/core/client';
+import { UserModel, UserStatus } from '../users';
+import { UserRole } from '../permissions';
+import {
+  ProfileRelationDetailsModel,
+  ProfileRelationInfo,
+  ProfileRelationRole,
+  ProfileRelationUserInfoModel,
+  ProfileType,
+  ProfileVisibilityLevel,
+  ProfileWithRelationsModel,
+} from '../profiles';
+
+type V2Client = LyvelyClient['core'];
+export type V2User = NonNullable<Awaited<ReturnType<V2Client['auth']['me']>>>;
+export type V2Profile = Awaited<ReturnType<V2Client['profiles']['get']>>;
+export type V2Member = Awaited<ReturnType<V2Client['profiles']['members']>>[number];
+
+const DEFAULT_LOCALE = 'en-US';
+
+/** v2 users don't store locale, timezone or settings yet; the browser's are used. */
+export function toUserModel(user: V2User): UserModel {
+  return new UserModel({
+    id: user.id,
+    guid: user.id,
+    username: user.displayName,
+    email: user.email,
+    status: UserStatus.Active,
+    role: UserRole.User,
+    locale: navigator.language || DEFAULT_LOCALE,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    settings: {},
+    emails: [],
+    permissions: [],
+    groups: [],
+    createdAt: new Date(),
+  } as any);
+}
+
+/** v1 profile visibility only distinguishes members from outsiders. */
+function toVisibilityLevel(visibility: ProfileRole): ProfileVisibilityLevel {
+  switch (visibility) {
+    case 'organization':
+      return ProfileVisibilityLevel.Organization;
+    case 'follower':
+      return ProfileVisibilityLevel.Follower;
+    case 'user':
+      return ProfileVisibilityLevel.User;
+    case 'visitor':
+      return ProfileVisibilityLevel.Visitor;
+    default:
+      return ProfileVisibilityLevel.Member;
+  }
+}
+
+export function toRelationDetails(pid: string, member: V2Member): ProfileRelationDetailsModel {
+  return new ProfileRelationDetailsModel({
+    id: `${pid}:${member.uid}`,
+    oid: undefined as any,
+    pid,
+    uid: member.uid,
+    type: 'Membership',
+    role: member.role,
+    relationStatus: UserStatus.Active,
+    userInfo: new ProfileRelationUserInfoModel({ displayName: member.displayName, guid: member.uid }),
+  } as any);
+}
+
+export function toProfileWithRelations(profile: V2Profile, members: V2Member[]): ProfileWithRelationsModel {
+  const model = new ProfileWithRelationsModel({
+    id: profile.id,
+    oid: undefined as any,
+    guid: profile.id,
+    name: profile.name,
+    handle: profile.handle,
+    description: '',
+    score: 0,
+    type: profile.type === 'group' ? ProfileType.Group : ProfileType.User,
+    archived: false,
+    hasOrg: false,
+    visibility: toVisibilityLevel(profile.visibility),
+    locale: DEFAULT_LOCALE,
+    usage: [],
+    settings: {},
+    // The server decides which features are enabled and which permissions the viewer has.
+    enabledFeatures: profile.features,
+    disabledFeatures: [],
+    permissions: [],
+    groups: [],
+    tags: [],
+    role: profile.role as ProfileRelationRole,
+    userRelations: members.map((member) => toRelationDetails(profile.id, member)),
+    userOrganizationRelations: [],
+    profileRelations: [],
+  });
+  grantedPermissions.set(model, profile.permissions);
+  return model;
+}
+
+/** Permissions the server granted the viewer in a profile, see `getGrantedPermissions`. */
+const grantedPermissions = new WeakMap<object, string[]>();
+
+/** The permission ids v2 granted the viewer, or `undefined` for profiles not loaded through the bridge. */
+export function getGrantedPermissions(profile: object): string[] | undefined {
+  return grantedPermissions.get(profile);
+}
+
+export function toRelationInfo(profile: V2Profile): ProfileRelationInfo {
+  return new ProfileRelationInfo({
+    id: profile.id,
+    guid: profile.id,
+    name: profile.name,
+    score: 0,
+    type: profile.type === 'group' ? ProfileType.Group : ProfileType.User,
+    relations: [{ type: 'Membership', role: profile.role as ProfileRelationRole }],
+  } as any);
+}

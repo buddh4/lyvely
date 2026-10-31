@@ -1,0 +1,33 @@
+{
+  "name": "@lyvely-next/common",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs",
+        "default": "./dist/index.mjs"
+      }
+    }
+  },
+  "dependencies": {
+    "zod": "~4.6.7",
+    "he": "^1.2.0",
+    "lodash-es": "^4.17.21"
+  },
+  "devDependencies": {
+    "@types/he": "^1.2.3",
+    "@types/lodash-es": "^4.17.12"
+  }
+}

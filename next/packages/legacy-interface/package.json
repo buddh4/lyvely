@@ -1,0 +1,26 @@
+{
+  "name": "@lyvely-next/legacy-interface",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "v1 web interface (models, enums, permission and feature helpers) with clients bridged to the v2 API",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@buddh4/mapped-types": "^1.2.1",
+    "@lyvely-next/core": "workspace:*",
+    "@lyvely-next/dates": "workspace:*",
+    "@lyvely-next/legacy-common": "workspace:*",
+    "axios": "^1.7",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.0",
+    "randomcolor": "^0.6",
+    "reflect-metadata": "^0.2.0",
+    "uuid": "~14.0.3",
+    "@lyvely-next/messages": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/randomcolor": "^0.5"
+  }
+}
