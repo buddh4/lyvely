@@ -36,7 +36,7 @@ After changing core tables: `pnpm db:generate <name>`, e.g. `pnpm db:generate ad
 | `packages/core/drizzle` | Core migrations, shipped with the package. |
 | `packages/messages` | A module that is just a content type. |
 | `apps/server` | The Lyvely distribution: `createLyvelyServer` with the modules of this repository, plus tests. |
-| `packages/ui`, `packages/dates`, `packages/common` | v1's component library, date helpers and plain helpers. |
+| `packages/ui`, `packages/dates`, `packages/utils` | v1's component library, date helpers and plain helpers. |
 | `packages/web` | v1's web app (`LyvelyWebApp`, module system, layouts, stores), running on v2. |
 | `packages/legacy-interface`, `packages/legacy-common` | **Temporary bridge.** v1's models, enums and permission helpers; the clients the ported screens use call v2 (`src/bridge`). Shrinks as stores move to the v2 clients. |
 | `apps/web` | Starts `LyvelyWebApp` with Tailwind, like v1's PWA app. |

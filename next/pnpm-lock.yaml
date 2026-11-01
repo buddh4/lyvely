@@ -83,25 +83,6 @@ importers:
         specifier: ~3.3.14
         version: 3.3.14(typescript@6.0.3)
 
-  packages/common:
-    dependencies:
-      he:
-        specifier: ^1.2.0
-        version: 1.2.0
-      lodash-es:
-        specifier: ^4.17.21
-        version: 4.18.1
-      zod:
-        specifier: ~4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@types/he':
-        specifier: ^1.2.3
-        version: 1.2.3
-      '@types/lodash-es':
-        specifier: ^4.17.12
-        version: 4.17.12
-
   packages/core:
     dependencies:
       '@hono/node-server':
@@ -153,9 +134,9 @@ importers:
 
   packages/legacy-common:
     dependencies:
-      '@lyvely-next/common':
+      '@lyvely-next/utils':
         specifier: workspace:*
-        version: link:../common
+        version: link:../utils
       class-transformer:
         specifier: ^0.5.1
         version: 0.5.1
@@ -242,12 +223,12 @@ importers:
       '@ctrl/tinycolor':
         specifier: ^3.6
         version: 3.6.1
-      '@lyvely-next/common':
-        specifier: workspace:*
-        version: link:../common
       '@lyvely-next/dates':
         specifier: workspace:*
         version: link:../dates
+      '@lyvely-next/utils':
+        specifier: workspace:*
+        version: link:../utils
       '@mdit/plugin-tasklist':
         specifier: ^0.12.0
         version: 0.12.0(markdown-it@14.3.3)
@@ -307,14 +288,30 @@ importers:
         specifier: ~3.3.14
         version: 3.3.14(typescript@6.0.3)
 
+  packages/utils:
+    dependencies:
+      he:
+        specifier: ^1.2.0
+        version: 1.2.0
+      lodash-es:
+        specifier: ^4.17.21
+        version: 4.18.1
+      zod:
+        specifier: ~4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/he':
+        specifier: ^1.2.3
+        version: 1.2.3
+      '@types/lodash-es':
+        specifier: ^4.17.12
+        version: 4.17.12
+
   packages/web:
     dependencies:
       '@ckpack/vue-color':
         specifier: ^1.5
         version: 1.6.0(vue@3.5.44(typescript@6.0.3))
-      '@lyvely-next/common':
-        specifier: workspace:*
-        version: link:../common
       '@lyvely-next/core':
         specifier: workspace:*
         version: link:../core
@@ -330,6 +327,9 @@ importers:
       '@lyvely-next/ui':
         specifier: workspace:*
         version: link:../ui
+      '@lyvely-next/utils':
+        specifier: workspace:*
+        version: link:../utils
       '@vueuse/core':
         specifier: ^10.9
         version: 10.11.1(vue@3.5.44(typescript@6.0.3))

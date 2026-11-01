@@ -1,4 +1,4 @@
-import { isPlainObject } from '@lyvely-next/common';
+import { isPlainObject } from '@lyvely-next/utils';
 
 export type IGetDefaults = {
   getDefaults: () => any;

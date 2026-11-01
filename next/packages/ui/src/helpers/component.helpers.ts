@@ -1,6 +1,6 @@
 import { ComponentRegistration } from '../types';
 import { Component, defineAsyncComponent } from 'vue';
-import { Lazy } from '@lyvely-next/common';
+import { Lazy } from '@lyvely-next/utils';
 
 export function resolveComponentRegistration<TProps = any>(
   component: ComponentRegistration<TProps>

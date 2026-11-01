@@ -1,6 +1,6 @@
 import { setTranslationProvider, TranslationAdapter } from './i18n';
 import { IAvatarData } from './interfaces';
-import { isPlainObject } from '@lyvely-next/common';
+import { isPlainObject } from '@lyvely-next/utils';
 
 export type ENV = 'development' | 'production';
 export type AvatarUrlProvider = (guid: string, ts?: number) => string;

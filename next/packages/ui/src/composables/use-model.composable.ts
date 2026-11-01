@@ -1,5 +1,5 @@
 import { ref, watch, Ref, type UnwrapRef } from 'vue';
-import { clone } from '@lyvely-next/common';
+import { clone } from '@lyvely-next/utils';
 
 export function useModel<TModel, TModelName extends string = 'modelValue'>(
   model: TModel,

@@ -1,4 +1,4 @@
-import { Type, getPrototypeTree } from '@lyvely-next/common';
+import { Type, getPrototypeTree } from '@lyvely-next/utils';
 import { Type as TransformType } from 'class-transformer';
 
 const modelPropertyTypes: Map<Type, Record<string, IPropertyDefinition>> = new Map();

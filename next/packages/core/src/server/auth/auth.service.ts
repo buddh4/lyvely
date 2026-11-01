@@ -34,7 +34,6 @@ export async function registerUser(
   });
 }
 
-/** Unknown email and wrong password share one reason, so the response doesn't reveal which emails exist. */
 type LoginFailure = 'invalid_credentials';
 
 export async function authenticate(
@@ -43,6 +42,8 @@ export async function authenticate(
   password: string
 ): Promise<Result<SessionUser, LoginFailure>> {
   const user = await findUserByEmail(db, email);
-  if (!user || !(await verifyPassword(password, user.passwordHash))) return fail('invalid_credentials');
+  if (!user || !(await verifyPassword(password, user.passwordHash))) {
+    return fail('invalid_credentials');
+  }
   return ok(toSessionUser(user));
 }

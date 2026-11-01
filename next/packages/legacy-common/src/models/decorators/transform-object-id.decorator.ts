@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IPropertyDefinitionOptions, PropertyType } from './property-type.decorator';
-import { isPlainObject } from '@lyvely-next/common';
+import { isPlainObject } from '@lyvely-next/utils';
 
 /**
  * Decorator used to transform ObjectId values to string.
