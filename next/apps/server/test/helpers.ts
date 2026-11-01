@@ -23,14 +23,19 @@ export function createCookieJar() {
     header: () => [...cookies].map(([name, value]) => `${name}=${value}`).join('; '),
     fetch: async (request: Request, init?: RequestInit) => {
       const req = new Request(request, init);
-      if (cookies.size) req.headers.set('cookie', [...cookies].map(([n, v]) => `${n}=${v}`).join('; '));
+      if (cookies.size) {
+        req.headers.set('cookie', [...cookies].map(([n, v]) => `${n}=${v}`).join('; '));
+      }
 
       const response = await fetch(req);
       for (const setCookie of response.headers.getSetCookie()) {
         const [pair = '', ...attributes] = setCookie.split(';');
         const [name = '', ...value] = pair.split('=');
-        if (attributes.some((a) => a.trim().toLowerCase() === 'max-age=0')) cookies.delete(name);
-        else cookies.set(name, value.join('='));
+        if (attributes.some((a) => a.trim().toLowerCase() === 'max-age=0')) {
+          cookies.delete(name);
+        } else {
+          cookies.set(name, value.join('='));
+        }
       }
       return response;
     },
@@ -49,10 +54,10 @@ export async function signUp(baseUrl: string, name: string) {
     password: 'correct-horse-battery',
     displayName: name,
   });
-  const [profile] = await rpc.profiles.mine();
-  if (!profile) throw new Error('Registration created no profile');
+  const [workspace] = await rpc.workspaces.mine();
+  if (!workspace) throw new Error('Registration created no workspace');
 
-  return { user, profile, rpc, jar, connect: () => connectWs(baseUrl, { cookie: jar.header() }) };
+  return { user, workspace, rpc, jar, connect: () => connectWs(baseUrl, { cookie: jar.header() }) };
 }
 
 export async function connectWs(baseUrl: string, headers: Record<string, string> = {}) {
@@ -61,9 +66,9 @@ export async function connectWs(baseUrl: string, headers: Record<string, string>
   return { ws, rpc: createWsClient<AppRouter>(ws) };
 }
 
-/** Subscribes to a profile's live events and waits until the subscription is active. */
-export async function subscribeProfile(rpc: ReturnType<typeof createWsClient<AppRouter>>, pid: string) {
-  const iterator = await rpc.live.profile({ pid });
+/** Subscribes to a workspace's live events and waits until the subscription is active. */
+export async function subscribeWorkspace(rpc: ReturnType<typeof createWsClient<AppRouter>>, wid: string) {
+  const iterator = await rpc.live.workspace({ wid });
   const ready = await iterator.next();
   if (ready.value?.kind !== 'live.ready') throw new Error('Expected live.ready first');
 

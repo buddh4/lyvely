@@ -11,21 +11,21 @@ export const ContentManagePermission = definePermission({
   max: 'member',
 });
 
-export const ProfileMembersManagePermission = definePermission({
-  id: 'profiles.members.manage',
+export const WorkspaceMembersManagePermission = definePermission({
+  id: 'workspaces.members.manage',
   moduleId: CORE_MODULE_ID,
   default: 'admin',
   min: 'owner',
   max: 'moderator',
 });
 
-/** Change the profile's permission and feature settings. */
-export const ProfileSettingsManagePermission = definePermission({
-  id: 'profiles.settings.manage',
+/** Change the workspace's permission and feature settings. */
+export const WorkspaceSettingsManagePermission = definePermission({
+  id: 'workspaces.settings.manage',
   moduleId: CORE_MODULE_ID,
   default: 'admin',
   min: 'owner',
   max: 'admin',
 });
 
-export const CorePermissions = [ContentManagePermission, ProfileMembersManagePermission, ProfileSettingsManagePermission];
+export const CorePermissions = [ContentManagePermission, WorkspaceMembersManagePermission, WorkspaceSettingsManagePermission];

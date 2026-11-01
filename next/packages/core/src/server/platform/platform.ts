@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { LiveBus } from '../live/live.bus';
 import type { AnyLyvelyModule, LyvelyModule } from '../modules/define-module';
-import type { ProfileSettings } from '../profiles/profiles.tables';
-import { hasRole, isGrantable, type Feature, type Permission, type ProfileRole } from '@/shared';
+import type { WorkspaceSettings } from '../workspaces/workspaces.tables';
+import { hasRole, isGrantable, type Feature, type Permission, type WorkspaceRole } from '@/shared';
 import type { ResolvedConfig } from './config';
 import { EventBus } from './events';
 import type { Policy, PolicyOverride } from './policies';
@@ -30,19 +30,30 @@ export class LyvelyPlatform {
 
     for (const module of modules) {
       const permissions = [...(module.permissions ?? []), ...(module.contentTypes ?? []).map((t) => t.permissions.create)];
-      for (const permission of permissions) register(this.permissions, permission, 'permission');
+      for (const permission of permissions) {
+        register(this.permissions, permission, 'permission');
+      }
 
       const features = [...(module.features ?? []), ...(module.contentTypes ?? []).flatMap((t) => t.feature ?? [])];
-      for (const feature of features) register(this.features, feature, 'feature');
+      for (const feature of features) {
+        register(this.features, feature, 'feature');
+      }
 
-      for (const policy of module.policies ?? []) this.policyChecks.set(policy.id, policy.check);
+      for (const policy of module.policies ?? []) {
+        this.policyChecks.set(policy.id, policy.check);
+      }
 
       const result = (module.config ?? z.object({})).safeParse(config.modules[module.id] ?? {});
-      if (result.success) this.moduleConfigs.set(module.id, result.data);
-      else errors.push(`modules.${module.id}:\n${z.prettifyError(result.error)}`);
+      if (result.success) {
+        this.moduleConfigs.set(module.id, result.data);
+      } else {
+        errors.push(`modules.${module.id}:\n${z.prettifyError(result.error)}`);
+      }
     }
 
-    for (const override of policyOverrides) this.policyChecks.set(override.id, override.check);
+    for (const override of policyOverrides) {
+      this.policyChecks.set(override.id, override.check);
+    }
     if (errors.length) throw new Error(`Invalid module configuration:\n${errors.join('\n')}`);
   }
 
@@ -54,13 +65,13 @@ export class LyvelyPlatform {
     return [...this.permissions.values()];
   }
 
-  /** The least privileged role granted `permission` in a profile. */
-  permissionRole(settings: ProfileSettings, permission: Permission): ProfileRole {
+  /** The least privileged role granted `permission` in a workspace. */
+  permissionRole(settings: WorkspaceSettings, permission: Permission): WorkspaceRole {
     const configured = settings.permissions?.[permission.id];
     return configured && isGrantable(permission, configured) ? configured : permission.default;
   }
 
-  hasPermission(settings: ProfileSettings, role: ProfileRole, permission: Permission): boolean {
+  hasPermission(settings: WorkspaceSettings, role: WorkspaceRole, permission: Permission): boolean {
     return hasRole(role, this.permissionRole(settings, permission));
   }
 
@@ -72,8 +83,8 @@ export class LyvelyPlatform {
     return [...this.features.values()];
   }
 
-  /** Whether a feature and all features it depends on are enabled in a profile. */
-  isFeatureEnabled(settings: ProfileSettings, feature: Feature, visited = new Set<string>()): boolean {
+  /** Whether a feature and all features it depends on are enabled in a workspace. */
+  isFeatureEnabled(settings: WorkspaceSettings, feature: Feature, visited = new Set<string>()): boolean {
     if (visited.has(feature.id)) return true;
     visited.add(feature.id);
 

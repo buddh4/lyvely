@@ -10,7 +10,7 @@ const membersCache = new Map<string, Promise<V2Member[]>>();
 
 class ProfileRelationInfosClient implements IProfileRelationInfosClient {
   async getAllProfileRelationInfos(): Promise<ProfileRelationInfos> {
-    const profiles = await v2().core.profiles.mine();
+    const profiles = await v2().core.workspaces.mine();
     return new ProfileRelationInfos({ profiles: profiles.map(toRelationInfo) });
   }
 
@@ -19,7 +19,7 @@ class ProfileRelationInfosClient implements IProfileRelationInfosClient {
 
     let members = membersCache.get(pid);
     if (!members) {
-      members = v2().core.profiles.members({ pid });
+      members = v2().core.workspaces.members({ wid: pid });
       membersCache.set(pid, members);
       members.catch(() => membersCache.delete(pid));
     }

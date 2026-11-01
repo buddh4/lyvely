@@ -21,7 +21,7 @@ interface ModuleShape {
 }
 
 export interface LyvelyClient {
-  /** Auth, profiles, the content stream and live subscriptions. */
+  /** Auth, workspaces, the content stream and live subscriptions. */
   core: RouterClient<CoreRouter>;
   /**
    * The procedures of one module, typed from the module itself, so module code never depends on which other

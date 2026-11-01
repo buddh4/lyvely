@@ -1,7 +1,7 @@
-import { hasRole, type ProfileRole } from './roles';
+import { hasRole, type WorkspaceRole } from './roles';
 
 /**
- * A profile permission. Profiles can change the role it is granted to, within `min` and `max`.
+ * A workspace permission. Workspaces can change the role it is granted to, within `min` and `max`.
  */
 export interface Permission {
   /** Unique id, prefixed with the module id, e.g. `polls.create`. */
@@ -10,12 +10,12 @@ export interface Permission {
   /** Translatable name and description for the permission settings. */
   name?: string;
   description?: string;
-  /** Least privileged role granted this permission unless the profile configures another. */
-  default: ProfileRole;
+  /** Least privileged role granted this permission unless the workspace configures another. */
+  default: WorkspaceRole;
   /** Roles at least this privileged always keep the permission. Defaults to `owner`. */
-  min?: ProfileRole;
+  min?: WorkspaceRole;
   /** No role less privileged than this can be granted the permission. Defaults to `visitor`. */
-  max?: ProfileRole;
+  max?: WorkspaceRole;
 }
 
 export function definePermission(permission: Permission): Permission {
@@ -25,7 +25,7 @@ export function definePermission(permission: Permission): Permission {
   return permission;
 }
 
-/** Whether a profile may grant `permission` to `role`. */
-export function isGrantable(permission: Permission, role: ProfileRole): boolean {
+/** Whether a workspace may grant `permission` to `role`. */
+export function isGrantable(permission: Permission, role: WorkspaceRole): boolean {
   return hasRole(permission.min ?? 'owner', role) && hasRole(role, permission.max ?? 'visitor');
 }

@@ -4,7 +4,7 @@ import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
 import type { EventDefinition } from '../platform/events';
 import type { SessionUser } from '../rpc/context';
-import type { ProfileContext } from '../rpc/procedures';
+import type { WorkspaceContext } from '../rpc/procedures';
 import {
   canSee,
   roleLevel,
@@ -12,7 +12,7 @@ import {
   type ContentChangeAction,
   type ContentModel,
   type ContentTypeDefinition,
-  type ProfileRole,
+  type WorkspaceRole,
   type StreamPage,
   type StreamState,
 } from '@/shared';
@@ -24,7 +24,7 @@ import {
 } from './content.events';
 import { content, type ContentRow } from './content.tables';
 
-type WriteContext = ProfileContext & { user: SessionUser };
+type WriteContext = WorkspaceContext & { user: SessionUser };
 
 /** Maps a flat row to the nested shape clients use. */
 export function toContentModel<TType extends string = string, TConfig = unknown, TState = unknown>(
@@ -33,7 +33,7 @@ export function toContentModel<TType extends string = string, TConfig = unknown,
   return {
     id: row.id,
     oid: row.oid,
-    pid: row.pid,
+    wid: row.wid,
     type: row.type as TType,
     content: { title: row.title, text: row.text },
     meta: {
@@ -52,10 +52,10 @@ export function toContentModel<TType extends string = string, TConfig = unknown,
   };
 }
 
-/** Finds non-deleted content of a profile, optionally restricted to one type. */
+/** Finds non-deleted content of a workspace, optionally restricted to one type. */
 export async function findContent(
   db: Db,
-  pid: string,
+  wid: string,
   cid: string,
   type?: string
 ): Promise<ContentRow | undefined> {
@@ -65,7 +65,7 @@ export async function findContent(
     .where(
       and(
         eq(content.id, cid),
-        eq(content.pid, pid),
+        eq(content.wid, wid),
         isNull(content.deletedAt),
         type ? eq(content.type, type) : undefined
       )
@@ -76,14 +76,14 @@ export async function findContent(
 
 export async function listContent(
   db: Db,
-  options: { pid: string; role: ProfileRole; type?: string; before?: Date; limit: number }
+  options: { wid: string; role: WorkspaceRole; type?: string; before?: Date; limit: number }
 ): Promise<ContentModel[]> {
   const rows = await db
     .select()
     .from(content)
     .where(
       and(
-        eq(content.pid, options.pid),
+        eq(content.wid, options.wid),
         isNull(content.deletedAt),
         gte(content.visibility, roleLevel(options.role)),
         options.type ? eq(content.type, options.type) : undefined,
@@ -96,8 +96,8 @@ export async function listContent(
 }
 
 export interface StreamQuery {
-  pid: string;
-  role: ProfileRole;
+  wid: string;
+  role: WorkspaceRole;
   /** Children of this content; root content if `null`. */
   parentId: string | null;
   state: StreamState;
@@ -169,7 +169,7 @@ export async function loadStreamHead(db: Db, query: StreamQuery): Promise<Stream
 
 function streamConditions(query: StreamQuery) {
   return and(
-    eq(content.pid, query.pid),
+    eq(content.wid, query.wid),
     isNull(content.deletedAt),
     gte(content.visibility, roleLevel(query.role)),
     query.parentId ? eq(content.parentId, query.parentId) : isNull(content.parentId)
@@ -178,7 +178,7 @@ function streamConditions(query: StreamQuery) {
 
 export type CreateContentFailure = 'parent_not_found';
 
-/** Creates content, as a reply if `parentId` is given. The parent must be visible content of the same profile. */
+/** Creates content, as a reply if `parentId` is given. The parent must be visible content of the same workspace. */
 export async function createContent<TType extends string, TConfig, TState, TCreate extends z.ZodType>(
   context: WriteContext,
   definition: ContentTypeDefinition<TType, TConfig, TState, TCreate>,
@@ -186,7 +186,7 @@ export async function createContent<TType extends string, TConfig, TState, TCrea
   parentId?: string
 ): Promise<Result<ContentModel<TType, TConfig, TState>, CreateContentFailure>> {
   if (parentId) {
-    const parent = await findContent(context.db, context.profile.id, parentId);
+    const parent = await findContent(context.db, context.workspace.id, parentId);
     if (!parent || !canSee(context.role, roleOfLevel(parent.visibility))) return fail('parent_not_found');
   }
 
@@ -194,8 +194,8 @@ export async function createContent<TType extends string, TConfig, TState, TCrea
   const [row] = await context.db
     .insert(content)
     .values({
-      pid: context.profile.id,
-      oid: context.profile.oid,
+      wid: context.workspace.id,
+      oid: context.workspace.oid,
       type: definition.type,
       title: parts.title ?? null,
       text: parts.text ?? null,

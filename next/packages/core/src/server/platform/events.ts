@@ -27,7 +27,9 @@ export class EventBus {
     const handlers = this.handlers.get(event.id) ?? [];
     const results = await Promise.allSettled(handlers.map((handler) => handler(payload)));
     for (const result of results) {
-      if (result.status === 'rejected') console.error(`Handler of "${event.id}" failed`, result.reason);
+      if (result.status === 'rejected') {
+        console.error(`Handler of "${event.id}" failed`, result.reason);
+      }
     }
   }
 }

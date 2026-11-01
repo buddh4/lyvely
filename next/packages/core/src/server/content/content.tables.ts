@@ -1,5 +1,5 @@
 import { index, jsonb, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { profileColumns } from '../profiles/profiles.tables';
+import { workspaceColumns } from '../workspaces/workspaces.tables';
 import { users } from '../users/users.tables';
 
 /**
@@ -12,7 +12,7 @@ import { users } from '../users/users.tables';
 export const content = pgTable(
   'content',
   {
-    ...profileColumns(),
+    ...workspaceColumns(),
     type: text('type').notNull(),
     parentId: uuid('parent_id'),
     title: text('title'),
@@ -24,13 +24,13 @@ export const content = pgTable(
     createdBy: uuid('created_by')
       .notNull()
       .references(() => users.id),
-    /** Sort key of the profile stream; bumped when content should move to the top. */
+    /** Sort key of the workspace stream; bumped when content should move to the top. */
     streamAt: timestamp('stream_at', { withTimezone: true }).defaultNow().notNull(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (t) => [
-    index('content_pid_stream_idx').on(t.pid, t.streamAt),
-    index('content_pid_type_stream_idx').on(t.pid, t.type, t.streamAt),
+    index('content_wid_stream_idx').on(t.wid, t.streamAt),
+    index('content_wid_type_stream_idx').on(t.wid, t.type, t.streamAt),
   ]
 );
 

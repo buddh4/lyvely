@@ -10,7 +10,7 @@ const credentials = z.object({
 });
 
 export const authRouter = {
-  /** Creates a user with a private default profile and signs them in. */
+  /** Creates a user with a private default workspace and signs them in. */
   register: publicProcedure
     .input(credentials.extend({ displayName: z.string().trim().min(1).max(100) }))
     .handler(async ({ context, input }) => {

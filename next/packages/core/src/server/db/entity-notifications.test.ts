@@ -4,7 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createTestDatabase } from '../../testing';
 import { users } from '../users/users.tables';
-import { profiles } from '../profiles/profiles.tables';
+import { workspaces } from '../workspaces/workspaces.tables';
 import type { Database } from './database';
 
 let database: Database;
@@ -18,31 +18,27 @@ beforeAll(async () => {
 
 afterAll(async () => { await database?.close(); });
 
-it('tracks profiles without content-specific columns and only exposes selected metadata', async () => {
-  await database.db.execute(sql`CREATE TRIGGER profile_change AFTER INSERT OR UPDATE OR DELETE ON profiles
-    FOR EACH ROW EXECUTE FUNCTION notify_entity_change(
-      'lyvely_profiles', '{"id":"id","pid":"id","visibility":"visibility"}'
-    )`);
+it('tracks workspaces without content-specific columns and only exposes selected metadata', async () => {
   const received: unknown[] = [];
-  const stop = await database.listen('lyvely_profiles', (payload) => received.push(JSON.parse(payload)), () => undefined);
-  const pid = randomUUID();
+  const stop = await database.listen('lyvely_workspaces', (payload) => received.push(JSON.parse(payload)), () => undefined);
+  const wid = randomUUID();
   try {
-    await database.db.insert(profiles).values({ id: pid, name: 'Not in payload', handle: 'metadata', type: 'user', visibility: 8, ownerId: uid });
+    await database.db.insert(workspaces).values({ id: wid, name: 'Not in payload', handle: 'metadata', type: 'user', visibility: 8, ownerId: uid });
     await expect.poll(() => received.length).toBe(1);
-    const initial = { id: pid, pid, visibility: 8, deleted: false };
-    expect(received[0]).toEqual({ schema: 'public', table: 'profiles', operation: 'INSERT', previous: null, current: initial });
+    const initial = { id: wid, wid, visibility: 8, deleted: false };
+    expect(received[0]).toEqual({ schema: 'public', table: 'workspaces', operation: 'INSERT', previous: null, current: initial });
 
     await expect(database.db.transaction(async (tx) => {
-      await tx.update(profiles).set({ visibility: 0 }).where(eq(profiles.id, pid));
+      await tx.update(workspaces).set({ visibility: 0 }).where(eq(workspaces.id, wid));
       throw new Error('rollback');
     })).rejects.toThrow('rollback');
-    await database.db.update(profiles).set({ visibility: 3 }).where(eq(profiles.id, pid));
+    await database.db.update(workspaces).set({ visibility: 3 }).where(eq(workspaces.id, wid));
     await expect.poll(() => received.length).toBe(2);
-    expect(received[1]).toEqual({ schema: 'public', table: 'profiles', operation: 'UPDATE', previous: initial, current: { ...initial, visibility: 3 } });
+    expect(received[1]).toEqual({ schema: 'public', table: 'workspaces', operation: 'UPDATE', previous: initial, current: { ...initial, visibility: 3 } });
 
-    await database.db.delete(profiles).where(eq(profiles.id, pid));
+    await database.db.delete(workspaces).where(eq(workspaces.id, wid));
     await expect.poll(() => received.length).toBe(3);
-    expect(received[2]).toEqual({ schema: 'public', table: 'profiles', operation: 'DELETE', previous: { ...initial, visibility: 3 }, current: null });
+    expect(received[2]).toEqual({ schema: 'public', table: 'workspaces', operation: 'DELETE', previous: { ...initial, visibility: 3 }, current: null });
   } finally {
     await stop();
   }
@@ -52,17 +48,17 @@ it('maps different column names and a configurable soft-delete column', async ()
   await database.db.execute(sql`CREATE TABLE tracked_notes (note_key text PRIMARY KEY, group_key text, removed_on timestamptz, body text)`);
   await database.db.execute(sql`CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE ON tracked_notes
     FOR EACH ROW EXECUTE FUNCTION notify_entity_change(
-      'lyvely_notes', '{"id":"note_key","pid":"group_key"}', 'removed_on'
+      'lyvely_notes', '{"id":"note_key","wid":"group_key"}', 'removed_on'
     )`);
   const received: unknown[] = [];
   const stop = await database.listen('lyvely_notes', (payload) => received.push(JSON.parse(payload)), () => undefined);
   try {
     await database.db.execute(sql`INSERT INTO tracked_notes VALUES ('note', 'group', NULL, 'not exposed')`);
     await expect.poll(() => received.length).toBe(1);
-    expect(received[0]).toMatchObject({ current: { id: 'note', pid: 'group', deleted: false } });
+    expect(received[0]).toMatchObject({ current: { id: 'note', wid: 'group', deleted: false } });
     await database.db.execute(sql`UPDATE tracked_notes SET removed_on = now() WHERE note_key = 'note'`);
     await expect.poll(() => received.length).toBe(2);
-    expect(received[1]).toMatchObject({ previous: { deleted: false }, current: { id: 'note', pid: 'group', deleted: true } });
+    expect(received[1]).toMatchObject({ previous: { deleted: false }, current: { id: 'note', wid: 'group', deleted: true } });
     expect(JSON.stringify(received)).not.toContain('not exposed');
   } finally {
     await stop();

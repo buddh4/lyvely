@@ -1,0 +1,147 @@
+import { and, eq, sql } from 'drizzle-orm';
+import type { Db } from '../db/database';
+import type { LyvelyPlatform } from '../platform/platform';
+import type { SessionUser } from '../rpc/context';
+import { canSee, roleLevel, roleOfLevel, type MembershipRole, type WorkspaceRole } from '@/shared';
+import { users } from '../users/users.tables';
+import { memberships, workspaces, type WorkspaceRow, type WorkspaceType } from './workspaces.tables';
+
+export interface WorkspaceAccess {
+  workspace: WorkspaceRow;
+  role: WorkspaceRole;
+}
+
+/**
+ * Loads a workspace with the viewer's role in it.
+ *
+ * Returns `null` if the workspace does not exist or the viewer may not see it, so callers can't tell the two apart.
+ */
+export async function getWorkspaceAccess(
+  db: Db,
+  wid: string,
+  user: SessionUser | null
+): Promise<WorkspaceAccess | null> {
+  const membershipJoin = user
+    ? and(eq(memberships.wid, workspaces.id), eq(memberships.uid, user.id))
+    : sql`false`;
+
+  const [row] = await db
+    .select({ workspace: workspaces, membershipRole: memberships.role })
+    .from(workspaces)
+    .leftJoin(memberships, membershipJoin)
+    .where(eq(workspaces.id, wid))
+    .limit(1);
+
+  if (!row) return null;
+
+  const role: WorkspaceRole = row.membershipRole ?? (user ? 'user' : 'visitor');
+  if (!canSee(role, roleOfLevel(row.workspace.visibility))) return null;
+
+  return { workspace: row.workspace, role };
+}
+
+export async function createWorkspace(
+  db: Db,
+  owner: SessionUser,
+  data: { name: string; handle: string; type: WorkspaceType; visibility: WorkspaceRole }
+): Promise<WorkspaceRow> {
+  return db.transaction(async (tx) => {
+    const [workspace] = await tx
+      .insert(workspaces)
+      .values({ ...data, visibility: roleLevel(data.visibility), ownerId: owner.id })
+      .returning();
+    if (!workspace) throw new Error('Workspace insert returned no row');
+
+    await tx.insert(memberships).values({ wid: workspace.id, uid: owner.id, role: 'owner' });
+    return workspace;
+  });
+}
+
+export async function findWorkspaceIdByHandle(db: Db, handle: string): Promise<string | undefined> {
+  const [workspace] = await db.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.handle, handle)).limit(1);
+  return workspace?.id;
+}
+
+export interface WorkspaceMember {
+  uid: string;
+  displayName: string;
+  role: MembershipRole;
+  memberSince: Date;
+}
+
+export async function listMembers(db: Db, wid: string): Promise<WorkspaceMember[]> {
+  return db
+    .select({
+      uid: memberships.uid,
+      displayName: users.displayName,
+      role: memberships.role,
+      memberSince: memberships.createdAt,
+    })
+    .from(memberships)
+    .innerJoin(users, eq(users.id, memberships.uid))
+    .where(eq(memberships.wid, wid))
+    .orderBy(users.displayName);
+}
+
+export async function getMembershipRole(db: Db, wid: string, uid: string): Promise<MembershipRole | null> {
+  const [membership] = await db
+    .select({ role: memberships.role })
+    .from(memberships)
+    .where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)))
+    .limit(1);
+  return membership?.role ?? null;
+}
+
+export async function setMembership(db: Db, wid: string, uid: string, role: MembershipRole) {
+  await db
+    .insert(memberships)
+    .values({ wid, uid, role })
+    .onConflictDoUpdate({ target: [memberships.wid, memberships.uid], set: { role } });
+}
+
+export async function listUserWorkspaces(db: Db, uid: string) {
+  return db
+    .select({ workspace: workspaces, role: memberships.role })
+    .from(memberships)
+    .innerJoin(workspaces, eq(workspaces.id, memberships.wid))
+    .where(eq(memberships.uid, uid))
+    .orderBy(workspaces.name);
+}
+
+/** Sets one permission role or feature switch in a workspace's settings, leaving the others as they are. */
+export async function updateWorkspaceSetting(
+  db: Db,
+  wid: string,
+  setting: { permissions: { id: string; value: WorkspaceRole } } | { features: { id: string; value: boolean } }
+) {
+  const [key, { id, value }] = Object.entries(setting)[0] as [string, { id: string; value: unknown }];
+  await db
+    .update(workspaces)
+    .set({
+      settings: sql`${workspaces.settings} || jsonb_build_object(${key}::text,
+        coalesce(${workspaces.settings} -> ${key}::text, '{}'::jsonb) || jsonb_build_object(${id}::text, ${JSON.stringify(value)}::jsonb))`,
+    })
+    .where(eq(workspaces.id, wid));
+}
+
+/** The workspace as the viewer sees it, including what the web app needs for menus and buttons. */
+export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceRow, role: WorkspaceRole) {
+  return {
+    id: workspace.id,
+    name: workspace.name,
+    handle: workspace.handle,
+    type: workspace.type,
+    visibility: roleOfLevel(workspace.visibility),
+    role,
+    /** Ids of enabled features. */
+    features: platform
+      .listFeatures()
+      .filter((feature) => platform.isFeatureEnabled(workspace.settings, feature))
+      .map((feature) => feature.id),
+    /** Ids of permissions the viewer has. */
+    permissions: platform
+      .listPermissions()
+      .filter((permission) => platform.hasPermission(workspace.settings, role, permission))
+      .map((permission) => permission.id),
+  };
+}

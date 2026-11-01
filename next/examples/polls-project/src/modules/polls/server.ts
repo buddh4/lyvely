@@ -51,9 +51,9 @@ export const pollsModule = defineModule({
         });
 
         const counts = await countVotes(context.db, context.content.id);
-        context.platform.live.publishProfileEvent<PollVotedEvent>({
+        context.platform.live.publishWorkspaceEvent<PollVotedEvent>({
           kind: 'polls.voted',
-          pid: context.profile.id,
+          wid: context.workspace.id,
           cid: context.content.id,
           visibility: roleOfLevel(context.content.visibility),
           counts,
@@ -70,7 +70,9 @@ export const pollsModule = defineModule({
   setup(platform) {
     // Content is soft-deleted, so the foreign key cascade doesn't fire; clean up through the event instead.
     platform.events.on(ContentDeletedEvent, async ({ db, model }) => {
-      if (model.type === PollType.type) await deleteVotes(db, model.id);
+      if (model.type === PollType.type) {
+        await deleteVotes(db, model.id);
+      }
     });
   },
 });

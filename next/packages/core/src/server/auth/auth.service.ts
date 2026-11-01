@@ -1,6 +1,6 @@
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
-import { createProfile } from '../profiles/profiles.service';
+import { createWorkspace } from '../workspaces/workspaces.service';
 import type { SessionUser } from '../rpc/context';
 import { findUserByEmail, toSessionUser } from '../users/users.service';
 import { users } from '../users/users.tables';
@@ -10,7 +10,7 @@ export type RegisterFailure = 'email_taken' | 'registration_closed';
 
 export type RegistrationMode = 'public' | 'invite' | 'none';
 
-/** Creates a user with a private default profile. */
+/** Creates a user with a private default workspace. */
 export async function registerUser(
   db: Db,
   input: { email: string; password: string; displayName: string },
@@ -29,7 +29,7 @@ export async function registerUser(
     if (!row) throw new Error('User insert returned no row');
 
     const user = toSessionUser(row);
-    await createProfile(tx, user, { name: user.displayName, handle: `u-${user.id}`, type: 'user', visibility: 'member' });
+    await createWorkspace(tx, user, { name: user.displayName, handle: `u-${user.id}`, type: 'user', visibility: 'member' });
     return ok(user);
   });
 }

@@ -1,0 +1,13 @@
+{
+  // Builds against core's built declarations, like a third-party module would. Core's sources use an `@/` path
+  // alias that TypeScript would otherwise copy into these declarations. Build core first.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@lyvely-next/core/shared": ["../core/dist/shared.d.mts"],
+      "@lyvely-next/core/server": ["../core/dist/server.d.mts"],
+      "@lyvely-next/core/client": ["../core/dist/client.d.mts"]
+    }
+  },
+  "include": ["src"]
+}

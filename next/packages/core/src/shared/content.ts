@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Feature } from './features';
 import type { Permission } from './permissions';
-import type { ProfileRole } from './roles';
+import type { WorkspaceRole } from './roles';
 
 export const zId = z.uuid();
 
@@ -9,11 +9,11 @@ export const zId = z.uuid();
 export interface ContentMeta {
   createdBy: string;
   /** Who the content is shown as written by. v2 only creates content as users so far. */
-  createdAs: { type: 'user' | 'profile' | 'organization'; authorId: string };
+  createdAs: { type: 'user' | 'workspace' | 'organization'; authorId: string };
   createdAt: Date;
   updatedAt: Date;
   parentId: string | null;
-  /** Sort key of the profile stream, in milliseconds. */
+  /** Sort key of the workspace stream, in milliseconds. */
   streamSort: number;
   /** Role level that may see the content. */
   visibility: number;
@@ -28,7 +28,7 @@ export interface ContentMeta {
 export interface ContentModel<TType extends string = string, TConfig = unknown, TState = unknown> {
   id: string;
   oid: string | null;
-  pid: string;
+  wid: string;
   type: TType;
   content: { title: string | null; text: string | null };
   meta: ContentMeta;
@@ -86,10 +86,10 @@ export interface ContentTypeDefinition<
     /** Required to create content of this type. */
     create: Permission;
   };
-  /** If set, the type's procedures fail while the feature is disabled in the profile. */
+  /** If set, the type's procedures fail while the feature is disabled in the workspace. */
   feature?: Feature;
   /** Default visibility of new content. Defaults to `member`. */
-  visibility?: ProfileRole;
+  visibility?: WorkspaceRole;
   /** Maps validated create input to the stored parts of the row. */
   build(input: z.output<TCreate>): ContentParts<TConfig, TState>;
   /** Maps validated update input to the changed parts of the row. */

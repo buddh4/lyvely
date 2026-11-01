@@ -20,7 +20,21 @@ function createPgliteDatabase(): Database {
   const db = drizzle({ client });
   return {
     db: db as unknown as Db,
-    listen: (channel, onPayload) => client.listen(channel, onPayload),
+    listen: async (channel, onPayload) => {
+      const channels = typeof channel === 'string' ? [channel] : [...new Set(channel)];
+      const stops: Array<() => Promise<void>> = [];
+      try {
+        for (const name of channels) {
+          stops.push(await client.listen(name, onPayload));
+        }
+      } catch (error) {
+        for (const stop of stops) {
+          await stop();
+        }
+        throw error;
+      }
+      return async () => { for (const stop of stops) await stop(); };
+    },
     migrate: (migrationsFolder, options) => migrate(db, { migrationsFolder, migrationsTable: options?.table }),
     close: () => client.close(),
   };

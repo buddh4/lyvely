@@ -1,7 +1,7 @@
 import { isContentChangedEvent, type ContentModel } from '@/shared';
 
 /**
- * Keeps a profile's content in sync with live events, independent of any UI framework.
+ * Keeps a workspace's content in sync with live events, independent of any UI framework.
  * A Vue store wraps it and re-renders when `apply` returns `true`.
  */
 export class ContentCache<TModel extends ContentModel = ContentModel> {
@@ -13,7 +13,9 @@ export class ContentCache<TModel extends ContentModel = ContentModel> {
   /** Replaces the cache content, e.g. after loading a list once `live.ready` arrived. */
   reset(models: TModel[]) {
     this.items.clear();
-    for (const model of models) this.items.set(model.id, model);
+    for (const model of models) {
+      this.items.set(model.id, model);
+    }
   }
 
   /** Applies a live event; ignores events of other kinds. Returns whether the cache changed. */
@@ -34,7 +36,7 @@ export class ContentCache<TModel extends ContentModel = ContentModel> {
     return this.items.get(id);
   }
 
-  /** Newest first, like the profile stream. */
+  /** Newest first, like the workspace stream. */
   list(): TModel[] {
     return [...this.items.values()].sort(
       (a, b) => b.meta.streamSort - a.meta.streamSort || b.id.localeCompare(a.id)

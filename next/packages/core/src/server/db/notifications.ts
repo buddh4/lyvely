@@ -2,17 +2,18 @@ import pg from 'pg';
 
 export interface DatabaseNotifications {
   /** Resolves once LISTEN is active. Reconnection requires subscribers to reload their state. */
-  listen(channel: string, onPayload: (payload: string) => void, onReconnect: () => void): Promise<() => Promise<void>>;
+  listen(channel: string | readonly string[], onPayload: (payload: string) => void, onReconnect: () => void): Promise<() => Promise<void>>;
 }
 
 /** Each listener owns a session; it must never use a pooled transaction connection. */
 export async function listenPostgres(
   url: string,
-  channel: string,
+  channel: string | readonly string[],
   onPayload: (payload: string) => void,
   onReconnect: () => void
 ): Promise<() => Promise<void>> {
-  if (!/^[a-z_][a-z0-9_]*$/.test(channel)) throw new Error('Invalid notification channel');
+  const channels = typeof channel === 'string' ? [channel] : [...new Set(channel)];
+  if (!channels.length || channels.some((name) => !/^[a-z_][a-z0-9_]*$/.test(name))) throw new Error('Invalid notification channel');
   let stopped = false;
   let client: pg.Client | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -33,7 +34,9 @@ export async function listenPostgres(
     next.on('error', retry);
     next.on('end', retry);
     next.on('notification', (message) => {
-      if (!stopped && message.channel === channel && message.payload) onPayload(message.payload);
+      if (!stopped && channels.includes(message.channel) && message.payload) {
+        onPayload(message.payload);
+      }
     });
     try {
       await next.connect();
@@ -41,13 +44,20 @@ export async function listenPostgres(
         await next.end();
         return;
       }
-      await next.query(`LISTEN "${channel}"`);
-      if (reconnecting && !stopped) onReconnect();
+      for (const name of channels) {
+        await next.query(`LISTEN "${name}"`);
+      }
+      if (reconnecting && !stopped) {
+        onReconnect();
+      }
     } catch (error) {
-      if (reconnecting) retry();
-      else {
+      if (reconnecting) {
+        retry();
+      } else {
         disconnected = true;
-        if (timer) clearTimeout(timer);
+        if (timer) {
+          clearTimeout(timer);
+        }
         await next.end().catch(() => undefined);
       }
       throw error;
@@ -57,7 +67,9 @@ export async function listenPostgres(
   await connect(false);
   return async () => {
     stopped = true;
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
     await client?.end().catch(() => undefined);
     await pending;
   };

@@ -54,7 +54,9 @@ export function mountModules<const TModules extends readonly AnyLyvelyModule[]>(
   for (const module of modules) {
     if (ids.has(module.id)) throw new Error(`Module id "${module.id}" is already in use`);
     ids.add(module.id);
-    if (module.router) routers[module.id] = module.router;
+    if (module.router) {
+      routers[module.id] = module.router;
+    }
 
     for (const { type } of module.contentTypes ?? []) {
       if (contentTypes.has(type)) throw new Error(`Duplicate content type "${type}"`);

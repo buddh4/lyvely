@@ -1,13 +1,13 @@
 import { ORPCError, os } from '@orpc/server';
 import { definePolicy } from '../platform/policies';
-import { can, type ProfileContext } from '../rpc/procedures';
+import { can, type WorkspaceContext } from '../rpc/procedures';
 import { ContentManagePermission, canSee, hasRole, roleOfLevel } from '@/shared';
 import { findContent } from './content.service';
 import type { ContentRow } from './content.tables';
 
 export type ContentAction = 'read' | 'write' | 'delete';
 
-export interface ContentPolicyContext extends ProfileContext {
+export interface ContentPolicyContext extends WorkspaceContext {
   content: ContentRow;
 }
 
@@ -19,12 +19,12 @@ export const ContentWritePolicy = definePolicy<ContentPolicyContext>('content.wr
 });
 
 /**
- * Loads content of the current profile by the mapped input and checks the viewer may perform `action`.
- * Must run after `requireProfile`. Read checks the content's visibility; write and delete `ContentWritePolicy`.
+ * Loads content of the current workspace by the mapped input and checks the viewer may perform `action`.
+ * Must run after `requireWorkspace`. Read checks the content's visibility; write and delete `ContentWritePolicy`.
  */
 export const requireContent = (action: ContentAction, type?: string) =>
-  os.$context<ProfileContext>().middleware(async ({ context, next }, cid: string) => {
-    const row = await findContent(context.db, context.profile.id, cid, type);
+  os.$context<WorkspaceContext>().middleware(async ({ context, next }, cid: string) => {
+    const row = await findContent(context.db, context.workspace.id, cid, type);
     if (!row || !canSee(context.role, roleOfLevel(row.visibility))) {
       throw new ORPCError('NOT_FOUND', { message: 'Content not found' });
     }

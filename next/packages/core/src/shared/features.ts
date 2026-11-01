@@ -1,4 +1,4 @@
-/** A feature switch, enabled or disabled per profile. */
+/** A feature switch, enabled or disabled per workspace. */
 export interface Feature {
   /** Unique id, prefixed with the module id for sub-features, e.g. `polls` or `polls.anonymous`. */
   id: string;
@@ -7,7 +7,7 @@ export interface Feature {
   title?: string;
   description?: string;
   enabledByDefault: boolean;
-  /** Whether profiles may switch it. Defaults to `true`. */
+  /** Whether workspaces may switch it. Defaults to `true`. */
   configurable?: boolean;
   /** Feature ids that must be enabled as well. */
   dependencies?: string[];

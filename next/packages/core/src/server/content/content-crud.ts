@@ -1,18 +1,18 @@
 import { z } from 'zod';
 import { unwrapOrThrow } from '../rpc/errors';
-import { authedProcedure, publicProcedure, requireFeature, requirePermission, requireProfile } from '../rpc/procedures';
+import { authedProcedure, publicProcedure, requireFeature, requirePermission, requireWorkspace } from '../rpc/procedures';
 import { zId, type ContentModel, type ContentTypeDefinition } from '@/shared';
 import { requireContent, type ContentAction } from './content.middleware';
 import { createContent, deleteContent, listContent, toContentModel, updateContent } from './content.service';
 
-const contentRef = z.object({ pid: zId, cid: zId });
+const contentRef = z.object({ wid: zId, cid: zId });
 
 // Zod can't resolve the keys of an object whose shape holds a generic schema, so generic code reads the input
 // through these types. Clients still see the concrete schemas.
-type Ref = { pid: string; cid: string };
+type Ref = { wid: string; cid: string };
 
 /**
- * Base for a content type's domain procedures, e.g. `polls.vote`. Takes `{ pid, cid, ...shape }` as input, loads
+ * Base for a content type's domain procedures, e.g. `polls.vote`. Takes `{ wid, cid, ...shape }` as input, loads
  * the content into `context.content` and checks the type's feature and the access rule for `action`.
  */
 export function contentProcedure<TShape extends z.ZodRawShape>(
@@ -22,7 +22,7 @@ export function contentProcedure<TShape extends z.ZodRawShape>(
 ) {
   return authedProcedure
     .input(contentRef.extend(shape))
-    .use(requireProfile(), (input) => (input as Ref).pid)
+    .use(requireWorkspace(), (input) => (input as Ref).wid)
     .use(requireFeature(definition.feature))
     .use(requireContent(action, definition.type), (input) => (input as Ref).cid);
 }
@@ -44,8 +44,8 @@ export function contentCrud<
 
   return {
     create: authedProcedure
-      .input(z.object({ pid: zId, parentId: zId.optional(), data: definition.create }))
-      .use(requireProfile(), (input) => input.pid)
+      .input(z.object({ wid: zId, parentId: zId.optional(), data: definition.create }))
+      .use(requireWorkspace(), (input) => input.wid)
       .use(requireFeature(definition.feature))
       .use(requirePermission(definition.permissions.create))
       .handler(async ({ context, input }) => {
@@ -65,7 +65,7 @@ export function contentCrud<
 
     get: publicProcedure
       .input(contentRef)
-      .use(requireProfile(), (input) => input.pid)
+      .use(requireWorkspace(), (input) => input.wid)
       .use(requireFeature(definition.feature))
       .use(requireContent('read', definition.type), (input) => input.cid)
       .handler(({ context }): Model => toContentModel(context.content)),
@@ -73,12 +73,12 @@ export function contentCrud<
     list: publicProcedure
       .input(
         z.object({
-          pid: zId,
+          wid: zId,
           before: z.coerce.date().optional(),
           limit: z.number().int().min(1).max(100).default(50),
         })
       )
-      .use(requireProfile(), (input) => input.pid)
+      .use(requireWorkspace(), (input) => input.wid)
       .use(requireFeature(definition.feature))
       .handler(
         async ({ context, input }) =>

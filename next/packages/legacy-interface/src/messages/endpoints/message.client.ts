@@ -11,7 +11,7 @@ function toResponse(model: unknown): MessageUpdateResponse {
 export class MessageClient implements IMessageClient {
   async create(model: CreateMessageModel, options?: IProfileApiRequestOptions) {
     const created = await v2Messages().create({
-      pid: resolvePid(options),
+      wid: resolvePid(options),
       parentId: model.parentId || undefined,
       data: { text: model.text },
     });
@@ -19,7 +19,7 @@ export class MessageClient implements IMessageClient {
   }
 
   async update(id: string, model: Partial<CreateMessageModel>, options?: IProfileApiRequestOptions) {
-    const updated = await v2Messages().update({ pid: resolvePid(options), cid: id, data: { text: model.text ?? '' } });
+    const updated = await v2Messages().update({ wid: resolvePid(options), cid: id, data: { text: model.text ?? '' } });
     return toResponse(updated);
   }
 }

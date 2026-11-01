@@ -1,0 +1,52 @@
+import { index, jsonb, pgTable, smallint, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { baseColumns } from '../db/columns';
+import { users } from '../users/users.tables';
+import type { MembershipRole, WorkspaceRole } from '@/shared';
+
+export type WorkspaceType = 'user' | 'group';
+
+/** Per-workspace overrides of registered permissions and features, keyed by their ids. */
+export interface WorkspaceSettings {
+  permissions?: Record<string, WorkspaceRole>;
+  features?: Record<string, boolean>;
+}
+
+export const workspaces = pgTable(
+  'workspaces',
+  {
+    ...baseColumns(),
+    name: text('name').notNull(),
+    handle: text('handle').notNull(),
+    type: text('type').$type<WorkspaceType>().notNull(),
+    /** Role level that may see the workspace, see `roleLevel()`. */
+    visibility: smallint('visibility').notNull(),
+    settings: jsonb('settings').$type<WorkspaceSettings>().notNull().default({}),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [uniqueIndex('workspaces_handle_idx').on(t.handle)]
+);
+
+/** Columns of every table whose rows belong to a workspace. */
+export const workspaceColumns = () => ({
+  ...baseColumns(),
+  wid: uuid('wid')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+});
+
+export const memberships = pgTable(
+  'memberships',
+  {
+    ...workspaceColumns(),
+    uid: uuid('uid')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: text('role').$type<MembershipRole>().notNull(),
+  },
+  (t) => [uniqueIndex('memberships_wid_uid_idx').on(t.wid, t.uid), index('memberships_uid_idx').on(t.uid)]
+);
+
+export type WorkspaceRow = typeof workspaces.$inferSelect;
+export type MembershipRow = typeof memberships.$inferSelect;

@@ -29,6 +29,20 @@
       "when": 1793456885462,
       "tag": "0003_generic-notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793456885463,
+      "tag": "0004_live-entity-subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793535907183,
+      "tag": "0005_workspaces",
+      "breakpoints": true
     }
   ]
 }

@@ -4,12 +4,12 @@ import {
   defineFeature,
   definePermission,
   type ModelOf,
-  type ProfileLiveEvent,
+  type WorkspaceLiveEvent,
 } from '@lyvely-next/core/shared';
 
 export const POLLS_MODULE_ID = 'polls';
 
-/** Off by default: profiles opt in. */
+/** Off by default: workspaces opt in. */
 export const PollsFeature = defineFeature({ id: 'polls', moduleId: POLLS_MODULE_ID, enabledByDefault: false });
 
 export const CreatePollPermission = definePermission({
@@ -56,8 +56,8 @@ export type PollModel = ModelOf<typeof PollType>;
 /** Vote counts by option id. */
 export type PollCounts = Record<string, number>;
 
-/** Published to the profile when someone votes, so open polls update live. */
-export interface PollVotedEvent extends ProfileLiveEvent {
+/** Published to the workspace when someone votes, so open polls update live. */
+export interface PollVotedEvent extends WorkspaceLiveEvent {
   kind: 'polls.voted';
   cid: string;
   counts: PollCounts;

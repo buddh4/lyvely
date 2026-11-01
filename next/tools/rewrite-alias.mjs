@@ -13,8 +13,11 @@ const files = [];
 (function walk(dir) {
   for (const entry of readdirSync(dir)) {
     const path = join(dir, entry);
-    if (statSync(path).isDirectory()) walk(path);
-    else if (['.ts', '.vue', '.css', '.scss'].includes(extname(path))) files.push(path);
+    if (statSync(path).isDirectory()) {
+      walk(path);
+    } else if (['.ts', '.vue', '.css', '.scss'].includes(extname(path))) {
+      files.push(path);
+    }
   }
 })(srcRoot);
 
@@ -23,7 +26,9 @@ for (const file of files) {
   const before = readFileSync(file, 'utf8');
   let after = before.replace(/(['"])@\/([^'"]*)\1/g, (_, quote, target) => {
     let path = relative(dirname(file), join(srcRoot, target)).replaceAll('\\', '/');
-    if (!path.startsWith('.')) path = `./${path}`;
+    if (!path.startsWith('.')) {
+      path = `./${path}`;
+    }
     return `${quote}${path}${quote}`;
   });
   for (const [from, to] of packageRenames) {

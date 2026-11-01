@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { publicProcedure, requireProfile } from '../rpc/procedures';
+import { publicProcedure, requireWorkspace } from '../rpc/procedures';
 import { zId } from '@/shared';
 import { requireContent } from './content.middleware';
 import { loadStreamHead, loadStreamTail, toContentModel } from './content.service';
@@ -14,13 +14,13 @@ const streamState = z.object({
 
 export const contentRouter = {
   /**
-   * Pages through the profile stream: visible content of all types, newest first. `tail` loads older entries,
+   * Pages through the workspace stream: visible content of all types, newest first. `tail` loads older entries,
    * `head` newer ones; pass the returned `state` back to continue.
    */
   stream: publicProcedure
     .input(
       z.object({
-        pid: zId,
+        wid: zId,
         /** Children of this content; root content if omitted. */
         parentId: zId.optional(),
         direction: z.enum(['tail', 'head']).default('tail'),
@@ -28,16 +28,16 @@ export const contentRouter = {
         batchSize: z.number().int().min(1).max(100).default(25),
       })
     )
-    .use(requireProfile(), (input) => input.pid)
+    .use(requireWorkspace(), (input) => input.wid)
     .handler(({ context, input }) => {
       const query = { ...input, parentId: input.parentId ?? null, role: context.role };
       return input.direction === 'head' ? loadStreamHead(context.db, query) : loadStreamTail(context.db, query);
     }),
 
-  /** Any visible content of the profile, regardless of its type. */
+  /** Any visible content of the workspace, regardless of its type. */
   get: publicProcedure
-    .input(z.object({ pid: zId, cid: zId }))
-    .use(requireProfile(), (input) => input.pid)
+    .input(z.object({ wid: zId, cid: zId }))
+    .use(requireWorkspace(), (input) => input.wid)
     .use(requireContent('read'), (input) => input.cid)
     .handler(({ context }) => toContentModel(context.content)),
 };

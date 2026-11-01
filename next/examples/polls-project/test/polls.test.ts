@@ -24,7 +24,9 @@ async function signUp(baseUrl: string, name: string) {
     url: `${baseUrl}/rpc`,
     fetch: async (request, init) => {
       const req = new Request(request, init);
-      if (cookies.size) req.headers.set('cookie', cookieHeader());
+      if (cookies.size) {
+        req.headers.set('cookie', cookieHeader());
+      }
       const response = await fetch(req);
       for (const setCookie of response.headers.getSetCookie()) {
         const [name = '', ...value] = (setCookie.split(';')[0] ?? '').split('=');
@@ -39,7 +41,7 @@ async function signUp(baseUrl: string, name: string) {
     password: 'correct-horse-battery',
     displayName: name,
   });
-  const group = await client.core.profiles.createGroup({ name: `${name}'s group`, handle: `${name}-group` });
+  const group = await client.core.workspaces.createGroup({ name: `${name}'s group`, handle: `${name}-group` });
 
   return {
     user,
@@ -66,16 +68,16 @@ afterAll(async () => {
 });
 
 describe('a custom module in a project outside the core workspace', () => {
-  it('stays off until the profile enables its feature', async () => {
+  it('stays off until the workspace enables its feature', async () => {
     const alice = await signUp(project.baseUrl, 'feature-alice');
-    const pid = alice.group.id;
-    const input = { pid, data: { question: 'Lunch?', options: ['Pizza', 'Salad'] } };
+    const wid = alice.group.id;
+    const input = { wid, data: { question: 'Lunch?', options: ['Pizza', 'Salad'] } };
 
     expect(alice.group.features).not.toContain('polls');
     await expect(alice.polls.create(input)).rejects.toMatchObject({ code: 'FORBIDDEN' });
 
-    await alice.core.profiles.setFeature({ pid, feature: 'polls', enabled: true });
-    expect((await alice.core.profiles.get({ pid })).features).toContain('polls');
+    await alice.core.workspaces.setFeature({ wid, feature: 'polls', enabled: true });
+    expect((await alice.core.workspaces.get({ wid })).features).toContain('polls');
     expect(alice.group.permissions).toContain('polls.create');
 
     const poll = await alice.polls.create(input);
@@ -86,41 +88,41 @@ describe('a custom module in a project outside the core workspace', () => {
   it('runs its own procedures, table and live events next to core and Messages', async () => {
     const alice = await signUp(project.baseUrl, 'vote-alice');
     const bob = await signUp(project.baseUrl, 'vote-bob');
-    const pid = alice.group.id;
-    await alice.core.profiles.setFeature({ pid, feature: 'polls', enabled: true });
-    await alice.core.profiles.setMember({ pid, email: 'vote-bob@polls.test', role: 'member' });
+    const wid = alice.group.id;
+    await alice.core.workspaces.setFeature({ wid, feature: 'polls', enabled: true });
+    await alice.core.workspaces.setMember({ wid, email: 'vote-bob@polls.test', role: 'member' });
 
-    const poll = await alice.polls.create({ pid, data: { question: 'Tabs or spaces?', options: ['Tabs', 'Spaces'] } });
-    await alice.messages.create({ pid, data: { text: 'Please vote!' } });
+    const poll = await alice.polls.create({ wid, data: { question: 'Tabs or spaces?', options: ['Tabs', 'Spaces'] } });
+    await alice.messages.create({ wid, data: { text: 'Please vote!' } });
 
     const { ws, client } = await bob.connect();
-    const events = await client.core.live.profile({ pid });
+    const events = await client.core.live.workspace({ wid });
     expect((await events.next()).value).toEqual({ kind: 'live.ready' });
 
-    await alice.polls.vote({ pid, cid: poll.id, optionId: 'o2' });
+    await alice.polls.vote({ wid, cid: poll.id, optionId: 'o2' });
     const voted = (await events.next()).value as PollVotedEvent;
     expect(voted).toMatchObject({ kind: 'polls.voted', cid: poll.id, counts: { o2: 1 } });
 
-    expect(await bob.polls.vote({ pid, cid: poll.id, optionId: 'o2' })).toEqual({ counts: { o2: 2 }, myVote: 'o2' });
-    expect(await alice.polls.results({ pid, cid: poll.id })).toEqual({ counts: { o2: 2 }, myVote: 'o2' });
-    await expect(alice.polls.vote({ pid, cid: poll.id, optionId: 'nope' })).rejects.toMatchObject({
+    expect(await bob.polls.vote({ wid, cid: poll.id, optionId: 'o2' })).toEqual({ counts: { o2: 2 }, myVote: 'o2' });
+    expect(await alice.polls.results({ wid, cid: poll.id })).toEqual({ counts: { o2: 2 }, myVote: 'o2' });
+    await expect(alice.polls.vote({ wid, cid: poll.id, optionId: 'nope' })).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     });
 
     // The stream mixes content types of different modules.
-    const stream = await alice.core.content.stream({ pid });
+    const stream = await alice.core.content.stream({ wid });
     expect(stream.models.map((c) => c.type).sort()).toEqual(['message', 'poll']);
     ws.close();
   });
 
   it('cleans up its votes through a core content event', async () => {
     const alice = await signUp(project.baseUrl, 'delete-alice');
-    const pid = alice.group.id;
-    await alice.core.profiles.setFeature({ pid, feature: 'polls', enabled: true });
-    const poll = await alice.polls.create({ pid, data: { question: 'Keep it?', options: ['Yes', 'No'] } });
-    await alice.polls.vote({ pid, cid: poll.id, optionId: 'o1' });
+    const wid = alice.group.id;
+    await alice.core.workspaces.setFeature({ wid, feature: 'polls', enabled: true });
+    const poll = await alice.polls.create({ wid, data: { question: 'Keep it?', options: ['Yes', 'No'] } });
+    await alice.polls.vote({ wid, cid: poll.id, optionId: 'o1' });
 
-    await alice.polls.delete({ pid, cid: poll.id });
+    await alice.polls.delete({ wid, cid: poll.id });
     const { pollVotes } = await import('../src/modules/polls/tables');
     expect(await project.app.db.select().from(pollVotes)).not.toContainEqual(
       expect.objectContaining({ cid: poll.id })
@@ -141,12 +143,12 @@ describe('project configuration', () => {
   it('applies module config', async () => {
     const strict = await startProject({ config: { ...config, modules: { polls: { allowRevote: false } } } });
     const alice = await signUp(strict.baseUrl, 'revote-alice');
-    const pid = alice.group.id;
-    await alice.core.profiles.setFeature({ pid, feature: 'polls', enabled: true });
-    const poll = await alice.polls.create({ pid, data: { question: 'Final?', options: ['A', 'B'] } });
+    const wid = alice.group.id;
+    await alice.core.workspaces.setFeature({ wid, feature: 'polls', enabled: true });
+    const poll = await alice.polls.create({ wid, data: { question: 'Final?', options: ['A', 'B'] } });
 
-    await alice.polls.vote({ pid, cid: poll.id, optionId: 'o1' });
-    await expect(alice.polls.vote({ pid, cid: poll.id, optionId: 'o2' })).rejects.toMatchObject({
+    await alice.polls.vote({ wid, cid: poll.id, optionId: 'o1' });
+    await expect(alice.polls.vote({ wid, cid: poll.id, optionId: 'o2' })).rejects.toMatchObject({
       code: 'CONFLICT',
       data: { reason: 'already_voted' },
     });
@@ -157,10 +159,10 @@ describe('project configuration', () => {
     // Freeze all content: nobody may edit or delete, not even authors.
     const frozen = await startProject({ policies: [overridePolicy(ContentWritePolicy, () => false)] });
     const alice = await signUp(frozen.baseUrl, 'policy-alice');
-    const pid = alice.group.id;
-    const message = await alice.messages.create({ pid, data: { text: 'Carved in stone' } });
+    const wid = alice.group.id;
+    const message = await alice.messages.create({ wid, data: { text: 'Carved in stone' } });
 
-    await expect(alice.messages.update({ pid, cid: message.id, data: { text: 'Edited' } })).rejects.toMatchObject({
+    await expect(alice.messages.update({ wid, cid: message.id, data: { text: 'Edited' } })).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
     await frozen.app.stop();

@@ -12,7 +12,7 @@ export class ContentStreamClient implements IContentStreamClient {
     _filter?: ContentRequestFilter,
     options?: IProfileApiRequestOptions
   ): Promise<ContentModel> {
-    return this.createModel((await v2().core.content.get({ pid: resolvePid(options), cid: id })) as any);
+    return this.createModel((await v2().core.content.get({ wid: resolvePid(options), cid: id })) as any);
   }
 
   async loadTail(
@@ -42,7 +42,7 @@ export class ContentStreamClient implements IContentStreamClient {
     requestOptions?: IProfileApiRequestOptions
   ): Promise<IStreamResponse<ContentModel>> {
     const page = await v2().core.content.stream({
-      pid: resolvePid(requestOptions),
+      wid: resolvePid(requestOptions),
       parentId: filter?.parentId || undefined,
       direction,
       state: { ...state, headIds: state.headIds?.map(String), tailIds: state.tailIds?.map(String) },

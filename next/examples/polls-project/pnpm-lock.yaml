@@ -522,7 +522,7 @@ packages:
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
   '@lyvely-next/core@file:../../.packs/lyvely-next-core-0.0.0.tgz':
-    resolution: {integrity: sha512-nTui2q58iGSJTLVISnieXHkZOuGOqrNXBvEsOdFWL7G/ixlO93VGbwF37IECS3kSqEAXZJIM2Gu7MP3qGS8diw==, tarball: file:../../.packs/lyvely-next-core-0.0.0.tgz}
+    resolution: {integrity: sha512-EPVFCU8UsEbf28nQc2xUlRhN981oSiEb4eaGNTQD4yqnQl21pK/5LqO29jdR7d2/VFXN7MdrC9WT8jQ/zquIJQ==, tarball: file:../../.packs/lyvely-next-core-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
       '@electric-sql/pglite': ~0.5.14
@@ -531,7 +531,7 @@ packages:
         optional: true
 
   '@lyvely-next/messages@file:../../.packs/lyvely-next-messages-0.0.0.tgz':
-    resolution: {integrity: sha512-55fVRcjM4rsSgLlazhkg5FI+1gG5AUsCleExkyxWBaKVEjmqqNdy430qr8xxQVDxMybVK4I52ZMLEeZ6dmXb4g==, tarball: file:../../.packs/lyvely-next-messages-0.0.0.tgz}
+    resolution: {integrity: sha512-PeGvGwaaq8ySY3+SK1T4YvowuFxqyzdGW2EmMqF8zK95MZdYgoqRDRB76ysf9ISSj0vB5kdy0WGUw9lYLz303w==, tarball: file:../../.packs/lyvely-next-messages-0.0.0.tgz}
     version: 0.0.0
 
   '@orpc/client@1.16.1':

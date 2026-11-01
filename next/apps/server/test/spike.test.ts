@@ -6,7 +6,7 @@ import { ContentCache } from '@lyvely-next/core/client';
 import type { MessageModel } from '@lyvely-next/messages/shared';
 import { WebSocket } from 'ws';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ALLOWED_ORIGIN, connectWs, createClient, signUp, startTestServer, subscribeProfile } from './helpers';
+import { ALLOWED_ORIGIN, connectWs, createClient, signUp, startTestServer, subscribeWorkspace } from './helpers';
 
 let server: Awaited<ReturnType<typeof startTestServer>>;
 
@@ -22,7 +22,7 @@ describe('auth', () => {
   it('registers, signs out and signs in again', async () => {
     const alice = await signUp(server.baseUrl, 'auth-alice');
     expect(await alice.rpc.auth.me()).toMatchObject({ email: 'auth-alice@lyvely.test' });
-    expect(alice.profile).toMatchObject({ type: 'user', role: 'owner', visibility: 'member' });
+    expect(alice.workspace).toMatchObject({ type: 'user', role: 'owner', visibility: 'member' });
 
     await alice.rpc.auth.logout();
     expect(await alice.rpc.auth.me()).toBeNull();
@@ -68,93 +68,95 @@ describe('auth', () => {
 describe('messages', () => {
   it('runs generic CRUD with typed input and output', async () => {
     const alice = await signUp(server.baseUrl, 'crud-alice');
-    const pid = alice.profile.id;
+    const wid = alice.workspace.id;
 
-    const created = await alice.rpc.messages.create({ pid, data: { text: '  Hello  ' } });
+    const created = await alice.rpc.messages.create({ wid, data: { text: '  Hello  ' } });
     expect(created).toMatchObject({ type: 'message', content: { text: 'Hello' }, meta: { createdBy: alice.user.id } });
     expect(created.meta.createdAt).toBeInstanceOf(Date);
 
-    const updated = await alice.rpc.messages.update({ pid, cid: created.id, data: { text: 'Hi' } });
+    const updated = await alice.rpc.messages.update({ wid, cid: created.id, data: { text: 'Hi' } });
     expect(updated.content.text).toBe('Hi');
-    expect(await alice.rpc.messages.get({ pid, cid: created.id })).toMatchObject({ content: { text: 'Hi' } });
+    expect(await alice.rpc.messages.get({ wid, cid: created.id })).toMatchObject({ content: { text: 'Hi' } });
 
-    const second = await alice.rpc.messages.create({ pid, data: { text: 'Second' } });
-    expect((await alice.rpc.messages.list({ pid })).map((m) => m.id)).toEqual([second.id, created.id]);
-    expect((await alice.rpc.content.stream({ pid })).models.map((m) => m.id)).toEqual([second.id, created.id]);
+    const second = await alice.rpc.messages.create({ wid, data: { text: 'Second' } });
+    expect((await alice.rpc.messages.list({ wid })).map((m) => m.id)).toEqual([second.id, created.id]);
+    expect((await alice.rpc.content.stream({ wid })).models.map((m) => m.id)).toEqual([second.id, created.id]);
 
-    await alice.rpc.messages.delete({ pid, cid: created.id });
-    await expect(alice.rpc.messages.get({ pid, cid: created.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await alice.rpc.messages.delete({ wid, cid: created.id });
+    await expect(alice.rpc.messages.get({ wid, cid: created.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('pages through the stream with a cursor, newest first', async () => {
     const alice = await signUp(server.baseUrl, 'stream-alice');
-    const pid = alice.profile.id;
+    const wid = alice.workspace.id;
     const texts = ['one', 'two', 'three', 'four', 'five'];
-    for (const text of texts) await alice.rpc.messages.create({ pid, data: { text } });
+    for (const text of texts) {
+      await alice.rpc.messages.create({ wid, data: { text } });
+    }
     const textsOf = (page: { models: { content: { text: string | null } }[] }) => page.models.map((m) => m.content.text);
 
-    const first = await alice.rpc.content.stream({ pid, batchSize: 2 });
+    const first = await alice.rpc.content.stream({ wid, batchSize: 2 });
     expect(textsOf(first)).toEqual(['five', 'four']);
     expect(first.hasMore).toBe(true);
 
-    const second = await alice.rpc.content.stream({ pid, batchSize: 2, state: first.state });
+    const second = await alice.rpc.content.stream({ wid, batchSize: 2, state: first.state });
     expect(textsOf(second)).toEqual(['three', 'two']);
-    const last = await alice.rpc.content.stream({ pid, batchSize: 2, state: second.state });
+    const last = await alice.rpc.content.stream({ wid, batchSize: 2, state: second.state });
     expect(textsOf(last)).toEqual(['one']);
     expect(last.state.isEnd).toBe(true);
 
-    expect(textsOf(await alice.rpc.content.stream({ pid, direction: 'head', state: last.state }))).toEqual([]);
-    await alice.rpc.messages.create({ pid, data: { text: 'six' } });
-    await alice.rpc.messages.create({ pid, data: { text: 'seven' } });
-    const head = await alice.rpc.content.stream({ pid, direction: 'head', state: last.state });
+    expect(textsOf(await alice.rpc.content.stream({ wid, direction: 'head', state: last.state }))).toEqual([]);
+    await alice.rpc.messages.create({ wid, data: { text: 'six' } });
+    await alice.rpc.messages.create({ wid, data: { text: 'seven' } });
+    const head = await alice.rpc.content.stream({ wid, direction: 'head', state: last.state });
     expect(textsOf(head)).toEqual(['seven', 'six']);
-    expect(textsOf(await alice.rpc.content.stream({ pid, direction: 'head', state: head.state }))).toEqual([]);
+    expect(textsOf(await alice.rpc.content.stream({ wid, direction: 'head', state: head.state }))).toEqual([]);
   });
 
   it('validates input', async () => {
     const alice = await signUp(server.baseUrl, 'validate-alice');
     await expect(
-      alice.rpc.messages.create({ pid: alice.profile.id, data: { text: '   ' } })
+      alice.rpc.messages.create({ wid: alice.workspace.id, data: { text: '   ' } })
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 });
 
 describe('permissions', () => {
-  it('hides private profiles from non-members and guests', async () => {
+  it('hides private workspaces from non-members and guests', async () => {
     const alice = await signUp(server.baseUrl, 'perm-alice');
     const bob = await signUp(server.baseUrl, 'perm-bob');
     const guest = createClient(server.baseUrl);
 
-    await expect(bob.rpc.messages.list({ pid: alice.profile.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await expect(guest.rpc.profiles.get({ pid: alice.profile.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(bob.rpc.messages.list({ wid: alice.workspace.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(guest.rpc.workspaces.get({ wid: alice.workspace.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('lets members write their own content and moderators any content', async () => {
     const alice = await signUp(server.baseUrl, 'mod-alice');
     const bob = await signUp(server.baseUrl, 'mod-bob');
-    const pid = alice.profile.id;
-    await alice.rpc.profiles.setMember({ pid, email: 'mod-bob@lyvely.test', role: 'member' });
+    const wid = alice.workspace.id;
+    await alice.rpc.workspaces.setMember({ wid, email: 'mod-bob@lyvely.test', role: 'member' });
 
-    const fromAlice = await alice.rpc.messages.create({ pid, data: { text: 'from alice' } });
-    const fromBob = await bob.rpc.messages.create({ pid, data: { text: 'from bob' } });
+    const fromAlice = await alice.rpc.messages.create({ wid, data: { text: 'from alice' } });
+    const fromBob = await bob.rpc.messages.create({ wid, data: { text: 'from bob' } });
 
     await expect(
-      bob.rpc.messages.update({ pid, cid: fromAlice.id, data: { text: 'hijacked' } })
+      bob.rpc.messages.update({ wid, cid: fromAlice.id, data: { text: 'hijacked' } })
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
-    await bob.rpc.messages.update({ pid, cid: fromBob.id, data: { text: 'edited by bob' } });
-    await alice.rpc.messages.delete({ pid, cid: fromBob.id });
+    await bob.rpc.messages.update({ wid, cid: fromBob.id, data: { text: 'edited by bob' } });
+    await alice.rpc.messages.delete({ wid, cid: fromBob.id });
   });
 
-  it('applies content visibility inside a visible profile', async () => {
+  it('applies content visibility inside a visible workspace', async () => {
     const alice = await signUp(server.baseUrl, 'vis-alice');
     const carol = await signUp(server.baseUrl, 'vis-carol');
-    const group = await alice.rpc.profiles.createGroup({ name: 'Open group', handle: 'open-group', visibility: 'user' });
+    const group = await alice.rpc.workspaces.createGroup({ name: 'Open group', handle: 'open-group', visibility: 'user' });
 
-    await alice.rpc.messages.create({ pid: group.id, data: { text: 'members only' } });
+    await alice.rpc.messages.create({ wid: group.id, data: { text: 'members only' } });
 
-    expect(await carol.rpc.profiles.get({ pid: group.id })).toMatchObject({ role: 'user' });
-    expect(await carol.rpc.messages.list({ pid: group.id })).toEqual([]);
-    await expect(carol.rpc.messages.create({ pid: group.id, data: { text: 'x' } })).rejects.toMatchObject({
+    expect(await carol.rpc.workspaces.get({ wid: group.id })).toMatchObject({ role: 'user' });
+    expect(await carol.rpc.messages.list({ wid: group.id })).toEqual([]);
+    await expect(carol.rpc.messages.create({ wid: group.id, data: { text: 'x' } })).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
   });
@@ -162,52 +164,52 @@ describe('permissions', () => {
   it('stops admins from changing an owner', async () => {
     const alice = await signUp(server.baseUrl, 'own-alice');
     const bob = await signUp(server.baseUrl, 'own-bob');
-    const pid = alice.profile.id;
-    await alice.rpc.profiles.setMember({ pid, email: 'own-bob@lyvely.test', role: 'admin' });
+    const wid = alice.workspace.id;
+    await alice.rpc.workspaces.setMember({ wid, email: 'own-bob@lyvely.test', role: 'admin' });
 
     await expect(
-      bob.rpc.profiles.setMember({ pid, email: 'own-alice@lyvely.test', role: 'member' })
+      bob.rpc.workspaces.setMember({ wid, email: 'own-alice@lyvely.test', role: 'member' })
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
-  it('finds profiles by handle and lists their members', async () => {
+  it('finds workspaces by handle and lists their members', async () => {
     const alice = await signUp(server.baseUrl, 'handle-alice');
     const bob = await signUp(server.baseUrl, 'handle-bob');
-    const group = await alice.rpc.profiles.createGroup({ name: 'Handles', handle: 'handles-group' });
-    await alice.rpc.profiles.setMember({ pid: group.id, email: 'handle-bob@lyvely.test', role: 'member' });
+    const group = await alice.rpc.workspaces.createGroup({ name: 'Handles', handle: 'handles-group' });
+    await alice.rpc.workspaces.setMember({ wid: group.id, email: 'handle-bob@lyvely.test', role: 'member' });
 
-    expect(await bob.rpc.profiles.byHandle({ handle: 'handles-group' })).toMatchObject({ id: group.id, role: 'member' });
-    await expect(alice.rpc.profiles.byHandle({ handle: bob.profile.handle })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await bob.rpc.workspaces.byHandle({ handle: 'handles-group' })).toMatchObject({ id: group.id, role: 'member' });
+    await expect(alice.rpc.workspaces.byHandle({ handle: bob.workspace.handle })).rejects.toMatchObject({ code: 'NOT_FOUND' });
 
-    const members = await bob.rpc.profiles.members({ pid: group.id });
+    const members = await bob.rpc.workspaces.members({ wid: group.id });
     expect(members.map((m) => [m.displayName, m.role])).toEqual([
       ['handle-alice', 'owner'],
       ['handle-bob', 'member'],
     ]);
   });
 
-  it('lets a profile grant a permission to another role, within its limits', async () => {
+  it('lets a workspace grant a permission to another role, within its limits', async () => {
     const alice = await signUp(server.baseUrl, 'grant-alice');
     const bob = await signUp(server.baseUrl, 'grant-bob');
-    const group = await alice.rpc.profiles.createGroup({ name: 'Guests welcome', handle: 'guests-welcome', visibility: 'guest' });
-    const pid = group.id;
-    await alice.rpc.profiles.setMember({ pid, email: 'grant-bob@lyvely.test', role: 'guest' });
+    const group = await alice.rpc.workspaces.createGroup({ name: 'Guests welcome', handle: 'guests-welcome', visibility: 'guest' });
+    const wid = group.id;
+    await alice.rpc.workspaces.setMember({ wid, email: 'grant-bob@lyvely.test', role: 'guest' });
 
-    await expect(bob.rpc.messages.create({ pid, data: { text: 'as guest' } })).rejects.toMatchObject({
+    await expect(bob.rpc.messages.create({ wid, data: { text: 'as guest' } })).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
-    expect((await bob.rpc.profiles.get({ pid })).permissions).not.toContain('messages.create');
+    expect((await bob.rpc.workspaces.get({ wid })).permissions).not.toContain('messages.create');
 
-    await alice.rpc.profiles.setPermission({ pid, permission: 'messages.create', role: 'guest' });
-    expect((await bob.rpc.profiles.get({ pid })).permissions).toContain('messages.create');
-    await bob.rpc.messages.create({ pid, data: { text: 'as guest' } });
+    await alice.rpc.workspaces.setPermission({ wid, permission: 'messages.create', role: 'guest' });
+    expect((await bob.rpc.workspaces.get({ wid })).permissions).toContain('messages.create');
+    await bob.rpc.messages.create({ wid, data: { text: 'as guest' } });
 
     // `messages.create` can't go beyond registered users.
     await expect(
-      alice.rpc.profiles.setPermission({ pid, permission: 'messages.create', role: 'visitor' })
+      alice.rpc.workspaces.setPermission({ wid, permission: 'messages.create', role: 'visitor' })
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     await expect(
-      bob.rpc.profiles.setPermission({ pid, permission: 'messages.create', role: 'member' })
+      bob.rpc.workspaces.setPermission({ wid, permission: 'messages.create', role: 'member' })
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });
@@ -216,24 +218,24 @@ describe('live updates over WebSocket', () => {
   it("delivers another user's writes to a subscribed member", async () => {
     const alice = await signUp(server.baseUrl, 'live-alice');
     const bob = await signUp(server.baseUrl, 'live-bob');
-    const pid = alice.profile.id;
-    await alice.rpc.profiles.setMember({ pid, email: 'live-bob@lyvely.test', role: 'member' });
+    const wid = alice.workspace.id;
+    await alice.rpc.workspaces.setMember({ wid, email: 'live-bob@lyvely.test', role: 'member' });
 
     const { ws, rpc } = await bob.connect();
-    const events = await subscribeProfile(rpc, pid);
+    const events = await subscribeWorkspace(rpc, wid);
     const cache = new ContentCache<MessageModel>((m) => m.type === 'message');
 
-    const message = await alice.rpc.messages.create({ pid, data: { text: 'live!' } });
+    const message = await alice.rpc.messages.create({ wid, data: { text: 'live!' } });
     const created = await events.next();
     expect(created).toMatchObject({ kind: 'content.changed', action: 'created', cid: message.id });
     expect(cache.apply(created)).toBe(true);
     expect(cache.get(message.id)?.content.text).toBe('live!');
 
-    await alice.rpc.messages.update({ pid, cid: message.id, data: { text: 'edited' } });
+    await alice.rpc.messages.update({ wid, cid: message.id, data: { text: 'edited' } });
     cache.apply(await events.next());
     expect(cache.get(message.id)?.content.text).toBe('edited');
 
-    await alice.rpc.messages.delete({ pid, cid: message.id });
+    await alice.rpc.messages.delete({ wid, cid: message.id });
     const deleted = await events.next();
     expect(deleted).toMatchObject({ action: 'deleted', model: null });
     cache.apply(deleted);
@@ -246,17 +248,17 @@ describe('live updates over WebSocket', () => {
     const alice = await signUp(server.baseUrl, 'wscall-alice');
     const { ws, rpc } = await alice.connect();
 
-    const message = await rpc.messages.create({ pid: alice.profile.id, data: { text: 'over the socket' } });
+    const message = await rpc.messages.create({ wid: alice.workspace.id, data: { text: 'over the socket' } });
     expect(message.content.text).toBe('over the socket');
     ws.close();
   });
 
-  it('refuses subscriptions to profiles the user cannot see', async () => {
+  it('refuses subscriptions to workspaces the user cannot see', async () => {
     const alice = await signUp(server.baseUrl, 'livedeny-alice');
     const mallory = await signUp(server.baseUrl, 'livedeny-mallory');
     const { ws, rpc } = await mallory.connect();
 
-    await expect(subscribeProfile(rpc, alice.profile.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(subscribeWorkspace(rpc, alice.workspace.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     ws.close();
   });
 
@@ -275,7 +277,7 @@ describe('live updates over WebSocket', () => {
     const alice = await signUp(server.baseUrl, 'liveclose-alice');
     const topicsBefore = server.app.platform.live.topicCount;
     const { ws, rpc } = await alice.connect();
-    await subscribeProfile(rpc, alice.profile.id);
+    await subscribeWorkspace(rpc, alice.workspace.id);
     expect(server.app.platform.live.topicCount).toBe(topicsBefore + 1);
 
     ws.close();

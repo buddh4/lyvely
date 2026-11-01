@@ -83,7 +83,9 @@ export function createHttpServer({ router, db, platform }: HttpServerOptions) {
     },
     async close() {
       clearInterval(heartbeat);
-      for (const ws of wss.clients) ws.terminate();
+      for (const ws of wss.clients) {
+        ws.terminate();
+      }
       wss.close();
       await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
     },
@@ -93,8 +95,11 @@ export function createHttpServer({ router, db, platform }: HttpServerOptions) {
 function toHeaders(headers: IncomingHttpHeaders): Headers {
   const result = new Headers();
   for (const [key, value] of Object.entries(headers)) {
-    if (Array.isArray(value)) value.forEach((v) => result.append(key, v));
-    else if (value !== undefined) result.set(key, value);
+    if (Array.isArray(value)) {
+      value.forEach((v) => result.append(key, v));
+    } else if (value !== undefined) {
+      result.set(key, value);
+    }
   }
   return result;
 }

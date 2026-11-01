@@ -1,4 +1,4 @@
-import type { ProfileRole } from '@lyvely-next/core/shared';
+import type { WorkspaceRole as ProfileRole } from '@lyvely-next/core/shared';
 import type { LyvelyClient } from '@lyvely-next/core/client';
 import { UserModel, UserStatus } from '../users';
 import { UserRole } from '../permissions';
@@ -14,8 +14,8 @@ import {
 
 type V2Client = LyvelyClient['core'];
 export type V2User = NonNullable<Awaited<ReturnType<V2Client['auth']['me']>>>;
-export type V2Profile = Awaited<ReturnType<V2Client['profiles']['get']>>;
-export type V2Member = Awaited<ReturnType<V2Client['profiles']['members']>>[number];
+export type V2Profile = Awaited<ReturnType<V2Client['workspaces']['get']>>;
+export type V2Member = Awaited<ReturnType<V2Client['workspaces']['members']>>[number];
 
 const DEFAULT_LOCALE = 'en-US';
 

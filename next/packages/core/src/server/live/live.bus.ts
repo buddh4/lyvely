@@ -1,17 +1,31 @@
+import { randomUUID } from 'node:crypto';
 import { EventPublisher } from '@orpc/server';
-import type { LiveReadyEvent, ProfileLiveEvent, UserLiveEvent } from '@/shared';
+import type { LiveEntityTable, LiveReadyEvent, WorkspaceLiveEvent, UserLiveEvent } from '@/shared';
 
 /**
  * Local fan-out to connected clients. Content changes originate from database notifications.
  * Custom module/user events published here remain local to this server.
  */
 export class LiveBus {
-  private readonly profiles = new EventPublisher<Record<string, ProfileLiveEvent | LiveReadyEvent>>();
-  private readonly profileSubscribers = new Map<string, number>();
+  readonly entitySource = randomUUID();
+  entityRevision = 0;
+  private readonly entities = new EventPublisher<Record<string, { revision: number; resync?: boolean }>>();
+  private readonly entitySubscribers = new Map<string, number>();
+  private readonly workspaces = new EventPublisher<Record<string, WorkspaceLiveEvent | LiveReadyEvent>>();
+  private readonly workspaceSubscribers = new Map<string, number>();
   private readonly users = new EventPublisher<Record<string, UserLiveEvent>>();
 
-  publishProfileEvent<TEvent extends ProfileLiveEvent>(event: TEvent) {
-    this.profiles.publish(event.pid, event);
+  subscribeEntities(table: LiveEntityTable, wid: string, signal?: AbortSignal) {
+    const topic = `${table}:${wid}`;
+    return trackSubscription(this.entities.subscribe(topic, { signal }), this.entitySubscribers, topic, signal);
+  }
+
+  invalidateEntities(table: LiveEntityTable, wid: string) {
+    this.entities.publish(`${table}:${wid}`, { revision: ++this.entityRevision });
+  }
+
+  publishWorkspaceEvent<TEvent extends WorkspaceLiveEvent>(event: TEvent) {
+    this.workspaces.publish(event.wid, event);
   }
 
   publishUserEvent<TEvent extends UserLiveEvent>(event: TEvent) {
@@ -19,41 +33,65 @@ export class LiveBus {
   }
 
   /** Registers the subscription immediately; events published afterwards are buffered until read. */
-  subscribeProfile(pid: string, signal?: AbortSignal) {
-    const events = this.profiles.subscribe(pid, { signal });
-    if (signal?.aborted) return events;
-    this.profileSubscribers.set(pid, (this.profileSubscribers.get(pid) ?? 0) + 1);
-    const subscribers = this.profileSubscribers;
-    let cleaned = false;
-    function cleanup() {
-      if (cleaned) return;
-      cleaned = true;
-      signal?.removeEventListener('abort', cleanup);
-      const remaining = (subscribers.get(pid) ?? 1) - 1;
-      if (remaining) subscribers.set(pid, remaining);
-      else subscribers.delete(pid);
-    }
-    signal?.addEventListener('abort', cleanup, { once: true });
-    return (async function* () {
-      try {
-        yield* events;
-      } finally {
-        cleanup();
-      }
-    })();
+  subscribeWorkspace(wid: string, signal?: AbortSignal) {
+    return trackSubscription(this.workspaces.subscribe(wid, { signal }), this.workspaceSubscribers, wid, signal);
   }
 
   /** Notification gaps cannot be replayed; clients must replace their snapshot. */
-  resyncProfiles() {
-    for (const pid of this.profileSubscribers.keys()) this.profiles.publish(pid, { kind: 'live.ready' });
+  resyncWorkspaces() {
+    for (const wid of this.workspaceSubscribers.keys()) {
+      this.workspaces.publish(wid, { kind: 'live.ready' });
+    }
+    for (const topic of this.entitySubscribers.keys()) {
+      this.entities.publish(topic, { revision: ++this.entityRevision, resync: true });
+    }
   }
 
   subscribeUser(uid: string, signal?: AbortSignal) {
     return this.users.subscribe(uid, { signal });
   }
 
-  /** Number of profiles and users with at least one subscriber. */
+  /** Number of workspaces and users with at least one subscriber. */
   get topicCount() {
-    return this.profiles.size + this.users.size;
+    return this.workspaces.size + this.users.size + this.entities.size;
   }
+}
+
+/** Explicit return also cleans up iterators whose first next() was never called (e.g. failed snapshots). */
+function trackSubscription<T>(events: AsyncIterableIterator<T>, counts: Map<string, number>, key: string,
+  signal?: AbortSignal): AsyncIterableIterator<T> {
+  let cleaned = signal?.aborted ?? false;
+  if (!cleaned) {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  function cleanup() {
+    if (cleaned) return;
+    cleaned = true;
+    signal?.removeEventListener('abort', cleanup);
+    const remaining = (counts.get(key) ?? 1) - 1;
+    if (remaining) {
+      counts.set(key, remaining);
+    } else {
+      counts.delete(key);
+    }
+  }
+  if (!cleaned) {
+    signal?.addEventListener('abort', cleanup, { once: true });
+  }
+  return {
+    [Symbol.asyncIterator]() { return this; },
+    async next() {
+      try {
+        const result = await events.next();
+        if (result.done) {
+          cleanup();
+        }
+        return result;
+      } catch (error) { cleanup(); throw error; }
+    },
+    async return() {
+      cleanup();
+      return events.return ? events.return() : { done: true, value: undefined };
+    },
+  };
 }

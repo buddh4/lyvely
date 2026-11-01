@@ -1,12 +1,12 @@
 import type { ContentModel } from './content';
-import type { ProfileRole } from './roles';
+import type { WorkspaceRole } from './roles';
 
-/** An event on a profile topic. Modules publish their own kinds, prefixed with their module id. */
-export interface ProfileLiveEvent {
+/** An event on a workspace topic. Modules publish their own kinds, prefixed with their module id. */
+export interface WorkspaceLiveEvent {
   kind: string;
-  pid: string;
+  wid: string;
   /** Subscribers below this role don't receive the event. */
-  visibility: ProfileRole;
+  visibility: WorkspaceRole;
 }
 
 /** An event on a user topic, delivered only to that user. */
@@ -18,11 +18,11 @@ export interface UserLiveEvent {
 export type ContentChangeAction = 'created' | 'updated' | 'deleted';
 
 /**
- * Published to the profile topic on every content write.
+ * Published to the workspace topic on every content write.
  *
  * `model` holds the content as every reader sees it. It is `null` for deletions.
  */
-export interface ContentChangedEvent extends ProfileLiveEvent {
+export interface ContentChangedEvent extends WorkspaceLiveEvent {
   kind: 'content.changed';
   action: ContentChangeAction;
   cid: string;

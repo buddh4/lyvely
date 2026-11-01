@@ -1,3 +1,4 @@
+import { onScopeDispose, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { useEventBus } from '../../core';
 import {
@@ -27,34 +28,51 @@ export const useLiveStore = defineStore('live', () => {
   let initialized = false;
 
   profileStore.onSwitchProfile((newProfile, oldProfile) => {
-    if (oldProfile && oldProfile.id !== newProfile.id) removeProfileSubscription(oldProfile.id);
+    if (oldProfile && oldProfile.id !== newProfile.id) {
+      removeProfileSubscription(oldProfile.id);
+    }
     addProfileSubscription(newProfile.id);
   });
 
   // The socket authenticates once, on connect.
-  authStore.onSwitchAuthState(() => reconnect());
+  watch(() => [authStore.user?.id, authStore.visitorId], () => { void reconnect(); }, { flush: 'sync' });
+
+  onScopeDispose(() => {
+    for (const controller of profileSubscriptions.values()) {
+      controller.abort();
+    }
+    userSubscription?.abort();
+    void reconnect();
+  });
 
   function init() {
     if (initialized) return;
     initialized = true;
-    if (profileStore.profile) addProfileSubscription(profileStore.profile.id);
-    if (authStore.isAuthenticated) addUserSubscription();
+    if (profileStore.profile) {
+      addProfileSubscription(profileStore.profile.id);
+    }
+    if (authStore.isAuthenticated) {
+      addUserSubscription();
+    }
   }
 
   function liveClient(): Promise<LyvelyClient> {
-    connection ??= new Promise((resolve, reject) => {
-      const url = new URL(v2RpcUrl());
-      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-      url.pathname = url.pathname.replace(/\/rpc\/?$/, '/ws');
-      const socket = new WebSocket(url);
-      socket.addEventListener('open', () => resolve({ socket, client: createLyvelyWsClient(socket) }), {
-        once: true,
+    if (!connection) {
+      const current = new Promise<{ socket: WebSocket; client: LyvelyClient }>((resolve, reject) => {
+        const url = new URL(v2RpcUrl());
+        url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+        url.pathname = url.pathname.replace(/\/rpc\/?$/, '/ws');
+        const socket = new WebSocket(url);
+        socket.addEventListener('open', () => resolve({ socket, client: createLyvelyWsClient(socket) }), { once: true });
+        socket.addEventListener('close', () => {
+          if (connection === current) {
+            connection = undefined;
+          }
+          reject(new Error('WebSocket closed'));
+        });
       });
-      socket.addEventListener('close', () => {
-        connection = undefined;
-        reject(new Error('WebSocket closed'));
-      });
-    });
+      connection = current;
+    }
     return connection.then(({ client }) => client);
   }
 
@@ -73,8 +91,11 @@ export const useLiveStore = defineStore('live', () => {
     while (!signal.aborted) {
       try {
         for await (const event of await open(await liveClient(), signal)) {
-          if (event.kind === 'live.ready') onReady?.();
-          else emitLocalLiveEvent(toV1Event(event));
+          if (event.kind === 'live.ready') {
+            onReady?.();
+          } else {
+            emitLocalLiveEvent(toV1Event(event));
+          }
         }
       } catch (error) {
         if (signal.aborted) return;
@@ -84,12 +105,16 @@ export const useLiveStore = defineStore('live', () => {
     }
   }
 
+  async function openEntitySubscription(input: Parameters<LyvelyClient['core']['live']['entities']>[0], signal: AbortSignal) {
+    return (await liveClient()).core.live.entities(input, { signal });
+  }
+
   function addProfileSubscription(pid: string, _topic?: string) {
     if (profileSubscriptions.has(pid)) return;
     const controller = new AbortController();
     profileSubscriptions.set(pid, controller);
     void follow(
-      (client, signal) => client.core.live.profile({ pid }, { signal }) as Promise<AsyncIterable<V2LiveEvent>>,
+      (client, signal) => client.core.live.workspace({ wid: pid }, { signal }) as Promise<AsyncIterable<V2LiveEvent>>,
       controller.signal,
       // Replace snapshots after reconnecting: missed changes can include edits and deletions.
       () => emitLocalLiveEvent({ module: 'content', name: 'resync', pid } as ILiveEvent)
@@ -133,7 +158,7 @@ export const useLiveStore = defineStore('live', () => {
       return {
         module: 'content',
         name: ContentUpdateStateLiveEvent.eventName,
-        pid: event.pid,
+        pid: event.wid,
         cid: event.cid,
         parentId: event.model?.meta.parentId ?? undefined,
         streamSort: event.model?.meta.streamSort,
@@ -170,6 +195,7 @@ export const useLiveStore = defineStore('live', () => {
 
   return {
     init,
+    openEntitySubscription,
     on,
     off,
     addGlobalSubscription,
