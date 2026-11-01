@@ -4,7 +4,7 @@ import { IConfirmOptions } from '../dialogs/confirm-options.interface';
 import { Translatable } from '../../i18n';
 import { ref, useAttrs } from 'vue';
 import LyConfirmModal from '../dialogs/LyConfirmModal.vue';
-import { omit } from '@lyvely-next/common';
+import { omit } from 'lodash-es';
 
 defineOptions({
   inheritAttrs: false,

@@ -2,7 +2,7 @@ import { getMenuEntries, type IMenuEntry } from '@lyvely-next/ui';
 import { computed, type ComputedRef, type Ref, unref } from 'vue';
 import { sortBySortOrder } from '@lyvely-next/legacy-interface';
 import { useProfileFeatureStore } from '../stores/profile-feature.store';
-import { isNil } from '@lyvely-next/legacy-common';
+import { isNil } from 'lodash-es';
 
 function resolveCondition<TContext>(
   condition:

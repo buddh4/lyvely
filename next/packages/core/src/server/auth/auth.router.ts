@@ -4,15 +4,16 @@ import { authedProcedure, publicProcedure } from '../rpc/procedures';
 import { authenticate, registerUser } from './auth.service';
 import { clearSessionCookie, createSessionToken, setSessionCookie } from './session';
 
-const credentials = z.object({
+const credentialsInput = z.object({
   email: z.email().transform((email) => email.toLowerCase()),
   password: z.string().min(8).max(200),
 });
 
+const registrationInput = credentialsInput.extend({ displayName: z.string().trim().min(1).max(100) })
+
 export const authRouter = {
-  /** Creates a user with a private default workspace and signs them in. */
   register: publicProcedure
-    .input(credentials.extend({ displayName: z.string().trim().min(1).max(100) }))
+    .input(registrationInput)
     .handler(async ({ context, input }) => {
       const user = unwrapOrThrow(await registerUser(context.db, input, context.platform.config.registrationMode), {
         email_taken: { code: 'CONFLICT', message: 'Email already registered' },
@@ -22,7 +23,7 @@ export const authRouter = {
       return user;
     }),
 
-  login: publicProcedure.input(credentials).handler(async ({ context, input }) => {
+  login: publicProcedure.input(credentialsInput).handler(async ({ context, input }) => {
     const user = unwrapOrThrow(await authenticate(context.db, input.email, input.password), {
       invalid_credentials: { code: 'UNAUTHORIZED', message: 'Invalid email or password' },
     });

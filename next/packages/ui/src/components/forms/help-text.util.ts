@@ -1,4 +1,4 @@
-import { uniqueId } from '@lyvely-next/common';
+import { uniqueId } from 'lodash-es';
 import { computed, ref } from 'vue';
 import { t, Translatable } from '../../i18n';
 

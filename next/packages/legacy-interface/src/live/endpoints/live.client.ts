@@ -1,5 +1,5 @@
 import type { ILiveEndpoint } from './live.endpoint';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import repository from './live.repository';
 import { unwrapResponse } from '../../endpoints';
 import type { ILiveSubscriptionState } from '../interfaces';
@@ -47,4 +47,4 @@ export class LiveClient implements ILiveEndpoint {
   }
 }
 
-export const useLiveClient = useSingleton(() => new LiveClient());
+export const useLiveClient = once(() => new LiveClient());

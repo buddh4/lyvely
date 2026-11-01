@@ -1,6 +1,6 @@
 import { IProfilesClient } from './profiles.endpoint';
 import { CreateProfileModel, UpdateProfileModel, ProfileWithRelationsModel } from '../models';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { SettingsUpdateResponse } from '../../settings';
 import { CalendarPreferences } from '../../common';
 import { notPorted, v2 } from '../../bridge/v2.bridge';
@@ -54,4 +54,4 @@ class ProfilesClient implements IProfilesClient {
   }
 }
 
-export const useProfilesClient = useSingleton(() => new ProfilesClient());
+export const useProfilesClient = once(() => new ProfilesClient());

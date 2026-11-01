@@ -3,7 +3,7 @@ import { RPCLink as HttpLink } from '@orpc/client/fetch';
 import { SimpleCsrfProtectionLinkPlugin } from '@orpc/client/plugins';
 import { RPCLink as WsLink } from '@orpc/client/websocket';
 import type { AnyRouter, RouterClient } from '@orpc/server';
-import type { CoreRouter } from '../server/app/core.router';
+import type { CoreRouter } from '@/server/app/core.router';
 
 export interface HttpClientOptions {
   /** Base URL of the RPC endpoint, e.g. `https://lyvely.app/rpc`. */

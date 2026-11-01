@@ -1,4 +1,5 @@
-import { escapeRegExp, Filter, FilterConstructorOptions, IFilter } from '@lyvely-next/legacy-common';
+import { Filter, FilterConstructorOptions, IFilter } from '@lyvely-next/legacy-common';
+import { escapeRegExp } from 'lodash-es';
 import { TagModel } from '../../profiles';
 import { IContent, type IContentSearchQuery } from '../interfaces';
 

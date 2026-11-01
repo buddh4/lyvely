@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, normalizeClass, useAttrs } from 'vue';
 import { twMerge } from 'tailwind-merge';
-import { omit } from '@lyvely-next/common';
+import { omit } from 'lodash-es';
 
 const props = withDefaults(
   defineProps<{

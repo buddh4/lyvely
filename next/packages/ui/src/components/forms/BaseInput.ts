@@ -1,5 +1,5 @@
 import { ComponentOptions, computed, ref, inject } from 'vue';
-import { merge, uniqueId } from '@lyvely-next/common';
+import { merge, uniqueId } from 'lodash-es';
 import type { IFormValidator } from '../../validation/form-validator';
 import slugify from 'slugify';
 import { t, Translatable } from '../../i18n';

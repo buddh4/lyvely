@@ -1,6 +1,7 @@
 import { CreateMessageModel, MessageModel, MessageUpdateResponse } from '../models';
 import { IMessageClient } from './message.endpoint';
-import { useSingleton, createBaseModelAndInit } from '@lyvely-next/legacy-common';
+import { createBaseModelAndInit } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { IProfileApiRequestOptions } from '../../endpoints';
 import { resolvePid, v2Messages } from '../../bridge/v2.bridge';
 
@@ -24,4 +25,4 @@ export class MessageClient implements IMessageClient {
   }
 }
 
-export const useMessageClient = useSingleton(() => new MessageClient());
+export const useMessageClient = once(() => new MessageClient());

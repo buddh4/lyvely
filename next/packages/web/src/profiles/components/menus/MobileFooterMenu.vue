@@ -5,7 +5,8 @@ import { type IClickMenuEntry, LyMenuEntry, sortBySortOrder } from '@lyvely-next
 import { computed, ref } from 'vue';
 import { useProfileStore } from '../../stores';
 import { useRouter } from 'vue-router';
-import { isNotNil, isNil } from '@lyvely-next/legacy-common';
+import { isNotNil } from '@lyvely-next/legacy-common';
+import { isNil } from 'lodash-es';
 import { storeToRefs } from 'pinia';
 import { usePageStore } from '../../../ui';
 import { useSwipe } from '@vueuse/core';

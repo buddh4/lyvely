@@ -6,7 +6,7 @@ import {
   IGlobalPermissionSubject,
   type IPermissionManagerConfig,
 } from '../interfaces';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { getPermission } from '../registries';
 import { isEnabledGlobalFeature } from '../../features';
 import { UserRole, userRoleHierarchy } from '../interfaces';
@@ -60,4 +60,4 @@ class GlobalPermissionsManager extends AbstractPermissionsManager<
   }
 }
 
-export const useGlobalPermissionsManager = useSingleton(() => new GlobalPermissionsManager());
+export const useGlobalPermissionsManager = once(() => new GlobalPermissionsManager());

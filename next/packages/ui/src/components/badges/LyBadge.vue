@@ -6,7 +6,7 @@ import { twMerge } from 'tailwind-merge';
 import LyIcon from '../icons/LyIcon.vue';
 import LyButton from '../buttons/LyButton.vue';
 import { type IAvatar } from '../../interfaces';
-import { truncate } from '@lyvely-next/common';
+import { truncate } from 'lodash-es';
 import type { IconBindingsIF } from '../icons';
 
 export interface IProps {
@@ -83,14 +83,14 @@ const show = computed({
             <ly-avatar v-if="avatar" :avatar="avatar" class="m-1" />
             <ly-icon v-else-if="icon" :name="icon" v-bind="iconBindings" />
             <div :class="['flex flex-col', { 'font-bold': !isPlainTag }]">
-              <span>{{ truncate(t(text), 30) }}</span>
+              <span>{{ truncate(t(text), { length: 30 }) }}</span>
             </div>
             <ly-button v-if="closable" class="px-0 py-1" @click="show = false">
               <ly-icon name="close" class="w-2.5" :class="textClass" />
             </ly-button>
           </div>
           <div v-if="description" :class="[dimmedTextClass, 'p-1 text-xs']">
-            <span>{{ truncate(t(description), 30) }}</span>
+            <span>{{ truncate(t(description), { length: 30 }) }}</span>
           </div>
         </slot>
       </small>

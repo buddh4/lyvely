@@ -1,7 +1,7 @@
 <script lang="ts" setup generic="TPickerOption extends IPickerOption = IPickerOption">
 import { computed, nextTick, type Ref, ref, watch } from 'vue';
 import LyFloatingInputLayout from './LyFloatingInputLayout.vue';
-import { escapeRegExp, uniqueId } from '@lyvely-next/common';
+import { escapeRegExp, uniqueId } from 'lodash-es';
 import { t, Translatable } from '../../i18n';
 import LyModal from '../dialogs/LyModal.vue';
 import LyTextField from './LyTextField.vue';

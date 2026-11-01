@@ -4,7 +4,7 @@ import {
   UpdateProfileMembershipSettings,
   UpdateUserRelationsResponse,
 } from '../models';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import profileMembershipRepository from './profile-membership.repository';
 import { IProfileApiRequestOptions, unwrapAndTransformResponse, unwrapResponse } from '../../endpoints';
 
@@ -35,6 +35,6 @@ class ProfileMembershipClient implements IProfileMembershipClient {
   }
 }
 
-export const useProfileMembershipClient = useSingleton<ProfileMembershipClient>(
+export const useProfileMembershipClient = once(
   () => new ProfileMembershipClient()
 );

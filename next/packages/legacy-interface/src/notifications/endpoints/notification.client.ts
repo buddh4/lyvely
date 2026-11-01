@@ -1,4 +1,4 @@
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { IWebNotification } from '../interfaces';
 import { INotificationsClient } from './notification.endpoint';
 import { IStreamState, IStreamOptions, IStreamResponse } from '../../streams';
@@ -43,4 +43,4 @@ export class NotificationClient implements INotificationsClient {
   }
 }
 
-export const useNotificationClient = useSingleton(() => new NotificationClient());
+export const useNotificationClient = once(() => new NotificationClient());

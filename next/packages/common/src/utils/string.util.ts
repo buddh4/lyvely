@@ -51,17 +51,3 @@ export function escapeHtmlIf(str: string, condition: boolean) {
 export function unEscapeHtml(str: string) {
   return unescape(str);
 }
-
-/**
- * Truncates a string if it exceeds the maximum length.
- *
- * @param {string} value - The string to be truncated.
- * @param {number} max - The maximum length of the string.
- * @returns {string} - The truncated string, with an ellipsis appended if necessary.
- */
-export function truncate(value: string, max: number) {
-  if (value.length > max) {
-    return value.slice(0, max) + '...';
-  }
-  return value;
-}

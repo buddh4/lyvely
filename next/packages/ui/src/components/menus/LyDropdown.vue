@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { ref } from 'vue';
-import { uniqueId } from '@lyvely-next/common';
+import { uniqueId } from 'lodash-es';
 import { onClickOutside } from '@vueuse/core';
 import { t, Translatable } from '../../i18n';
 import { findParent } from '../../helpers';

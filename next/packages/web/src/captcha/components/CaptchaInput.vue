@@ -2,7 +2,7 @@
 import CaptchaCode from './CaptchaCode.vue';
 import { t } from '../../i18n';
 import { storeToRefs } from 'pinia';
-import { uniqueId } from '@lyvely-next/legacy-common';
+import { uniqueId } from 'lodash-es';
 import { computed } from 'vue';
 import { useCaptchaStore } from '../captcha.store';
 

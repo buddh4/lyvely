@@ -1,7 +1,7 @@
 import { getMenuEntries } from '../registries';
 import { computed, ComputedRef, Ref, unref } from 'vue';
 import { sortBySortOrder } from '../../../helpers';
-import { isNil } from '@lyvely-next/common';
+import { isNil } from 'lodash-es';
 import type { IMenuEntry } from '../interfaces';
 
 function resolveCondition<TContext>(

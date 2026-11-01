@@ -6,7 +6,7 @@ import {
   UserRelationRole,
   userRelationRoleHierarchy,
 } from '../interfaces';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { BasePermissionType, getPermission, type IPermissionManagerConfig } from '../../permissions';
 import { isEnabledGlobalFeature } from '../../features';
 
@@ -60,4 +60,4 @@ export class UserPermissionsManager extends AbstractPermissionsManager<
   }
 }
 
-export const useUserRelationPermissionsManager = useSingleton(() => new UserPermissionsManager());
+export const useUserRelationPermissionsManager = once(() => new UserPermissionsManager());

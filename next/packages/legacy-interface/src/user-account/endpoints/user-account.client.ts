@@ -2,7 +2,7 @@ import { SetLanguageDto, SetTimezoneDto, CalendarPreferences } from '../../commo
 import { AddEmailDto, VerifyEmailDto } from '../dtos';
 import { OtpInfo, ResendOtp } from '../../otp';
 import { IUserAccountClient } from './user-account.endpoint';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { userAccountRepository } from './user-account.repository';
 import { unwrapAndTransformResponse, unwrapResponse } from '../../endpoints';
 import { SettingsUpdateResponse } from '../../settings';
@@ -44,4 +44,4 @@ export class UserAccountClient implements IUserAccountClient {
   }
 }
 
-export const useUserAccountClient = useSingleton(() => new UserAccountClient());
+export const useUserAccountClient = once(() => new UserAccountClient());

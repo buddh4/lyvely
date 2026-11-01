@@ -1,7 +1,8 @@
 import { ContentModel, ContentRequestFilter } from '../models';
 import { IContentStreamClient } from './content-stream.endpoint';
 import { IStreamOptions, IStreamResponse, IStreamState } from '../../streams';
-import { useSingleton, PropertiesOf, createBaseModelAndInit } from '@lyvely-next/legacy-common';
+import { PropertiesOf, createBaseModelAndInit } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { IProfileApiRequestOptions } from '../../endpoints';
 import { resolvePid, v2 } from '../../bridge/v2.bridge';
 import { getContentModelType } from '../registries';
@@ -67,4 +68,4 @@ export class ContentStreamClient implements IContentStreamClient {
   }
 }
 
-export const useContentStreamClient = useSingleton(() => new ContentStreamClient());
+export const useContentStreamClient = once(() => new ContentStreamClient());

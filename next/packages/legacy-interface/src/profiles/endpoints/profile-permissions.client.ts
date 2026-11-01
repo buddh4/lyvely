@@ -2,7 +2,7 @@ import { IProfilePermissionsClient } from './profile-permissions.endpoint';
 import { ProfilePermissionSettingModel } from '../models';
 import repository from './profile-permissions.repository';
 import { unwrapAndTransformResponse } from '../../endpoints';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 
 export class ProfilePermissionsClient implements IProfilePermissionsClient {
   async updateProfilePermission(
@@ -15,4 +15,4 @@ export class ProfilePermissionsClient implements IProfilePermissionsClient {
   }
 }
 
-export const useProfilePermissionsClient = useSingleton(() => new ProfilePermissionsClient());
+export const useProfilePermissionsClient = once(() => new ProfilePermissionsClient());

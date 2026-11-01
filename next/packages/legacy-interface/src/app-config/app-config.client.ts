@@ -1,4 +1,4 @@
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { IAppConfigClient } from './app-config.endpoint';
 import { IAppConfig } from './app-config.interface';
 import { v2 } from '../bridge/v2.bridge';
@@ -20,4 +20,4 @@ export class AppConfigClient implements IAppConfigClient {
   }
 }
 
-export const useAppConfigClient = useSingleton(() => new AppConfigClient());
+export const useAppConfigClient = once(() => new AppConfigClient());

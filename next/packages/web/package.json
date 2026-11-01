@@ -34,7 +34,8 @@
     "@lyvely-next/legacy-common": "workspace:*",
     "@lyvely-next/legacy-interface": "workspace:*",
     "@lyvely-next/ui": "workspace:*",
-    "@lyvely-next/core": "workspace:*"
+    "@lyvely-next/core": "workspace:*",
+    "lodash-es": "^4.17.21"
   },
   "devDependencies": {
     "vite": "~8.3.5",
@@ -42,7 +43,8 @@
     "@types/js-cookie": "^3.0.6",
     "@types/nprogress": "^0.2.3",
     "@types/intro.js": "^5.1.5",
-    "@types/ms": "^2.1.0"
+    "@types/ms": "^2.1.0",
+    "@types/lodash-es": "^4.17.12"
   },
   "files": [
     "src",

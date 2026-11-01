@@ -1,13 +1,13 @@
 import {
   findByPath,
   isBlacklistedProperty,
-  isNil,
   isObjectId,
   isPlainObject,
   PartialPropertiesOf,
   type PropertiesOf,
   Type,
 } from '@lyvely-next/common';
+import { isNil } from 'lodash-es';
 import { getPropertyTypeDefinition, getPropertyTypeDefinitions } from '../decorators';
 import { implementsAfterInit, implementsGetDefaults } from './model-interfaces.helper';
 

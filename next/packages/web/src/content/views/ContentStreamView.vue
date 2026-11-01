@@ -12,7 +12,7 @@ import { useContentCreateStore, useContentStreamFilter } from '../stores';
 import emptyImageUrl from '../../assets/empty.png';
 import { t } from '../../i18n';
 import { useProfileStore, useProfilePermissions } from '../../profiles';
-import { noop } from '@lyvely-next/legacy-common';
+import { noop } from 'lodash-es';
 
 const { filter } = useContentStreamFilter();
 filter.value = new ContentRequestFilter();

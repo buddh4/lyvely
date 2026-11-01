@@ -1,4 +1,4 @@
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { IAuthClient, ILoadUserResponse, ILoginResponse, IRefreshTokenResponse } from './auth.endpoint';
 import { LoginModel } from '../models';
 import { UnauthorizedServiceException } from '../../exceptions';
@@ -29,4 +29,4 @@ export class AuthClient implements IAuthClient {
   }
 }
 
-export const useAuthClient = useSingleton(() => new AuthClient());
+export const useAuthClient = once(() => new AuthClient());

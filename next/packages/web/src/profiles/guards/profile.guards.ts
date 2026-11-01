@@ -11,7 +11,7 @@ import {
 } from '@lyvely-next/legacy-interface';
 import { PATH_LOGOUT } from '../../auth';
 import { PATH_403, PATH_404, PATH_500 } from '../../ui';
-import { isNil } from '@lyvely-next/legacy-common';
+import { isNil } from 'lodash-es';
 import { useProfileFeatures } from '../composables';
 
 export const ifIsMultiUserProfile = async (

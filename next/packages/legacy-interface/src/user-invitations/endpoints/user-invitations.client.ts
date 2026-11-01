@@ -1,6 +1,6 @@
 import { IUserInvitationsClient } from './user-invitations.endpoint';
 import { InvitationRequest, MailInvitationInfo, UserInvitationInfo } from '../models';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import repository from './user-invitations.repository';
 import { unwrapAndTransformResponse } from '../../endpoints';
 
@@ -26,4 +26,4 @@ export class UserInvitationsClient implements IUserInvitationsClient {
   }
 }
 
-export const useUserInvitationsClient = useSingleton(() => new UserInvitationsClient());
+export const useUserInvitationsClient = once(() => new UserInvitationsClient());

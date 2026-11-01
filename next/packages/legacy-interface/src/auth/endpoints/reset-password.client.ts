@@ -2,7 +2,7 @@ import { SendResetPasswordMail, ResetPassword } from '../models';
 import { IResetPasswordService } from './reset-password.endpoint';
 import resetPasswordRepository from './reset-password.repository';
 import { unwrapResponse } from '../../endpoints';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 
 export class ResetPasswordClient implements IResetPasswordService {
   async sendMail(model: SendResetPasswordMail) {
@@ -14,4 +14,4 @@ export class ResetPasswordClient implements IResetPasswordService {
   }
 }
 
-export const useResetPasswordClient = useSingleton(() => new ResetPasswordClient());
+export const useResetPasswordClient = once(() => new ResetPasswordClient());

@@ -1,5 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
-import { BaseModel, hasIntersection, type PropertiesOf } from '@lyvely-next/legacy-common';
+import { BaseModel, type PropertiesOf } from '@lyvely-next/legacy-common';
+import { intersection } from 'lodash-es';
 import { IsBoolean, IsMongoId, IsOptional, IsString } from 'class-validator';
 import { IStreamFilter } from '../../streams';
 import { ContentModel } from './content.model';
@@ -165,7 +166,7 @@ export class ContentRequestFilter implements IStreamFilter<ContentModel> {
    */
   test(item: ContentModel): boolean {
     if (this.parentId && item.meta.parentId !== this.parentId) return false;
-    if (this.tagIds && !hasIntersection(this.tagIds, item.tagIds)) return false;
+    if (this.tagIds && !intersection(this.tagIds, item.tagIds).length) return false;
     if (this.archived && !item.meta.archived) return false;
     if (!this.archived && item.meta.archived) return false;
     if (

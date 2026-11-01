@@ -1,6 +1,6 @@
 import { type IProfileFeatureInfo, ProfileType } from '../interfaces';
 import { IFeatureConfig, IFeatureConfigDefinition } from '../../features/interfaces';
-import { isEmptyObject } from '@lyvely-next/legacy-common';
+import { isEmpty } from 'lodash-es';
 
 type IFindDefinition = (
   c: IFeatureConfig,
@@ -113,7 +113,7 @@ export function mergeFeatureConfig(
   profile: IProfileFeatureInfo,
   config: IFeatureConfig | undefined
 ): IFeatureConfigDefinition {
-  if (!config || isEmptyObject(config)) return {};
+  if (!config || isEmpty(config)) return {};
 
   for (const entry of [...pipe].reverse()) {
     const match = entry.find(config, profile);

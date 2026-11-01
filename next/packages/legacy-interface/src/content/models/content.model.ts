@@ -22,7 +22,7 @@ import {
   IContentTypeMeta,
 } from '../interfaces';
 import { ProfileRoleLevel } from '../../profiles';
-import { truncate } from '@lyvely-next/legacy-common';
+import { truncate } from 'lodash-es';
 import { MAX_CONTENT_TITLE_LENGTH } from '../content.constants';
 
 export class ContentDataTypeModel implements IContentDataType {
@@ -191,7 +191,7 @@ export class ContentModel<
   }
 
   getTitle() {
-    return this.content.title || truncate(this.getText(), MAX_CONTENT_TITLE_LENGTH);
+    return this.content.title || truncate(this.getText(), { length: MAX_CONTENT_TITLE_LENGTH });
   }
 
   getText() {

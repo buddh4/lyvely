@@ -4,7 +4,7 @@ import {
   registerComponentStackEntry,
   removeComponentStackEntry,
 } from '@lyvely-next/ui';
-import { uniqueId } from '@lyvely-next/legacy-common';
+import { uniqueId } from 'lodash-es';
 import { STACK_MAIN } from '../ui.constants';
 import { ref } from 'vue';
 

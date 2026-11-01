@@ -1,4 +1,4 @@
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { IContentClient } from './content.endpoint';
 import repository from './content.repository';
 import { IProfileApiRequestOptions, unwrapResponse } from '../../endpoints';
@@ -60,4 +60,4 @@ export class ContentClient implements IContentClient {
   }
 }
 
-export const useContentClient = useSingleton(() => new ContentClient());
+export const useContentClient = once(() => new ContentClient());

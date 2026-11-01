@@ -1,4 +1,4 @@
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { v2 } from '../bridge/v2.bridge';
 
 class PingClient {
@@ -12,4 +12,4 @@ class PingClient {
   }
 }
 
-export const usePingClient = useSingleton(() => new PingClient());
+export const usePingClient = once(() => new PingClient());

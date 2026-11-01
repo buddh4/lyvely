@@ -20,21 +20,3 @@ export function isGuid(guid: string, algo?: GUID) {
   if (!algo) return /^[A-Fa-f0-9]{1,64}$/.test(guid);
   return algo === 'md5' ? /^[A-Fa-f0-9]{32}$/.test(guid) : /^[A-Fa-f0-9]{64}$/.test(guid);
 }
-
-export const escapeHTML = (str: string) => {
-  if (!str) {
-    return;
-  }
-
-  return str.replace(
-    /[&<>'"]/g,
-    (tag) =>
-      ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        "'": '&#39;',
-        '"': '&quot;',
-      })[tag] || ''
-  );
-};

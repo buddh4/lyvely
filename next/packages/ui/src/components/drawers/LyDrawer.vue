@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, Ref, ref, toRefs, useAttrs, watch } from 'vue';
-import { uniqueId } from '@lyvely-next/common';
+import { uniqueId } from 'lodash-es';
 import { isMaxViewSize, suggestFocusElement, watchMaxSize } from '../../helpers';
 import { useInfiniteScroll, useSwipe } from '@vueuse/core';
 import { useDrawerStore } from './drawer.store';

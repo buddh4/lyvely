@@ -6,7 +6,7 @@ import { findUserByEmail, toSessionUser } from '../users/users.service';
 import { users } from '../users/users.tables';
 import { hashPassword, verifyPassword } from './password';
 
-export type RegisterFailure = 'email_taken' | 'registration_closed';
+type RegisterFailure = 'email_taken' | 'registration_closed';
 
 export type RegistrationMode = 'public' | 'invite' | 'none';
 
@@ -35,7 +35,7 @@ export async function registerUser(
 }
 
 /** Unknown email and wrong password share one reason, so the response doesn't reveal which emails exist. */
-export type LoginFailure = 'invalid_credentials';
+type LoginFailure = 'invalid_credentials';
 
 export async function authenticate(
   db: Db,

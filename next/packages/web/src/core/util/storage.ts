@@ -1,5 +1,5 @@
 import { DelegateEmitter } from './emitter.utils';
-import { isNil } from '@lyvely-next/legacy-common';
+import { isNil } from 'lodash-es';
 
 export enum Scope {
   Locale = 'localStorage',

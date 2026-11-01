@@ -7,7 +7,7 @@ import type { PolicyOverride } from '../platform/policies';
 import { watchEntityChanges } from '../live/entity-changes';
 import { coreModule } from './core.module';
 import { coreRouter } from './core.router';
-import { createHttpServer } from './create-server';
+import { createRpcServer } from './create-rpc-server';
 
 export interface LyvelyServerOptions<TModules extends readonly AnyLyvelyModule[]> {
   /** Feature modules, in dependency order. Core is always included. */
@@ -36,9 +36,9 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
     async start({ port = 8080, host }: { port?: number; host?: string } = {}) {
       const database = typeof options.database === 'string' ? createDatabase(options.database) : options.database;
       let stopWatching: (() => Promise<void>) | undefined;
-      let http: ReturnType<typeof createHttpServer> | undefined;
+      let server: ReturnType<typeof createRpcServer> | undefined;
       const stop = async () => {
-        await http?.close();
+        await server?.close();
         await stopWatching?.();
         await database.close();
       }
@@ -52,9 +52,9 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
         for (const module of modules) {
           await module.setup?.(platform);
         }
-        http = createHttpServer({ router, db: database.db, platform });
+        server = createRpcServer({ router, db: database.db, platform });
         return {
-          address: await http.listen(port, host),
+          address: await server.listen(port, host),
           platform,
           db: database.db,
           stop

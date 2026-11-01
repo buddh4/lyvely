@@ -5,7 +5,7 @@ import {
   profileRelationRoleHierarchy,
   ProfileRelationRole,
 } from '../interfaces';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { BasePermissionType, getPermission } from '../../permissions';
 import { AbstractProfilePermissionsManager } from './abstract-profile-permissions.manager';
 
@@ -42,10 +42,10 @@ export class ProfilePermissionsManager extends AbstractProfilePermissionsManager
 
 /**
  * Returns an instance of the ProfilePermissionsManager.
- * The useProfilePermissionsManager function utilizes the useSingleton higher-order function
+ * The useProfilePermissionsManager function utilizes the once higher-order function
  * to ensure that only one instance of the ProfilePermissionsService is created and shared
  * across multiple components or modules.
  *
  * @returns {ProfilePermissionsManager} The instance of ProfilePermissionsService.
  */
-export const useProfilePermissionsManager = useSingleton(() => new ProfilePermissionsManager());
+export const useProfilePermissionsManager = once(() => new ProfilePermissionsManager());

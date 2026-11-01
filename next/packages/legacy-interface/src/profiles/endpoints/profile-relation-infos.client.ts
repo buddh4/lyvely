@@ -1,7 +1,7 @@
 import { ProfileRelationInfos, ProfileRelationUserInfoModel } from '../models';
 import { IProfileRelationInfosClient } from './profile-relation-infos.endpoint';
 import { DocumentNotFoundException, IntegrityException } from '../../exceptions';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { v2 } from '../../bridge/v2.bridge';
 import { toRelationInfo, type V2Member } from '../../bridge/v2.mappers';
 
@@ -30,4 +30,4 @@ class ProfileRelationInfosClient implements IProfileRelationInfosClient {
   }
 }
 
-export const useProfileRelationInfosClient = useSingleton(() => new ProfileRelationInfosClient());
+export const useProfileRelationInfosClient = once(() => new ProfileRelationInfosClient());

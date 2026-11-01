@@ -9,7 +9,8 @@ import {
 import { UserStatus } from '../../users/interfaces/user-status.enum';
 import { VisitorMode } from '../interfaces/visitor-strategy.interface';
 import { IntegrityException } from '../../exceptions';
-import { clamp, hasIntersection, isNotNil } from '@lyvely-next/legacy-common';
+import { isNotNil } from '@lyvely-next/legacy-common';
+import { clamp, intersection } from 'lodash-es';
 
 /**
  * AbstractPermissionsService is an abstract class that provides common functionality for permission services.
@@ -458,13 +459,13 @@ export abstract class AbstractPermissionsManager<
 
     if (permissionSettings?.groups?.length) {
       const settingGroups = permissionSettings.groups.filter((g) => allowedGroups.includes(g));
-      return hasIntersection(settingGroups, subjectGroups);
+      return intersection(settingGroups, subjectGroups).length > 0;
     }
 
     const permissionConfig = this.getPermissionConfig(permission, config);
     if (permissionConfig?.groups?.length) {
       const configGroups = permissionConfig.groups.filter((g) => allowedGroups.includes(g));
-      return hasIntersection(configGroups, subjectGroups);
+      return intersection(configGroups, subjectGroups).length > 0;
     }
 
     return false;

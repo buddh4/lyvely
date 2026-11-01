@@ -2,7 +2,7 @@
 import { resolveComponentRegistration } from '../../helpers';
 import { getComponentStackEntries } from './interfaces';
 import { computed, ComputedRef, unref } from 'vue';
-import { isNil } from '@lyvely-next/common';
+import { isNil } from 'lodash-es';
 
 interface IProps {
   id: string;

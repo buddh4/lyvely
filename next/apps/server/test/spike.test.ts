@@ -2,8 +2,6 @@ import { once } from 'node:events';
 import { createTestDatabase } from '@lyvely-next/core/testing';
 import { loadConfig } from '../src/config';
 import { createApp } from '../src/lyvely';
-import { ContentCache } from '@lyvely-next/core/client';
-import type { MessageModel } from '@lyvely-next/messages/shared';
 import { WebSocket } from 'ws';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ALLOWED_ORIGIN, connectWs, createClient, signUp, startTestServer, subscribeWorkspace } from './helpers';
@@ -223,23 +221,24 @@ describe('live updates over WebSocket', () => {
 
     const { ws, rpc } = await bob.connect();
     const events = await subscribeWorkspace(rpc, wid);
-    const cache = new ContentCache<MessageModel>((m) => m.type === 'message');
 
     const message = await alice.rpc.messages.create({ wid, data: { text: 'live!' } });
-    const created = await events.next();
-    expect(created).toMatchObject({ kind: 'content.changed', action: 'created', cid: message.id });
-    expect(cache.apply(created)).toBe(true);
-    expect(cache.get(message.id)?.content.text).toBe('live!');
+    expect(await events.next()).toMatchObject({
+      kind: 'content.changed',
+      action: 'created',
+      cid: message.id,
+      model: { content: { text: 'live!' } },
+    });
 
     await alice.rpc.messages.update({ wid, cid: message.id, data: { text: 'edited' } });
-    cache.apply(await events.next());
-    expect(cache.get(message.id)?.content.text).toBe('edited');
+    expect(await events.next()).toMatchObject({
+      action: 'updated',
+      cid: message.id,
+      model: { content: { text: 'edited' } },
+    });
 
     await alice.rpc.messages.delete({ wid, cid: message.id });
-    const deleted = await events.next();
-    expect(deleted).toMatchObject({ action: 'deleted', model: null });
-    cache.apply(deleted);
-    expect(cache.list()).toEqual([]);
+    expect(await events.next()).toMatchObject({ action: 'deleted', cid: message.id, model: null });
 
     ws.close();
   });

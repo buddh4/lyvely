@@ -1,6 +1,6 @@
 import { ICaptchaService } from './captcha.endpoint';
 import { CaptchaChallenge } from '../models';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import captchaRepository from './captcha.repository';
 import { IProfileApiRequestOptions, unwrapAndTransformResponse, unwrapResponse } from '../../endpoints';
 
@@ -14,4 +14,4 @@ export class CaptchaClient implements ICaptchaService {
   }
 }
 
-export const useCaptchaClient = useSingleton(() => new CaptchaClient());
+export const useCaptchaClient = once(() => new CaptchaClient());

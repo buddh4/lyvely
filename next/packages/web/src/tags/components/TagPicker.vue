@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
-import { uniqueId } from '@lyvely-next/legacy-common';
+import { uniqueId } from 'lodash-es';
 import { translation } from '../../i18n';
 import { useProfileStore } from '../../profiles/stores/profile.store';
 import { TagModel } from '@lyvely-next/legacy-interface';

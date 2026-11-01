@@ -1,6 +1,6 @@
 import { IUserRegistrationClient } from './user-registration.endpoint';
 import { UserRegistration } from '../models';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { OtpInfo, ResendOtp } from '../../otp';
 import { VerifyEmailDto } from '../../user-account';
 import { notPorted, v2 } from '../../bridge/v2.bridge';
@@ -30,4 +30,4 @@ export class UserRegistrationClient implements IUserRegistrationClient {
   async checkUsername(_model?: unknown): Promise<void> {}
 }
 
-export const useUserRegistrationClient = useSingleton(() => new UserRegistrationClient());
+export const useUserRegistrationClient = once(() => new UserRegistrationClient());

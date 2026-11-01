@@ -11,7 +11,7 @@ import type { Db } from '../db/database';
 import type { LyvelyPlatform } from '../platform/platform';
 import type { BaseContext } from '../rpc/context';
 
-export interface HttpServerOptions {
+export interface RpcServerOptions {
   router: Router<any, BaseContext>;
   db: Db;
   platform: LyvelyPlatform;
@@ -24,7 +24,7 @@ const HEARTBEAT_MS = 30_000;
  * Both transports run the same procedures with the same context. Use `createLyvelyServer` unless you need
  * only the transport.
  */
-export function createHttpServer({ router, db, platform }: HttpServerOptions) {
+export function createRpcServer({ router, db, platform }: RpcServerOptions) {
   const httpHandler = new FetchRPCHandler(router, {
     plugins: [new ResponseHeadersPlugin(), new SimpleCsrfProtectionHandlerPlugin()],
     clientInterceptors: [onError(logUnexpectedError)],
@@ -51,7 +51,7 @@ export function createHttpServer({ router, db, platform }: HttpServerOptions) {
   server.on('upgrade', (req, socket, head) => {
     const { pathname } = new URL(req.url ?? '/', 'http://localhost');
     const origin = req.headers.origin;
-    if (pathname !== '/ws' || (origin !== undefined && !platform.config.allowedOrigins.includes(origin))) {
+    if (pathname !== '/ws' || (origin != null && !platform.config.allowedOrigins.includes(origin))) {
       socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
       return;
     }

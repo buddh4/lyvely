@@ -1,6 +1,6 @@
 import { TagModel, UpdateTagModel, CreateTagModel } from '../models';
 import { IProfileTagsClient } from './profile-tags.endpoint';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import { IEditModelClient } from '../../common';
 import repository from './profile-tags.repository';
 import { unwrapAndTransformResponse, unwrapResponse } from '../../endpoints';
@@ -25,4 +25,4 @@ export class ProfileTagsClient
   }
 }
 
-export const useProfileTagsClient = useSingleton(() => new ProfileTagsClient());
+export const useProfileTagsClient = once(() => new ProfileTagsClient());

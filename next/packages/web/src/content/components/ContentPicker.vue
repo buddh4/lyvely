@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { type IAvatar, IPickerOption, LyPicker, type Translatable } from '@lyvely-next/ui';
-import { uniqueId } from '@lyvely-next/legacy-common';
+import { uniqueId } from 'lodash-es';
 import { translation } from '../../i18n';
 import type { IContentPickerProvider, IContentSearchQuery, IContentInfo } from '@lyvely-next/legacy-interface';
 import { useContentClient } from '@lyvely-next/legacy-interface';

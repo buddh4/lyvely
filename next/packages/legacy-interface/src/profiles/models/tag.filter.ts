@@ -1,4 +1,4 @@
-import { escapeRegExp } from '@lyvely-next/legacy-common';
+import { escapeRegExp } from 'lodash-es';
 import { TagModel } from './tag.model';
 
 export interface ITagFilterOptions {

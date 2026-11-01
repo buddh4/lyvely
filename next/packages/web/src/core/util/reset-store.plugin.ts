@@ -1,4 +1,4 @@
-import { cloneDeep } from '@lyvely-next/legacy-common';
+import { cloneDeep } from 'lodash-es';
 import { PiniaPluginContext } from 'pinia';
 
 export function resetStore({ store }: PiniaPluginContext) {

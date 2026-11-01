@@ -1,6 +1,6 @@
 import { IProfileFeaturesClient } from './profile-features.endpoint';
 import { UpdateFeatureResponseModel, UpdateFeatureModel } from '../models';
-import { useSingleton } from '@lyvely-next/legacy-common';
+import { once } from 'lodash-es';
 import profileFeaturesRepository from './profile-features.repository';
 import { unwrapAndTransformResponse } from '../../endpoints';
 
@@ -13,6 +13,6 @@ class ProfileFeaturesClient implements IProfileFeaturesClient {
   }
 }
 
-export const useProfileFeaturesClient = useSingleton<ProfileFeaturesClient>(
+export const useProfileFeaturesClient = once(
   () => new ProfileFeaturesClient()
 );

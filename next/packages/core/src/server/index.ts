@@ -23,5 +23,5 @@ export * from './common/result';
 export * from './modules/define-module';
 export * from './app/core.module';
 export * from './app/core.router';
-export * from './app/create-server';
+export * from './app/create-rpc-server';
 export * from './app/create-lyvely-server';
