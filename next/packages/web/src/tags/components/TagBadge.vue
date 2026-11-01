@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { TagModel } from '@lyvely-next/legacy-interface';
-import { LyBadge } from '@lyvely-next/ui';
+import { TagModel } from '@lyvely/legacy-interface';
+import { LyBadge } from '@lyvely/ui';
 
 export interface IProps {
   tag: TagModel;

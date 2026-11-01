@@ -21,7 +21,7 @@ pnpm typecheck
 ```
 
 With `TEST_DATABASE_URL`, each run creates and drops its own `lyvely_test_*` database, so the user needs
-`CREATEDB`. PGlite is an optional peer dependency used only by `@lyvely-next/core/testing`.
+`CREATEDB`. PGlite is an optional peer dependency used only by `@lyvely/core/testing`.
 
 After changing core tables: `pnpm db:generate <name>`, e.g. `pnpm db:generate add-tags`.
 
@@ -137,7 +137,7 @@ cd examples/polls-project && pnpm install --force && pnpm test
 - Session refresh and revocation (sessions are 30-day JWT cookies)
 - Global (non-workspace) permissions and features
 - Invitations (`workspaces.setMember` stands in), tags, archiving, streams, files, notifications, mails, i18n
-- Package names are `@lyvely-next/*` until the v2 packages replace the v1 ones on npm
+- Package names are `@lyvely/*` until the v2 packages replace the v1 ones on npm
 
 ## Database-driven live content
 
@@ -183,7 +183,7 @@ query/model mapping and filter allowlist before they can be subscribed to from t
 
 ```ts
 import { ref } from 'vue';
-import { useLiveEntities } from '@lyvely-next/web';
+import { useLiveEntities } from '@lyvely/web';
 
 const ids = ref([firstContentId, secondContentId]);
 const { entities, ready, error, unsubscribe } = useLiveEntities(() => ({

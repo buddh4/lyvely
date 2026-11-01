@@ -5,18 +5,18 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@lyvely-next/core': file:../../.packs/lyvely-next-core-0.0.0.tgz
+  '@lyvely/core': file:../../.packs/lyvely-core-0.0.0.tgz
 
 importers:
 
   .:
     dependencies:
-      '@lyvely-next/core':
-        specifier: file:../../.packs/lyvely-next-core-0.0.0.tgz
-        version: file:../../.packs/lyvely-next-core-0.0.0.tgz(@electric-sql/pglite@0.5.14)
-      '@lyvely-next/messages':
-        specifier: file:../../.packs/lyvely-next-messages-0.0.0.tgz
-        version: file:../../.packs/lyvely-next-messages-0.0.0.tgz(@electric-sql/pglite@0.5.14)(ws@8.22.1)
+      '@lyvely/core':
+        specifier: file:../../.packs/lyvely-core-0.0.0.tgz
+        version: file:../../.packs/lyvely-core-0.0.0.tgz(@electric-sql/pglite@0.5.14)
+      '@lyvely/messages':
+        specifier: file:../../.packs/lyvely-messages-0.0.0.tgz
+        version: file:../../.packs/lyvely-messages-0.0.0.tgz(@electric-sql/pglite@0.5.14)(ws@8.22.1)
       '@orpc/server':
         specifier: ~1.16.1
         version: 1.16.1(ws@8.22.1)
@@ -521,8 +521,8 @@ packages:
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
-  '@lyvely-next/core@file:../../.packs/lyvely-next-core-0.0.0.tgz':
-    resolution: {integrity: sha512-EPVFCU8UsEbf28nQc2xUlRhN981oSiEb4eaGNTQD4yqnQl21pK/5LqO29jdR7d2/VFXN7MdrC9WT8jQ/zquIJQ==, tarball: file:../../.packs/lyvely-next-core-0.0.0.tgz}
+  '@lyvely/core@file:../../.packs/lyvely-core-0.0.0.tgz':
+    resolution: {integrity: sha512-+n9t/MCvhjKYfVpTP8pDf1wqrLGVZC9YtUfIatSy6l4AZS16SZ72HwWCESExl0yrnUdbRUKagDh6S0gEtC5VXA==, tarball: file:../../.packs/lyvely-core-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
       '@electric-sql/pglite': ~0.5.14
@@ -530,8 +530,8 @@ packages:
       '@electric-sql/pglite':
         optional: true
 
-  '@lyvely-next/messages@file:../../.packs/lyvely-next-messages-0.0.0.tgz':
-    resolution: {integrity: sha512-PeGvGwaaq8ySY3+SK1T4YvowuFxqyzdGW2EmMqF8zK95MZdYgoqRDRB76ysf9ISSj0vB5kdy0WGUw9lYLz303w==, tarball: file:../../.packs/lyvely-next-messages-0.0.0.tgz}
+  '@lyvely/messages@file:../../.packs/lyvely-messages-0.0.0.tgz':
+    resolution: {integrity: sha512-k9lFf8vLG3u6U2303JYTuYxi26LEzTN837FUevbfRLX1Gmd4xd9pFIp0v7Ju8SK4M8EEiRLheYQyvpq6PtfBeg==, tarball: file:../../.packs/lyvely-messages-0.0.0.tgz}
     version: 0.0.0
 
   '@orpc/client@1.16.1':
@@ -1482,7 +1482,7 @@ snapshots:
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
-  '@lyvely-next/core@file:../../.packs/lyvely-next-core-0.0.0.tgz(@electric-sql/pglite@0.5.14)':
+  '@lyvely/core@file:../../.packs/lyvely-core-0.0.0.tgz(@electric-sql/pglite@0.5.14)':
     dependencies:
       '@hono/node-server': 2.1.5(hono@4.13.14)
       '@orpc/client': 1.16.1
@@ -1530,9 +1530,9 @@ snapshots:
       - sqlite3
       - utf-8-validate
 
-  '@lyvely-next/messages@file:../../.packs/lyvely-next-messages-0.0.0.tgz(@electric-sql/pglite@0.5.14)(ws@8.22.1)':
+  '@lyvely/messages@file:../../.packs/lyvely-messages-0.0.0.tgz(@electric-sql/pglite@0.5.14)(ws@8.22.1)':
     dependencies:
-      '@lyvely-next/core': file:../../.packs/lyvely-next-core-0.0.0.tgz(@electric-sql/pglite@0.5.14)
+      '@lyvely/core': file:../../.packs/lyvely-core-0.0.0.tgz(@electric-sql/pglite@0.5.14)
       '@orpc/server': 1.16.1(ws@8.22.1)
       zod: 4.6.7
     transitivePeerDependencies:

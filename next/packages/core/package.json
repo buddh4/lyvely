@@ -1,5 +1,5 @@
 {
-  "name": "@lyvely-next/core",
+  "name": "@lyvely/core",
   "private": true,
   "version": "0.0.0",
   "type": "module",

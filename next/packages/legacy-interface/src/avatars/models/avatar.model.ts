@@ -1,5 +1,5 @@
 import { Exclude, Expose } from 'class-transformer';
-import { type PropertiesOf } from '@lyvely-next/legacy-common';
+import { type PropertiesOf } from '@lyvely/legacy-common';
 
 @Exclude()
 export class AvatarModel {

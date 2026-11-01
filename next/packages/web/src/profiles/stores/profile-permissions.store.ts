@@ -20,11 +20,11 @@ import {
   FEATURE_MODULE_ID,
   type IFeatureConfig,
   IPermissionConfig,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { useProfileStore } from './profile.store';
 import { useAuthStore } from '../../auth';
 import { loadingState, useGlobalDialogStore } from '../../core';
-import { findAndReplace } from '@lyvely-next/legacy-common';
+import { findAndReplace } from '@lyvely/legacy-common';
 import { useAppConfigStore } from '../../app-config';
 
 export const useProfilePermissionsStore = defineStore('profile-permissions-store', () => {

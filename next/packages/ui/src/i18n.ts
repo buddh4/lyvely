@@ -1,4 +1,4 @@
-import { hasOwnNonNullableProperty } from '@lyvely-next/utils';
+import { hasOwnNonNullableProperty } from '@lyvely/utils';
 
 export type TranslationAdapter = (text: Translatable) => string;
 

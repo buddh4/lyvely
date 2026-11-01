@@ -1,4 +1,4 @@
-import { Filter } from '@lyvely-next/legacy-common';
+import { Filter } from '@lyvely/legacy-common';
 import { computed } from 'vue';
 
 export const useFilterOption = <TOptions = any>(

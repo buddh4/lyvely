@@ -3,7 +3,7 @@ import { translation } from '../../i18n';
 import { profilePath, profileRoot } from './profile-route.helper';
 import { RouteRecordRaw } from 'vue-router';
 import { LAYOUT_PROFILE, LAYOUT_PROFILE_SETTINGS } from '../profile.constants';
-import { ProfileRelationRole, PROFILES_MODULE_ID } from '@lyvely-next/legacy-interface';
+import { ProfileRelationRole, PROFILES_MODULE_ID } from '@lyvely/legacy-interface';
 
 export const profileRoutes = [
   {

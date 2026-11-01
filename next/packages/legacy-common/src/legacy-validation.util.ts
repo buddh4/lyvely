@@ -1,4 +1,4 @@
-import { isPlainObject } from '@lyvely-next/utils';
+import { isPlainObject } from '@lyvely/utils';
 
 import { getMetadataStorage } from 'class-validator';
 

@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
-import { BaseModel, TransformObjectId, PropertyType } from '@lyvely-next/legacy-common';
-import type { PartialPropertiesOf } from '@lyvely-next/legacy-common';
+import { BaseModel, TransformObjectId, PropertyType } from '@lyvely/legacy-common';
+import type { PartialPropertiesOf } from '@lyvely/legacy-common';
 import {
   ProfileType,
   ProfileUsage,

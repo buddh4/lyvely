@@ -1,5 +1,5 @@
 import { once } from 'node:events';
-import { createTestDatabase } from '@lyvely-next/core/testing';
+import { createTestDatabase } from '@lyvely/core/testing';
 import { loadConfig } from '../src/config';
 import { createApp } from '../src/lyvely';
 import { WebSocket } from 'ws';

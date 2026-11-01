@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { VerifyEmailDto, ResendOtp, useUserRegistrationClient } from '@lyvely-next/legacy-interface';
+import { VerifyEmailDto, ResendOtp, useUserRegistrationClient } from '@lyvely/legacy-interface';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { useEmailVerificationStore } from '../../user-account';
 

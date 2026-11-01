@@ -9,7 +9,7 @@ import {
   CreateUserProfilePermission,
   ProfileRelationInfo,
   ProfileType,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { t } from '../../../i18n';
 import { useGlobalPermissions } from '../../../common/composables';
 import ProfileRelationsChooserList from './ProfileRelationsChooserList.vue';

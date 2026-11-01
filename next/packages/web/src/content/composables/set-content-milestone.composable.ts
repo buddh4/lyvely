@@ -1,5 +1,5 @@
 import { useContentStore } from '../stores/content.store';
-import { ContentModel } from '@lyvely-next/legacy-interface';
+import { ContentModel } from '@lyvely/legacy-interface';
 
 export const useSetContentMilestone = (content: ContentModel) => {
   const contentStore = useContentStore();

@@ -12,7 +12,7 @@ import {
   getAffectedFeatures,
   UpdateFeatureModel,
   useProfileFeaturesClient,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { useGlobalDialogStore } from '../../core';
 
 export const useProfileFeatureStore = defineStore('profile-feature-store', () => {

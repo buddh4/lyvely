@@ -9,7 +9,7 @@ import {
   LOCALES_SUPPORTED,
   getLocaleDefinitions,
   getLocaleName,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { AppConfigEvents, useAppConfigStore } from '../app-config';
 import { getFallbackLocale, setLocale } from './i18n';
 import { useEventBus } from '../core';
@@ -18,7 +18,7 @@ import {
   setGlobalDateTimeLocale,
   getTimezone,
   getTimezones,
-} from '@lyvely-next/dates';
+} from '@lyvely/dates';
 
 /**
  * This store provides translation state and helper functions.

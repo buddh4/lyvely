@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MessageModel } from '@lyvely-next/legacy-interface';
+import { MessageModel } from '@lyvely/legacy-interface';
 import { ContentDetails } from '../../content';
 
 export interface IProps {

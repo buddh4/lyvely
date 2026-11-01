@@ -1,5 +1,5 @@
 import { Component } from 'vue';
-import { ContentModel, registerContentModelType, CreateBaseContentModel } from '@lyvely-next/legacy-interface';
+import { ContentModel, registerContentModelType, CreateBaseContentModel } from '@lyvely/legacy-interface';
 import {
   IContentTypeOptions,
   IStreamEntryProps,
@@ -10,8 +10,8 @@ import {
   StreamEntryLayout,
   IDefaultStreamEntryOptions,
 } from '../interfaces';
-import { resolveComponentRegistration, ComponentRegistration } from '@lyvely-next/ui';
-import type { Type } from '@lyvely-next/legacy-common';
+import { resolveComponentRegistration, ComponentRegistration } from '@lyvely/ui';
+import type { Type } from '@lyvely/legacy-common';
 import { getModule } from '../../core';
 
 const streamEntryRegistry = new Map<string, Component<IStreamEntryProps>>();

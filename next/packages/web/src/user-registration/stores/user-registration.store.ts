@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { I18nModelValidator, useI18nStore } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
-import { UserRegistration, useAuthClient, useUserRegistrationClient } from '@lyvely-next/legacy-interface';
+import { UserRegistration, useAuthClient, useUserRegistrationClient } from '@lyvely/legacy-interface';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { reactive, ref } from 'vue';
 import { useVerifyRegistrationEmailStore } from './verify-email.store';

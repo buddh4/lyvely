@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { IWebNotification } from '@lyvely-next/legacy-interface';
+import { IWebNotification } from '@lyvely/legacy-interface';
 import { computed } from 'vue';
 import RelativeTime from '../../calendar/components/RelativeTime.vue';
 

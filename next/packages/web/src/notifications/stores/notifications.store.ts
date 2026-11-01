@@ -6,7 +6,7 @@ import {
   NotificationSeenStateLiveEvent,
   StreamDirection,
   useNotificationClient,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { useStream } from '../../stream/stream.composable';
 import { useLiveStore } from '../../live/stores/live.store';
 

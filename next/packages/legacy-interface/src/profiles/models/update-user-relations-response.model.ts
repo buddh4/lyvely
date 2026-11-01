@@ -1,5 +1,5 @@
 import { Expose, instanceToPlain, Transform } from 'class-transformer';
-import { BaseModel, PropertyType, StrictBaseModelData } from '@lyvely-next/legacy-common';
+import { BaseModel, PropertyType, StrictBaseModelData } from '@lyvely/legacy-common';
 import { ProfileRelationDetailsModel } from './profile-relation.model';
 import { ProfileRelationRole } from '../interfaces';
 

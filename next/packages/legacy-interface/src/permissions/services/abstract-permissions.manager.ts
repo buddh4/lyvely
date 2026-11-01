@@ -9,7 +9,7 @@ import {
 import { UserStatus } from '../../users/interfaces/user-status.enum';
 import { VisitorMode } from '../interfaces/visitor-strategy.interface';
 import { IntegrityException } from '../../exceptions';
-import { isNotNil } from '@lyvely-next/legacy-common';
+import { isNotNil } from '@lyvely/legacy-common';
 import { clamp, intersection } from 'lodash-es';
 
 /**

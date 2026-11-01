@@ -1,5 +1,5 @@
-import { CalendarPreferences, SettingsUpdateResponse } from '@lyvely-next/legacy-interface';
-import { getDefaultCalendarPreferences, ICalendarPreferences } from '@lyvely-next/dates';
+import { CalendarPreferences, SettingsUpdateResponse } from '@lyvely/legacy-interface';
+import { getDefaultCalendarPreferences, ICalendarPreferences } from '@lyvely/dates';
 import { ref, ComputedRef, Ref, watch } from 'vue';
 import { validate } from 'class-validator';
 import { loadingStatus, useGlobalDialogStore, useStatus } from '../../core';

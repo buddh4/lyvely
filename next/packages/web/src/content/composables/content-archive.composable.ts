@@ -1,6 +1,6 @@
 import { useContentStore } from '../stores/content.store';
 import { computed } from 'vue';
-import { ContentModel } from '@lyvely-next/legacy-interface';
+import { ContentModel } from '@lyvely/legacy-interface';
 
 export const useContentArchive = (content: ContentModel) => {
   const contentStore = useContentStore();

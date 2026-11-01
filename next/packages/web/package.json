@@ -1,5 +1,5 @@
 {
-  "name": "@lyvely-next/web",
+  "name": "@lyvely/web",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -29,12 +29,12 @@
     "vue-i18n": "^9.5.0",
     "vue-router": "^4.3",
     "uuid": "^11.0",
-    "@lyvely-next/utils": "workspace:*",
-    "@lyvely-next/dates": "workspace:*",
-    "@lyvely-next/legacy-common": "workspace:*",
-    "@lyvely-next/legacy-interface": "workspace:*",
-    "@lyvely-next/ui": "workspace:*",
-    "@lyvely-next/core": "workspace:*",
+    "@lyvely/utils": "workspace:*",
+    "@lyvely/dates": "workspace:*",
+    "@lyvely/legacy-common": "workspace:*",
+    "@lyvely/legacy-interface": "workspace:*",
+    "@lyvely/ui": "workspace:*",
+    "@lyvely/core": "workspace:*",
     "lodash-es": "^4.17.21"
   },
   "devDependencies": {

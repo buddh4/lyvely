@@ -4,13 +4,13 @@ import { storeToRefs } from 'pinia';
 import { t } from '../../i18n';
 import { onUnmounted, ref, watch } from 'vue';
 import { useLoginStore, useSendResetPasswordMailStore, useAuthStore } from '../stores';
-import { isTouchScreen, LyCenteredPanel } from '@lyvely-next/ui';
+import { isTouchScreen, LyCenteredPanel } from '@lyvely/ui';
 import { useAppConfigStore } from '@/app-config';
 import {
   IUserRegistrationAppConfig,
   USER_REGISTRATION_MODULE_ID,
   UserRegistrationMode,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { PATH_SIGN_UP } from '../../user-registration/user-registration.constants';
 import { profileRoot } from '../../profiles/routes/profile-route.helper';
 import { STACK_CENTERED_LAYOUT_LINKS } from '../../ui';

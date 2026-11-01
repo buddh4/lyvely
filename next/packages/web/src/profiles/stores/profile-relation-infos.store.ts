@@ -3,7 +3,7 @@ import {
   ProfileRelationInfo,
   ProfileRelationInfos,
   useProfileRelationInfosClient,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { ref, watch } from 'vue';
 import { loadingStatus, useStatus } from '../../core';
 import { useAuthStore } from '../../auth';

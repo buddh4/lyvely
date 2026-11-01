@@ -2,12 +2,12 @@
 import { getFallbackLocale, t } from '../../i18n';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
-import { getDefaultCalendarPreferences, getLocalizedDayName } from '@lyvely-next/dates';
-import { LyModal } from '@lyvely-next/ui';
+import { getDefaultCalendarPreferences, getLocalizedDayName } from '@lyvely/dates';
+import { LyModal } from '@lyvely/ui';
 import {
   USER_SETTING_CALENDAR_PREFERENCE_YEARSTART,
   USER_SETTING_CALENDAR_PREFERENCE_WEEKSTART,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { useProfileCalendarPreferencesStore, useProfileStore } from '../stores';
 
 const profileStore = useProfileStore();

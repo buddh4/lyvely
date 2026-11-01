@@ -3,7 +3,7 @@ import { useVerifyRegistrationEmailStore } from '../stores';
 import { storeToRefs } from 'pinia';
 import { onUnmounted } from 'vue';
 import OtpInput from '../../user-account/components/OtpInput.vue';
-import { LyCenteredPanel } from '@lyvely-next/ui';
+import { LyCenteredPanel } from '@lyvely/ui';
 
 const verifyEmailStore = useVerifyRegistrationEmailStore();
 const { model, errorMsg, validator, otpInfo } = storeToRefs(verifyEmailStore);

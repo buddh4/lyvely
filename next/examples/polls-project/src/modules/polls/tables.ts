@@ -1,4 +1,4 @@
-import { baseColumns, content, users } from '@lyvely-next/core/server';
+import { baseColumns, content, users } from '@lyvely/core/server';
 import { pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 /** One vote per user and poll; per-user state lives in a side table, not in the poll's jsonb. */

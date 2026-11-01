@@ -2,7 +2,7 @@
 import { useUserAccountStore } from '../../stores';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
-import { isMaxViewSize, LyMenuEntry, useMenu } from '@lyvely-next/ui';
+import { isMaxViewSize, LyMenuEntry, useMenu } from '@lyvely/ui';
 import { UserAvatar } from '../../../users';
 import {
   MENU_ACCOUNT_DRAWER,

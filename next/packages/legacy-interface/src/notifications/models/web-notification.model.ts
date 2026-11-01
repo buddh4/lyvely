@@ -1,7 +1,7 @@
 import { IWebNotification } from '../interfaces';
 import { Expose } from 'class-transformer';
 import { UrlRoute } from '../../common';
-import { BaseModel, type PropertiesOf, PropertyType } from '@lyvely-next/legacy-common';
+import { BaseModel, type PropertiesOf, PropertyType } from '@lyvely/legacy-common';
 import { ProfileInfoModel } from '../../profiles';
 import { UserInfoModel } from '../../users';
 

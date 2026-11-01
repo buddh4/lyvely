@@ -2,8 +2,8 @@ import { Exclude, Expose } from 'class-transformer';
 import { IsString, Length, IsNotEmpty } from 'class-validator';
 import { MESSAGE_MAX_LENGTH } from '../messages.constants';
 import { CreateBaseContentModel } from '../../content';
-import { BaseModel, type BaseModelData, Trim } from '@lyvely-next/legacy-common';
-import { isPlainObject } from '@lyvely-next/legacy-common';
+import { BaseModel, type BaseModelData, Trim } from '@lyvely/legacy-common';
+import { isPlainObject } from '@lyvely/legacy-common';
 
 @Exclude()
 export class CreateMessageModel extends CreateBaseContentModel {

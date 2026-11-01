@@ -6,7 +6,7 @@ import {
   MessageModel,
   MESSAGES_MODULE_ID,
   MessagePermissions,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 
 export default () => {
   return {

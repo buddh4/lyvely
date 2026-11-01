@@ -3,7 +3,7 @@ import {
   CAPTCHA_MODULE_ID,
   useApiRequestInterceptor,
   useApiResponseInterceptor,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { captchaInterceptor, captchaResponseErrorInterceptor } from './captcha.interceptor';
 
 export const captchaModule = () => {

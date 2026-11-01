@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { Size, LyComponentStack, isFormField, useGlobalScroll } from '@lyvely-next/ui';
+import { Size, LyComponentStack, isFormField, useGlobalScroll } from '@lyvely/ui';
 import ProfileDrawer from '../components/menus/ProfileDrawer.vue';
 import MainProfileContainer from '../components/MainProfileContainer.vue';
 import MobileFooterMenu from '../components/menus/MobileFooterMenu.vue';

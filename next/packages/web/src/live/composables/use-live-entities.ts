@@ -1,5 +1,5 @@
 import { computed, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue';
-import { entitySubscriptionKey, type EntitySubscription, type LiveEntityTable } from '@lyvely-next/core/shared';
+import { entitySubscriptionKey, type EntitySubscription, type LiveEntityTable } from '@lyvely/core/shared';
 import { useLiveEntitiesStore } from '../stores/live-entities.store';
 import type { LiveEntitiesSubscription } from '../entity-subscriptions';
 

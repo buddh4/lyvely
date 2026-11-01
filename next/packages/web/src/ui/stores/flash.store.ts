@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { Translatable } from '@lyvely-next/ui';
+import { Translatable } from '@lyvely/ui';
 import { ref, watch } from 'vue';
 
 export interface IFlashMessage {

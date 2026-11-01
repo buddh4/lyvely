@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { ContentModel } from '@lyvely-next/legacy-interface';
-import { LyMarkdownView } from '@lyvely-next/ui';
-import type { TaskListClickEvent } from '@lyvely-next/ui';
+import { ContentModel } from '@lyvely/legacy-interface';
+import { LyMarkdownView } from '@lyvely/ui';
+import type { TaskListClickEvent } from '@lyvely/ui';
 import { useContentStore } from '../stores';
 
 export interface IProps {

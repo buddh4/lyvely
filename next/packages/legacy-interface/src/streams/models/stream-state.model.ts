@@ -1,7 +1,7 @@
 import { IStreamState } from '../interfaces';
 import { IsArray, IsBoolean, IsMongoId, IsNumber, IsOptional, Min } from 'class-validator';
 import { Exclude, Expose } from 'class-transformer';
-import { BaseModel } from '@lyvely-next/legacy-common';
+import { BaseModel } from '@lyvely/legacy-common';
 
 @Exclude()
 export class StreamState implements IStreamState {

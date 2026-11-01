@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import MyAccountHeader from '../components/MyAccountHeader.vue';
 import { useUserAccountStore } from '../stores/user-account.store';
-import { isMaxViewSize } from '@lyvely-next/ui';
+import { isMaxViewSize } from '@lyvely/ui';
 
 const accountStore = useUserAccountStore();
 if (!isMaxViewSize('sm')) {

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { formatTime, msToTime } from '@lyvely-next/dates';
+import { formatTime, msToTime } from '@lyvely/dates';
 import { computed, ref, watch } from 'vue';
 
 // TODO: Move this component to a timers-web package

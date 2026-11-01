@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia';
 import { Sketch } from '@ckpack/vue-color';
 import { onClickOutside } from '@vueuse/core';
 import { useEditTagStore } from '../stores/edit-tag.store';
-import { isTouchScreen, LyFormModel } from '@lyvely-next/ui';
+import { isTouchScreen, LyFormModel } from '@lyvely/ui';
 import { I18nModelValidator } from '../../i18n';
 
 const tagEditStore = useEditTagStore();

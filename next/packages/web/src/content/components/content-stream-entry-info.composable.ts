@@ -1,4 +1,4 @@
-import { ContentModel } from '@lyvely-next/legacy-interface';
+import { ContentModel } from '@lyvely/legacy-interface';
 import { getContentTypeIcon, getContentTypeOptions, getStreamEntryLayout } from '../registries';
 import { IDefaultStreamEntryOptions, StreamEntryLayout } from '../interfaces';
 import { computed } from 'vue';

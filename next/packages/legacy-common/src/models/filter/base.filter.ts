@@ -1,5 +1,5 @@
 import mitt, { Emitter, Handler } from 'mitt';
-import { isPlainObject } from '@lyvely-next/utils';
+import { isPlainObject } from '@lyvely/utils';
 
 export type FilterAddition<
   TModel,

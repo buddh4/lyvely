@@ -4,12 +4,12 @@ import {
   MailInvitationInfo,
   useUserInvitationsClient,
   DocumentNotFoundException,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { onMounted, ref } from 'vue';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { storeToRefs } from 'pinia';
 import { useAppConfigStore } from '@/app-config';
-import { LyCenteredPanel } from '@lyvely-next/ui';
+import { LyCenteredPanel } from '@lyvely/ui';
 import { PATH_SIGN_UP } from '../../user-registration';
 
 const router = useRouter();

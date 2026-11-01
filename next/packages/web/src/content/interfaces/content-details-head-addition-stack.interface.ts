@@ -1,5 +1,5 @@
-import { ContentModel } from '@lyvely-next/legacy-interface';
-import type { IComponentStackEntrySpec } from '@lyvely-next/ui';
+import { ContentModel } from '@lyvely/legacy-interface';
+import type { IComponentStackEntrySpec } from '@lyvely/ui';
 
 export interface IContentDetailsHeadAdditionStackSpec<
   TContentType extends ContentModel = ContentModel,

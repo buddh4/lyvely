@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ContentModel } from '@lyvely-next/legacy-interface';
+import type { ContentModel } from '@lyvely/legacy-interface';
 import { computed } from 'vue';
 import { toContentDetails } from '../routes/content-route.helper';
 

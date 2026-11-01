@@ -1,6 +1,6 @@
 import { once } from 'node:events';
-import { createHttpClient, createWsClient } from '@lyvely-next/core/client';
-import { createTestDatabase } from '@lyvely-next/core/testing';
+import { createHttpClient, createWsClient } from '@lyvely/core/client';
+import { createTestDatabase } from '@lyvely/core/testing';
 import { WebSocket } from 'ws';
 import { loadConfig } from '../src/config';
 import { createApp, type AppRouter } from '../src/lyvely';

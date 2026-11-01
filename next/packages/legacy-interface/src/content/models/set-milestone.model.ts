@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
 import { IsMongoId } from 'class-validator';
-import { type PropertiesOf } from '@lyvely-next/legacy-common';
+import { type PropertiesOf } from '@lyvely/legacy-common';
 
 @Exclude()
 export class SetMilestoneModel {

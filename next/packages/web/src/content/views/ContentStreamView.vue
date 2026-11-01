@@ -6,7 +6,7 @@ import {
   useMessagePermissions,
   MessageModel,
   ProfileType,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { useRouter } from 'vue-router';
 import { useContentCreateStore, useContentStreamFilter } from '../stores';
 import emptyImageUrl from '../../assets/empty.png';

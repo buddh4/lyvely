@@ -1,4 +1,4 @@
-import { PropertiesOf } from '@lyvely-next/legacy-common';
+import { PropertiesOf } from '@lyvely/legacy-common';
 
 export type Endpoint<T> = {
   [k in keyof T]: T[k] extends (...args: any) => any ? (...args: any[]) => ReturnType<T[k]> : never;

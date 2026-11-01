@@ -1,5 +1,5 @@
 import { useAuthStore } from '../stores';
-import { Headers, useApiRequestInterceptor } from '@lyvely-next/legacy-interface';
+import { Headers, useApiRequestInterceptor } from '@lyvely/legacy-interface';
 import { InternalAxiosRequestConfig } from 'axios';
 
 export function useAPIVisitorInterceptor() {

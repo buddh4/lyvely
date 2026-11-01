@@ -2,7 +2,7 @@
 import ProfileBreadcrumb from './ProfileBreadcrumb.vue';
 import ProfileComboButton from './ProfileComboButton.vue';
 import { STACK_PROFILE_TOP_RIGHT_NAVIGATION } from '../../profile.constants';
-import { LyComponentStack } from '@lyvely-next/ui';
+import { LyComponentStack } from '@lyvely/ui';
 import { t } from '../../../i18n';
 </script>
 

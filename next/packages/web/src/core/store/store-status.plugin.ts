@@ -3,8 +3,8 @@ import {
   FieldValidationException,
   isFieldValidationError,
   throwServiceException,
-} from '@lyvely-next/legacy-interface';
-import { ModelValidator } from '@lyvely-next/legacy-common';
+} from '@lyvely/legacy-interface';
+import { ModelValidator } from '@lyvely/legacy-common';
 
 export enum Status {
   INIT,

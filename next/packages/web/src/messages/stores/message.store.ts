@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { CreateMessageModel, MessageModel, useMessageClient } from '@lyvely-next/legacy-interface';
+import { CreateMessageModel, MessageModel, useMessageClient } from '@lyvely/legacy-interface';
 import { I18nModelValidator } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
 import { useContentStore } from '../../content/stores/content.store';

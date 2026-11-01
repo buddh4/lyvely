@@ -26,10 +26,10 @@ importers:
       '@hono/node-server':
         specifier: ~2.1.5
         version: 2.1.5(hono@4.13.14)
-      '@lyvely-next/core':
+      '@lyvely/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@lyvely-next/messages':
+      '@lyvely/messages':
         specifier: workspace:*
         version: link:../../packages/messages
       hono:
@@ -51,7 +51,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@lyvely-next/web':
+      '@lyvely/web':
         specifier: workspace:*
         version: link:../../packages/web
       reflect-metadata:
@@ -134,7 +134,7 @@ importers:
 
   packages/legacy-common:
     dependencies:
-      '@lyvely-next/utils':
+      '@lyvely/utils':
         specifier: workspace:*
         version: link:../utils
       class-transformer:
@@ -162,16 +162,16 @@ importers:
       '@buddh4/mapped-types':
         specifier: ^1.2.1
         version: 1.2.1
-      '@lyvely-next/core':
+      '@lyvely/core':
         specifier: workspace:*
         version: link:../core
-      '@lyvely-next/dates':
+      '@lyvely/dates':
         specifier: workspace:*
         version: link:../dates
-      '@lyvely-next/legacy-common':
+      '@lyvely/legacy-common':
         specifier: workspace:*
         version: link:../legacy-common
-      '@lyvely-next/messages':
+      '@lyvely/messages':
         specifier: workspace:*
         version: link:../messages
       axios:
@@ -205,7 +205,7 @@ importers:
 
   packages/messages:
     dependencies:
-      '@lyvely-next/core':
+      '@lyvely/core':
         specifier: workspace:*
         version: link:../core
       '@orpc/server':
@@ -223,10 +223,10 @@ importers:
       '@ctrl/tinycolor':
         specifier: ^3.6
         version: 3.6.1
-      '@lyvely-next/dates':
+      '@lyvely/dates':
         specifier: workspace:*
         version: link:../dates
-      '@lyvely-next/utils':
+      '@lyvely/utils':
         specifier: workspace:*
         version: link:../utils
       '@mdit/plugin-tasklist':
@@ -312,22 +312,22 @@ importers:
       '@ckpack/vue-color':
         specifier: ^1.5
         version: 1.6.0(vue@3.5.44(typescript@6.0.3))
-      '@lyvely-next/core':
+      '@lyvely/core':
         specifier: workspace:*
         version: link:../core
-      '@lyvely-next/dates':
+      '@lyvely/dates':
         specifier: workspace:*
         version: link:../dates
-      '@lyvely-next/legacy-common':
+      '@lyvely/legacy-common':
         specifier: workspace:*
         version: link:../legacy-common
-      '@lyvely-next/legacy-interface':
+      '@lyvely/legacy-interface':
         specifier: workspace:*
         version: link:../legacy-interface
-      '@lyvely-next/ui':
+      '@lyvely/ui':
         specifier: workspace:*
         version: link:../ui
-      '@lyvely-next/utils':
+      '@lyvely/utils':
         specifier: workspace:*
         version: link:../utils
       '@vueuse/core':

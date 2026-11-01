@@ -6,7 +6,7 @@ import {
   LyAppLoader,
   LyDialog,
   LyComponentStack,
-} from '@lyvely-next/ui';
+} from '@lyvely/ui';
 import { useGlobalDialogStore } from './core';
 import AriaLiveStatus from './accessibility/components/AriaLiveStatus.vue';
 import { useRouter } from 'vue-router';

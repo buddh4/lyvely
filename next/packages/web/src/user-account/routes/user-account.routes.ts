@@ -1,5 +1,5 @@
 import { translation } from '../../i18n';
-import { USER_ACCOUNT_MODULE_ID } from '@lyvely-next/legacy-interface';
+import { USER_ACCOUNT_MODULE_ID } from '@lyvely/legacy-interface';
 
 export const userAccountRoutes = [
   {

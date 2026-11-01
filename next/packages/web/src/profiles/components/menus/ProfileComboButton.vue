@@ -3,8 +3,8 @@ import { usePageStore } from '../../../ui';
 import { computed } from 'vue';
 import { useProfileStore } from '../../stores/profile.store';
 import ProfileRelationsChooser from './ProfileRelationsChooser.vue';
-import { getScaledProgress } from '@lyvely-next/legacy-interface';
-import { LyDropdown } from '@lyvely-next/ui';
+import { getScaledProgress } from '@lyvely/legacy-interface';
+import { LyDropdown } from '@lyvely/ui';
 import ProfileAvatar from '../ProfileAvatar.vue';
 import { t } from '../../../i18n';
 

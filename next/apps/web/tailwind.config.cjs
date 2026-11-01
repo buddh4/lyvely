@@ -1,4 +1,4 @@
-const preset = require('@lyvely-next/ui/tailwind.preset.cjs');
+const preset = require('@lyvely/ui/tailwind.preset.cjs');
 
 module.exports = {
   ...preset,

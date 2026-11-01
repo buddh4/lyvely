@@ -6,7 +6,7 @@ import {
   UpdateProfileMembershipSettings,
   useProfileMembershipClient,
   verifyProfileVisibilityLevel,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { useProfileStore } from './profile.store';
 import { useFlashStore } from '../../ui';
 import { useAuthStore } from '../../auth';

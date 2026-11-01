@@ -1,4 +1,4 @@
-import { BaseModel, type PropertiesOf, PropertyType } from '@lyvely-next/legacy-common';
+import { BaseModel, type PropertiesOf, PropertyType } from '@lyvely/legacy-common';
 import { IStreamResponse, IStreamState } from '../interfaces';
 import { StreamState } from './stream-state.model';
 import { Exclude, Expose, instanceToPlain, Transform } from 'class-transformer';

@@ -1,7 +1,7 @@
 import type { IContentInfo, IContentInfoResult } from '../interfaces';
 import { Exclude, Expose } from 'class-transformer';
-import { type StrictBaseModelData, TransformObjectId } from '@lyvely-next/legacy-common';
-import { BaseModel, PropertyType } from '@lyvely-next/legacy-common';
+import { type StrictBaseModelData, TransformObjectId } from '@lyvely/legacy-common';
+import { BaseModel, PropertyType } from '@lyvely/legacy-common';
 
 /**
  * Represents basic information about a content entry.

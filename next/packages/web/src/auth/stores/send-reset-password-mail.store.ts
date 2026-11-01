@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { I18nModelValidator } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
-import { SendResetPasswordMail, useResetPasswordClient } from '@lyvely-next/legacy-interface';
+import { SendResetPasswordMail, useResetPasswordClient } from '@lyvely/legacy-interface';
 import { useCaptchaStore } from '../../captcha/captcha.store';
 import { useResetPasswordStore } from './reset-password.store';
 

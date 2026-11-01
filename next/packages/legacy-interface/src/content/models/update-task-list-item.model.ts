@@ -1,5 +1,5 @@
-import type { StrictBaseModelData } from '@lyvely-next/legacy-common';
-import { BaseModel, PropertyType } from '@lyvely-next/legacy-common';
+import type { StrictBaseModelData } from '@lyvely/legacy-common';
+import { BaseModel, PropertyType } from '@lyvely/legacy-common';
 import { Exclude, Expose } from 'class-transformer';
 import { IsBoolean, IsDate, IsNumber } from 'class-validator';
 

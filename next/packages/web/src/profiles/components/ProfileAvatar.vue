@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useProfileStore } from '../stores';
 import { computed } from 'vue';
-import { ProfileModel } from '@lyvely-next/legacy-interface';
+import { ProfileModel } from '@lyvely/legacy-interface';
 
 export interface IProps {
   profile?: Pick<ProfileModel, 'id' | 'guid' | 'name' | 'avatar'>;

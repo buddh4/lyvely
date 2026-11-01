@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { useDark, useToggle, useOnline } from '@vueuse/core';
 import { ref } from 'vue';
-import { isMaxViewSize } from '@lyvely-next/ui';
+import { isMaxViewSize } from '@lyvely/ui';
 
 export const usePageStore = defineStore('ui-page', () => {
   const showSidebar = ref(!isMaxViewSize('sm'));

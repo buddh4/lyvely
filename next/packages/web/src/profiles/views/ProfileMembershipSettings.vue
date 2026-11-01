@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useProfileStore, useUpdateProfileMembershipSettingsStore } from '../stores';
 import { I18nModelValidator, t } from '../../i18n';
-import { AvatarModel, useProfileMembershipClient } from '@lyvely-next/legacy-interface';
+import { AvatarModel, useProfileMembershipClient } from '@lyvely/legacy-interface';
 import UserRelationAvatar from '../components/avatars/UserRelationAvatar.vue';
 import { UpdateAvatarModal } from '../../avatars';
 import { useAuthStore } from '../../auth';

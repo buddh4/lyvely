@@ -1,6 +1,6 @@
-import { NOTIFICATIONS_MODULE_ID } from '@lyvely-next/legacy-interface';
+import { NOTIFICATIONS_MODULE_ID } from '@lyvely/legacy-interface';
 import { IModule } from '../core';
-import { registerComponentStackEntry } from '@lyvely-next/ui';
+import { registerComponentStackEntry } from '@lyvely/ui';
 import { STACK_PROFILE_TOP_RIGHT_NAVIGATION } from '../profiles';
 import { useAuthStore } from '../auth';
 

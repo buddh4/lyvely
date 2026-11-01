@@ -1,5 +1,5 @@
-import { USER_INVITATIONS_MODULE_ID } from '@lyvely-next/legacy-interface';
-import { registerComponentStackEntries, registerMenuEntry } from '@lyvely-next/ui';
+import { USER_INVITATIONS_MODULE_ID } from '@lyvely/legacy-interface';
+import { registerComponentStackEntries, registerMenuEntry } from '@lyvely/ui';
 import { STACK_PROFILE_LAYOUT } from '../profiles';
 import { MENU_ACCOUNT_DRAWER } from '../user-account';
 import { useSendInviteUsersStore } from './stores';

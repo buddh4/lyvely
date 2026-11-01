@@ -4,7 +4,7 @@ import repository from './content.repository';
 import { IProfileApiRequestOptions, unwrapResponse } from '../../endpoints';
 import { ContentModel, ContentSearchResult, UpdateTaskListItemModel } from '../models';
 import { getContentModelType } from '../registries';
-import type { PropertiesOf } from '@lyvely-next/legacy-common';
+import type { PropertiesOf } from '@lyvely/legacy-common';
 import type { IContentInfoResult, IContentSearchQuery } from '../interfaces';
 
 export class ContentClient implements IContentClient {

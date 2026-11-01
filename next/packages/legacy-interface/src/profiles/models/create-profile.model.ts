@@ -1,5 +1,5 @@
 import { Exclude, Expose } from 'class-transformer';
-import { BaseModel, type PropertiesOf, PropertyType } from '@lyvely-next/legacy-common';
+import { BaseModel, type PropertiesOf, PropertyType } from '@lyvely/legacy-common';
 import {
   IsEnum,
   IsString,

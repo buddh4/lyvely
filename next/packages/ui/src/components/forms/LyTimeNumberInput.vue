@@ -2,7 +2,7 @@
 import { useFloatingInputSetup } from './FloatingInput';
 import { HTMLAttributes, computed, ref, onMounted } from 'vue';
 import LyFloatingInputLayout from './LyFloatingInputLayout.vue';
-import { msToTime, timeToMs, padTime } from '@lyvely-next/dates';
+import { msToTime, timeToMs, padTime } from '@lyvely/dates';
 import { Translatable, t } from '../../i18n';
 import { escapeSelector } from '../../helpers';
 

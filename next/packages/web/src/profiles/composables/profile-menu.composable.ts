@@ -1,6 +1,6 @@
-import { getMenuEntries, type IMenuEntry } from '@lyvely-next/ui';
+import { getMenuEntries, type IMenuEntry } from '@lyvely/ui';
 import { computed, type ComputedRef, type Ref, unref } from 'vue';
-import { sortBySortOrder } from '@lyvely-next/legacy-interface';
+import { sortBySortOrder } from '@lyvely/legacy-interface';
 import { useProfileFeatureStore } from '../stores/profile-feature.store';
 import { isNil } from 'lodash-es';
 

@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { loadingStatus, useStatus } from '../../core';
 import { ref } from 'vue';
-import { isValidEmail } from '@lyvely-next/legacy-common';
-import { InvitationRequest, MailInvite, useUserInvitationsClient } from '@lyvely-next/legacy-interface';
+import { isValidEmail } from '@lyvely/legacy-common';
+import { InvitationRequest, MailInvite, useUserInvitationsClient } from '@lyvely/legacy-interface';
 
 type InviteStages = 'users' | 'profile' | 'loading' | 'success';
 

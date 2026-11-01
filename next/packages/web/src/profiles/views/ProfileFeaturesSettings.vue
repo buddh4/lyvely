@@ -3,8 +3,8 @@ import { t } from '../../i18n';
 import { useProfileFeatureStore } from '../stores/profile-feature.store';
 import ProfileFeatureSettingsEntry from '../components/features/ProfileFeatureSettingsEntry.vue';
 import { computed, ref } from 'vue';
-import { IFeature, hasDependency, hasSubFeatures } from '@lyvely-next/legacy-interface';
-import { LyListPageSection } from '@lyvely-next/ui';
+import { IFeature, hasDependency, hasSubFeatures } from '@lyvely/legacy-interface';
+import { LyListPageSection } from '@lyvely/ui';
 
 const allFeatures = useProfileFeatureStore().getSettingFeaturesOfProfile();
 const mainFeatures = allFeatures.filter((feature) => !feature.dependencies?.length);

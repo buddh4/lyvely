@@ -6,7 +6,7 @@ import {
   TransformObjectIds,
   type PartialPropertiesOf,
   type BaseModelData,
-} from '@lyvely-next/legacy-common';
+} from '@lyvely/legacy-common';
 import { Exclude, Expose } from 'class-transformer';
 import { IsString, Length, IsOptional } from 'class-validator';
 import {

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useProfileMenu } from '../../composables';
 import { MENU_PROFILE_MOBILE_FOOTER } from '../../profile.constants';
-import { LyMenuEntry } from '@lyvely-next/ui';
+import { LyMenuEntry } from '@lyvely/ui';
 import { ref } from 'vue';
 import { onClickOutside, useSwipe } from '@vueuse/core';
 import { storeToRefs } from 'pinia';

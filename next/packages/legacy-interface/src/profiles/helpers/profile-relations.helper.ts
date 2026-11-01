@@ -5,7 +5,7 @@ import {
   ProfileMembershipRole,
   ProfileRelationRole,
 } from '../interfaces';
-import { PropertiesOf } from '@lyvely-next/legacy-common';
+import { PropertiesOf } from '@lyvely/legacy-common';
 import { UserModel } from '../../users';
 
 export function useRelationHelper<

@@ -5,7 +5,7 @@ import { ProfileRelationRole } from '../interfaces';
 import { UpdateProfileModel } from './update-profile.model';
 import { ProfileModel } from './profile.model';
 import { IEditableModel } from '../../common';
-import { PropertyType } from '@lyvely-next/legacy-common';
+import { PropertyType } from '@lyvely/legacy-common';
 
 /**
  * This model is used to represent active profiles within the frontend and contains beside basic profile information

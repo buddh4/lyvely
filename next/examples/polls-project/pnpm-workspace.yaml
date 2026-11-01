@@ -2,7 +2,7 @@
 packages: []
 
 overrides:
-  '@lyvely-next/core': file:../../.packs/lyvely-next-core-0.0.0.tgz
+  '@lyvely/core': file:../../.packs/lyvely-core-0.0.0.tgz
 
 onlyBuiltDependencies:
   - esbuild

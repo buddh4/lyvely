@@ -1,4 +1,4 @@
-import type { LyvelyConfig } from '@lyvely-next/core/server';
+import type { LyvelyConfig } from '@lyvely/core/server';
 
 export interface ServerEnv {
   databaseUrl?: string;

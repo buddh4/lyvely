@@ -1,5 +1,5 @@
 {
-  "name": "@lyvely-next/server",
+  "name": "@lyvely/server",
   "private": true,
   "type": "module",
   "exports": {
@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@hono/node-server": "~2.1.5",
-    "@lyvely-next/core": "workspace:*",
-    "@lyvely-next/messages": "workspace:*",
+    "@lyvely/core": "workspace:*",
+    "@lyvely/messages": "workspace:*",
     "hono": "~4.13.14",
     "ws": "~8.22.1"
   },

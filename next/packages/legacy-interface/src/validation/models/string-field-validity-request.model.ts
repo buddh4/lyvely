@@ -1,4 +1,4 @@
-import { BaseModel, type PropertiesOf } from '@lyvely-next/legacy-common';
+import { BaseModel, type PropertiesOf } from '@lyvely/legacy-common';
 import { Expose } from 'class-transformer';
 import { IsString } from 'class-validator';
 

@@ -1,6 +1,6 @@
 import { effectScope, nextTick, ref } from 'vue';
 import { beforeEach, expect, it, vi } from 'vitest';
-import type { EntitySnapshot, EntitySubscription, ContentModel } from '@lyvely-next/core/shared';
+import type { EntitySnapshot, EntitySubscription, ContentModel } from '@lyvely/core/shared';
 import { createEntitySubscriptions } from './entity-subscriptions';
 import { useLiveEntities } from './composables/use-live-entities';
 

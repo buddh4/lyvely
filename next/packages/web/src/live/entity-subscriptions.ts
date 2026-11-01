@@ -1,6 +1,6 @@
 import { computed, reactive, readonly, shallowReactive, shallowRef, type ComputedRef, type DeepReadonly, type ShallowRef } from 'vue';
 import { entitySubscriptionKey, type EntitySnapshot, type EntitySubscription,
-  type LiveEntityModels, type LiveEntityTable } from '@lyvely-next/core/shared';
+  type LiveEntityModels, type LiveEntityTable } from '@lyvely/core/shared';
 
 type Entity = LiveEntityModels[LiveEntityTable];
 export type EntityStream = (input: EntitySubscription, signal: AbortSignal) => Promise<AsyncIterable<EntitySnapshot>>;

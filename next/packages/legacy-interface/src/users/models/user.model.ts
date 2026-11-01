@@ -4,7 +4,7 @@ import {
   PropertyType,
   TransformObjectId,
   TransformObjectIds,
-} from '@lyvely-next/legacy-common';
+} from '@lyvely/legacy-common';
 import { AvatarModel } from '../../avatars';
 import { Exclude, Expose } from 'class-transformer';
 import { UserNotificationStateModel } from './user-notification-state.model';

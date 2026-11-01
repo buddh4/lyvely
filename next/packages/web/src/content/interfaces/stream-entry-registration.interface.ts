@@ -1,10 +1,10 @@
 import { IStreamEntryProps } from './stream-entry-props.interface';
 import { IContentDetailsProps } from './content-details-props.interface';
 import { type IEditOrCreateModalProps } from './edit-content-modal-props.interface';
-import { Type } from '@lyvely-next/legacy-common';
-import { ContentModel, CreateBaseContentModel, IContentTypeMeta } from '@lyvely-next/legacy-interface';
+import { Type } from '@lyvely/legacy-common';
+import { ContentModel, CreateBaseContentModel, IContentTypeMeta } from '@lyvely/legacy-interface';
 import { RouteLocationRaw } from 'vue-router';
-import { ComponentRegistration, Translatable } from '@lyvely-next/ui';
+import { ComponentRegistration, Translatable } from '@lyvely/ui';
 
 /**
  * When using the default stream entry component without overwriting it by a custom component, these options

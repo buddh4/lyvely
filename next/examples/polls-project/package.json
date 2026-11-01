@@ -10,8 +10,8 @@
     "db:generate": "drizzle-kit generate --name"
   },
   "dependencies": {
-    "@lyvely-next/core": "file:../../.packs/lyvely-next-core-0.0.0.tgz",
-    "@lyvely-next/messages": "file:../../.packs/lyvely-next-messages-0.0.0.tgz",
+    "@lyvely/core": "file:../../.packs/lyvely-core-0.0.0.tgz",
+    "@lyvely/messages": "file:../../.packs/lyvely-messages-0.0.0.tgz",
     "@orpc/server": "~1.16.1",
     "drizzle-orm": "~0.45.4",
     "zod": "~4.6.7"

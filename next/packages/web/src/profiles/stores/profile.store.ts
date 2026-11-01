@@ -11,14 +11,14 @@ import {
   useProfileRelationInfosClient,
   useProfilesClient,
   verifyProfileRoleLevel,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { computed, ref, watch } from 'vue';
 import { usePageStore } from '../../ui';
-import { findByPath } from '@lyvely-next/legacy-common';
+import { findByPath } from '@lyvely/legacy-common';
 import { profileRoute } from '../routes/profile-route.helper';
 import { LocationQueryRaw } from 'vue-router';
 import { useAuthStore } from '../../auth';
-import { loadDateTimeLocale } from '@lyvely-next/dates';
+import { loadDateTimeLocale } from '@lyvely/dates';
 
 const LATEST_PROFILE_HANDLE = 'latest_profile_handle';
 const LATEST_PROFILE_FEATURES = 'latest_profile_features';

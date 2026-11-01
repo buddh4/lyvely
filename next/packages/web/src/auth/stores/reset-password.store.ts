@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { I18nModelValidator } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
-import { ResetPassword, useResetPasswordClient } from '@lyvely-next/legacy-interface';
+import { ResetPassword, useResetPasswordClient } from '@lyvely/legacy-interface';
 import { PATH_LOGIN } from '../auth.constants';
 
 type ResetPasswordStage = 'init' | 'sent' | 'reset';

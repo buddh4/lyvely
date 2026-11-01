@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LyModal } from '@lyvely-next/ui';
+import { LyModal } from '@lyvely/ui';
 import { loadingStatus, useStatus } from '../../core';
 import { computed, nextTick, ref, watch } from 'vue';
 import {
@@ -7,7 +7,7 @@ import {
   AVATAR_SIZE_LG,
   type IUpdateAvatarClient,
   type IUpdateGravatarClient,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import Cropper from 'cropperjs';
 import 'cropperjs/dist/cropper.min.css';
 import { useFlashStore } from '../../ui';

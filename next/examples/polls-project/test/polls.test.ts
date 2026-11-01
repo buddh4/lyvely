@@ -1,8 +1,8 @@
 import { once } from 'node:events';
-import { createLyvelyClient, createLyvelyWsClient } from '@lyvely-next/core/client';
-import { ContentWritePolicy, overridePolicy } from '@lyvely-next/core/server';
-import { createTestDatabase } from '@lyvely-next/core/testing';
-import type { messagesModule } from '@lyvely-next/messages/server';
+import { createLyvelyClient, createLyvelyWsClient } from '@lyvely/core/client';
+import { ContentWritePolicy, overridePolicy } from '@lyvely/core/server';
+import { createTestDatabase } from '@lyvely/core/testing';
+import type { messagesModule } from '@lyvely/messages/server';
 import { WebSocket } from 'ws';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { pollsModule } from '../src/modules/polls/server';

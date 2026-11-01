@@ -1,7 +1,7 @@
 import { ContentModel, ContentRequestFilter } from '../models';
 import { IContentStreamClient } from './content-stream.endpoint';
 import { IStreamOptions, IStreamResponse, IStreamState } from '../../streams';
-import { PropertiesOf, createBaseModelAndInit } from '@lyvely-next/legacy-common';
+import { PropertiesOf, createBaseModelAndInit } from '@lyvely/legacy-common';
 import { once } from 'lodash-es';
 import { IProfileApiRequestOptions } from '../../endpoints';
 import { resolvePid, v2 } from '../../bridge/v2.bridge';

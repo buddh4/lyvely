@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import ProfileSettingsNavigation from '../components/menus/ProfileSettingsNavigation.vue';
 import ProfileLayout from './ProfileLayout.vue';
-import { LyContentRoot } from '@lyvely-next/ui';
+import { LyContentRoot } from '@lyvely/ui';
 </script>
 
 <template>

@@ -9,8 +9,8 @@ import {
   UserModel,
   UserStatus,
   VisitorMode,
-} from '@lyvely-next/legacy-interface';
-import { findByPath, queuePromise } from '@lyvely-next/legacy-common';
+} from '@lyvely/legacy-interface';
+import { findByPath, queuePromise } from '@lyvely/legacy-common';
 import { useAppConfigStore } from '../../app-config';
 
 export const storedVid = localStorageManager.getStoredValue('visitorId');

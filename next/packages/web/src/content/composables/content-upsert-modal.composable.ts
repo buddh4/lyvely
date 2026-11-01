@@ -4,7 +4,7 @@ import {
   ContentModel,
   CreateBaseContentModel,
   ContentUpdateResponse,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { IEditOrCreateModalProps } from '../interfaces/edit-content-modal-props.interface';
 import { IUpdateModelStoreOptions, useUpsertModel } from '../../common';
 import { useProfileStore } from '../../profiles/stores/profile.store';

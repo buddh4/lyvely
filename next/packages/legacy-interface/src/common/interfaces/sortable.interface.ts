@@ -1,5 +1,5 @@
 import { Exclude, Expose } from 'class-transformer';
-import { PropertyType, BaseModel, type PropertiesOf } from '@lyvely-next/legacy-common';
+import { PropertyType, BaseModel, type PropertiesOf } from '@lyvely/legacy-common';
 
 export type SortValue = number | undefined;
 

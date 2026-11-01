@@ -1,7 +1,7 @@
 import { App } from 'vue';
 import { IModule } from './module.interface';
 import { registerRoutes } from '../../lyvely.router';
-import { registerFeatures, registerPermissions } from '@lyvely-next/legacy-interface';
+import { registerFeatures, registerPermissions } from '@lyvely/legacy-interface';
 
 export type IModuleInitializer = { default: () => IModule };
 

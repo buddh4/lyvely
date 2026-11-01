@@ -1,5 +1,5 @@
 import { Component } from 'vue';
-import { Lazy } from '@lyvely-next/utils';
+import { Lazy } from '@lyvely/utils';
 
 export enum Color {
   Primary = 'primary',

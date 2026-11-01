@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia';
 import { useSendInviteUsersStore } from '../../user-invitations/stores/send-invitations.store';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { computed } from 'vue';
-import { ProfileMembershipRole, ProfileRelationModel } from '@lyvely-next/legacy-interface';
+import { ProfileMembershipRole, ProfileRelationModel } from '@lyvely/legacy-interface';
 import UserRelationAvatar from '../components/avatars/UserRelationAvatar.vue';
 
 const sendInviteStore = useSendInviteUsersStore();

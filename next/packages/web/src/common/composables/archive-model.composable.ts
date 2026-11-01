@@ -1,4 +1,4 @@
-import { IArchivable, IArchiveModelClient } from '@lyvely-next/legacy-interface';
+import { IArchivable, IArchiveModelClient } from '@lyvely/legacy-interface';
 
 export interface IArchiveModelStoreOptions<TModel extends IArchivable, TID = string> {
   client: IArchiveModelClient<TID> | ((editModel: TModel) => IArchiveModelClient<TID>);

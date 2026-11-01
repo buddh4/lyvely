@@ -11,7 +11,7 @@ import {
   ProfileVisibilityLevel,
   UnauthorizedServiceException,
   VisitorMode,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { PATH_403, PATH_500 } from '../../ui';
 import { useAppConfigStore } from '../../app-config';
 

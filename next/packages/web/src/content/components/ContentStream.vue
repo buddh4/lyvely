@@ -9,7 +9,7 @@ import {
   type ILiveProfileEvent,
   StreamDirection,
   useContentStreamClient,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { useLiveStore } from '../../live/stores/live.store';
 import { useProfileStore } from '../../profiles/stores/profile.store';
 import { storeToRefs } from 'pinia';

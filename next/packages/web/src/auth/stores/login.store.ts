@@ -9,7 +9,7 @@ import {
   LoginModel,
   useAuthClient,
   UserStatus,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { useVerifyRegistrationEmailStore } from '../../user-registration/stores';
 
 export const useLoginStore = defineStore('user-login', () => {

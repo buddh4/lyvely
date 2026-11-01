@@ -1,7 +1,7 @@
 import { useApiRepository } from './api.repository';
 import type { AxiosResponse, AxiosRequestConfig } from 'axios';
 import { EndpointResult, setProfileApiPrefix } from '../endpoints';
-import { isPlainObject } from '@lyvely-next/legacy-common';
+import { isPlainObject } from '@lyvely/legacy-common';
 import { errorToServiceException } from '../exceptions';
 import { Headers } from '../common';
 

@@ -1,4 +1,4 @@
-import { ContentModel } from '@lyvely-next/legacy-interface';
+import { ContentModel } from '@lyvely/legacy-interface';
 import { IStream } from '../../stream/stream.composable';
 
 export interface IStreamEntryProps {

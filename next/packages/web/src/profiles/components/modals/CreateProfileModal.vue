@@ -7,12 +7,12 @@ import {
   CreateGroupProfilePermission,
   CreateUserProfilePermission,
   CreateOrganizationProfilePermission,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { translate } from '../../../i18n';
 import { useRouter } from 'vue-router';
 import { profileIdPath, profilePath } from '../../routes/profile-route.helper';
 import { useGlobalPermissions } from '../../../common/composables';
-import { isTouchScreen } from '@lyvely-next/ui';
+import { isTouchScreen } from '@lyvely/ui';
 
 const props = defineProps<{
   oid?: string;

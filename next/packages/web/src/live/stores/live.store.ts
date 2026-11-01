@@ -5,9 +5,9 @@ import {
   ContentUpdateStateLiveEvent,
   type ILiveEvent,
   v2RpcUrl,
-} from '@lyvely-next/legacy-interface';
-import { createLyvelyWsClient, type LyvelyClient } from '@lyvely-next/core/client';
-import { isContentChangedEvent } from '@lyvely-next/core/shared';
+} from '@lyvely/legacy-interface';
+import { createLyvelyWsClient, type LyvelyClient } from '@lyvely/core/client';
+import { isContentChangedEvent } from '@lyvely/core/shared';
 import { useProfileStore } from '../../profiles';
 import { useAuthStore } from '../../auth';
 

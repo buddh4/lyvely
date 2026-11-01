@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { isMultiUserProfile, ProfileRelationInfo } from '@lyvely-next/legacy-interface';
+import { isMultiUserProfile, ProfileRelationInfo } from '@lyvely/legacy-interface';
 import { storeToRefs } from 'pinia';
 import { useProfileStore } from '../../stores';
 import { isProfileRoute, profileIdRoute } from '../../routes';

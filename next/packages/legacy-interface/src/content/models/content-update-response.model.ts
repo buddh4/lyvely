@@ -1,7 +1,7 @@
 import { Expose } from 'class-transformer';
 import { TagModel } from '../../profiles';
 import { IContent } from '../interfaces';
-import { BaseModel, type BaseModelData, PropertyType } from '@lyvely-next/legacy-common';
+import { BaseModel, type BaseModelData, PropertyType } from '@lyvely/legacy-common';
 
 @Expose()
 export abstract class ContentUpdateResponse<TModel extends IContent> {

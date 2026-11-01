@@ -1,12 +1,12 @@
 import { contentRoutes } from './routes';
-import { registerMenuEntry, registerComponentStackEntries } from '@lyvely-next/ui';
+import { registerMenuEntry, registerComponentStackEntries } from '@lyvely/ui';
 import {
   MENU_PROFILE_DRAWER,
   MENU_PROFILE_MOBILE_FOOTER,
   STACK_PROFILE_LAYOUT,
 } from '../profiles/profile.constants';
-import { CONTENT_MODULE_ID, ContentStreamFeature } from '@lyvely-next/legacy-interface';
-import type { ContentModel } from '@lyvely-next/legacy-interface';
+import { CONTENT_MODULE_ID, ContentStreamFeature } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/legacy-interface';
 import { IModule } from '../core';
 import { MENU_CONTENT_DROPDOWN } from './content.constants';
 import { useContentEditStore } from './stores';

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import ProfilePermissionsSettingsEntry from '../components/permissions/ProfilePermissionsSettingsEntry.vue';
-import { LyListPage, LyListPageSection } from '@lyvely-next/ui';
+import { LyListPage, LyListPageSection } from '@lyvely/ui';
 import { useProfilePermissionsStore } from '../stores';
 import { computed, ref } from 'vue';
 import { t } from '../../i18n';

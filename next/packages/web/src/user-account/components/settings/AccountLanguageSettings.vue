@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { getFallbackLocale, t, useI18nStore } from '../../../i18n';
-import { isTouchScreen, LyModal } from '@lyvely-next/ui';
+import { isTouchScreen, LyModal } from '@lyvely/ui';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../../../auth';
 import { computed, ref } from 'vue';
 import { useSetAccountLanguageStore, useSetAccountTimezoneStore } from '../../stores';
-import { getTimezone, getTimezones } from '@lyvely-next/dates';
+import { getTimezone, getTimezones } from '@lyvely/dates';
 
 const { user } = storeToRefs(useAuthStore());
 const { getLocaleName, getEnabledLocaleDefinitions } = useI18nStore();

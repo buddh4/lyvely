@@ -1,6 +1,6 @@
 import { NavigationGuardNext, RouteLocation } from 'vue-router';
 import { usePageStore } from '../stores';
-import { isMaxViewSize, resolveLayoutComponent } from '@lyvely-next/ui';
+import { isMaxViewSize, resolveLayoutComponent } from '@lyvely/ui';
 import { start as startProgress, done as stopProgress } from 'nprogress';
 
 export const showLoaderProgress = (

@@ -8,7 +8,7 @@ import {
   RouteLocationNormalized,
   NavigationHookAfter,
 } from 'vue-router';
-import { sortBySortOrder } from '@lyvely-next/legacy-interface';
+import { sortBySortOrder } from '@lyvely/legacy-interface';
 
 const beforeNavigate: GuardDefinition[] = [];
 const guards: GuardDefinition[] = [];

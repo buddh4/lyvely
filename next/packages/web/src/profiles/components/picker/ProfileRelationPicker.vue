@@ -4,7 +4,7 @@ import { uniqueId } from 'lodash-es';
 import { translation } from '../../../i18n';
 import { useProfileStore } from '../../stores/profile.store';
 import { storeToRefs } from 'pinia';
-import { ProfileRelationModel, isMultiUserProfile } from '@lyvely-next/legacy-interface';
+import { ProfileRelationModel, isMultiUserProfile } from '@lyvely/legacy-interface';
 
 export interface IProps {
   modelValue: Array<string> | undefined;

@@ -2,7 +2,7 @@ import { defineStore, storeToRefs } from 'pinia';
 import { useAuthStore } from '../../auth';
 import { useCalendarPreferences } from '../../common';
 import { useI18nStore } from '../../i18n';
-import { useUserAccountClient } from '@lyvely-next/legacy-interface';
+import { useUserAccountClient } from '@lyvely/legacy-interface';
 
 export const useAccountCalendarPreferencesStore = defineStore(
   'account-calendar-preferences',

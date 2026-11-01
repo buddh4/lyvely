@@ -1,12 +1,12 @@
 <script lang="ts" setup>
 import ContentStreamFilterNavigation from './ContentStreamFilterNavigation.vue';
-import { ProfileType, ContentModel, useMessagePermissions } from '@lyvely-next/legacy-interface';
+import { ProfileType, ContentModel, useMessagePermissions } from '@lyvely/legacy-interface';
 import { useCreateMessageStore } from '../../messages/stores/message.store';
 import { storeToRefs } from 'pinia';
 import { useProfileStore } from '../../profiles/stores/profile.store';
 import { onMounted, ref } from 'vue';
 import { useContentStreamFilter, useContentCreateStore } from '../stores';
-import { focusIfNotTouchScreen } from '@lyvely-next/ui';
+import { focusIfNotTouchScreen } from '@lyvely/ui';
 import { useProfilePermissions } from '../../profiles';
 import { t } from '../../i18n';
 import { useSwipe } from '@vueuse/core';

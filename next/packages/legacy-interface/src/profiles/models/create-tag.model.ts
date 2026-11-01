@@ -1,7 +1,7 @@
 import { Expose, Exclude } from 'class-transformer';
 import { IsNotEmpty, IsHexColor, IsString, IsOptional, IsBoolean } from 'class-validator';
 import randomColor from 'randomcolor';
-import { BaseModel, type PropertiesOf } from '@lyvely-next/legacy-common';
+import { BaseModel, type PropertiesOf } from '@lyvely/legacy-common';
 
 @Exclude()
 export class CreateTagModel {

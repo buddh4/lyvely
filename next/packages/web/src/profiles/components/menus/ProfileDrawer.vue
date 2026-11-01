@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, Ref, ref } from 'vue';
-import { watchMaxSize, isMaxViewSize, LyMenuEntry } from '@lyvely-next/ui';
+import { watchMaxSize, isMaxViewSize, LyMenuEntry } from '@lyvely/ui';
 import { usePageStore } from '../../../ui';
 import { translate } from '../../../i18n';
 import { useProfileStore } from '../../stores';

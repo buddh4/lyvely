@@ -1,6 +1,6 @@
 import { Expose } from 'class-transformer';
-import { addMilliSeconds } from '@lyvely-next/dates';
-import { BaseModel, type PropertiesOf, PropertyType } from '@lyvely-next/legacy-common';
+import { addMilliSeconds } from '@lyvely/dates';
+import { BaseModel, type PropertiesOf, PropertyType } from '@lyvely/legacy-common';
 
 @Expose()
 export class CaptchaChallenge {

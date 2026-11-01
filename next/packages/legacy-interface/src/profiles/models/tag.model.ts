@@ -1,4 +1,4 @@
-import { BaseModel, type StrictBaseModelData } from '@lyvely-next/legacy-common';
+import { BaseModel, type StrictBaseModelData } from '@lyvely/legacy-common';
 import { Expose, Exclude } from 'class-transformer';
 import randomColor from 'randomcolor';
 

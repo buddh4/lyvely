@@ -1,4 +1,4 @@
-import { BaseModel, SameAs } from '@lyvely-next/legacy-common';
+import { BaseModel, SameAs } from '@lyvely/legacy-common';
 import { IsBoolean, IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class SendResetPasswordMail {

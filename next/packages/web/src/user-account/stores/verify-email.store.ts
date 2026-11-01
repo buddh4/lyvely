@@ -1,7 +1,7 @@
 import { defineStore, storeToRefs } from 'pinia';
 import { ref } from 'vue';
 import { useAuthStore } from '../../auth/stores/auth.store';
-import { ResendOtp, OtpInfo, VerifyEmailDto, useUserAccountClient } from '@lyvely-next/legacy-interface';
+import { ResendOtp, OtpInfo, VerifyEmailDto, useUserAccountClient } from '@lyvely/legacy-interface';
 import { useEmailVerificationStore } from '..';
 
 export const useVerifyEmailStore = defineStore('verify-email', () => {

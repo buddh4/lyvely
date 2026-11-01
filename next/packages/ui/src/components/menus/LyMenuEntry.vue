@@ -3,7 +3,7 @@ import { type IconBindingsIF } from '../icons';
 import { type IMenuEntry } from './interfaces';
 import { t } from '../../i18n';
 import { computed } from 'vue';
-import { isPlainObject } from '@lyvely-next/utils';
+import { isPlainObject } from '@lyvely/utils';
 import { twMerge } from 'tailwind-merge';
 
 interface IProps {

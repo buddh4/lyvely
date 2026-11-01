@@ -1,6 +1,6 @@
 import { App } from 'vue';
 import type { LocaleMessageObject as LocaleMessage } from 'vue-i18n';
-import { IFeature, IPermission } from '@lyvely-next/legacy-interface';
+import { IFeature, IPermission } from '@lyvely/legacy-interface';
 import { RouteRecordRaw } from 'vue-router';
 
 export interface IModule {

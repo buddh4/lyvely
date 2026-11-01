@@ -5,7 +5,7 @@ import {
   ContentDetails,
   ContentDetailsHeader,
 } from '../components';
-import { ContentModel, ContentRequestFilter, useContentStreamClient } from '@lyvely-next/legacy-interface';
+import { ContentModel, ContentRequestFilter, useContentStreamClient } from '@lyvely/legacy-interface';
 import { getContentDetailsComponent } from '../registries';
 import { useRouter } from 'vue-router';
 import { computed, ref, watch } from 'vue';

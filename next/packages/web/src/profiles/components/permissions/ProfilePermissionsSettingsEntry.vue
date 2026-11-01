@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { t } from '../../../i18n';
-import { type IContentPermission, IProfilePermission } from '@lyvely-next/legacy-interface';
+import { type IContentPermission, IProfilePermission } from '@lyvely/legacy-interface';
 import { computed } from 'vue';
 import { useProfilePermissionsStore } from '../../stores';
 

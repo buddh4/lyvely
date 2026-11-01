@@ -5,7 +5,7 @@ import { t } from '../../i18n';
 import { onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { PATH_VERIFY_EMAIL } from '../user-registration.constants';
-import { isTouchScreen, LyCenteredPanel } from '@lyvely-next/ui';
+import { isTouchScreen, LyCenteredPanel } from '@lyvely/ui';
 import { useAppConfigStore } from '@/app-config';
 import { useDebounceFn } from '@vueuse/core';
 import {
@@ -13,7 +13,7 @@ import {
   USER_REGISTRATION_MODULE_ID,
   UserRegistrationMode,
   FieldValidationException,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { STACK_CENTERED_LAYOUT_LINKS } from '../../ui';
 
 const userRegistrationStore = useUserRegistrationStore();

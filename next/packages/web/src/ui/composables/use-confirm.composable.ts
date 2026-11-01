@@ -3,7 +3,7 @@ import {
   LyConfirmModal,
   registerComponentStackEntry,
   removeComponentStackEntry,
-} from '@lyvely-next/ui';
+} from '@lyvely/ui';
 import { uniqueId } from 'lodash-es';
 import { STACK_MAIN } from '../ui.constants';
 import { ref } from 'vue';

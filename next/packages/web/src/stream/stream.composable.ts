@@ -6,7 +6,7 @@ import {
   IStreamState,
   StreamDirection,
   IStreamRestoreState,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { computed, nextTick, ref, Ref } from 'vue';
 import { loadingStatus, useStatus } from '../core';
 import {
@@ -15,10 +15,10 @@ import {
   isScrolledToTop,
   scrollToBottom,
   scrollToTop,
-} from '@lyvely-next/ui';
+} from '@lyvely/ui';
 import mitt from 'mitt';
 import { useInfiniteScroll } from '@vueuse/core';
-import { isPlainObject } from '@lyvely-next/legacy-common';
+import { isPlainObject } from '@lyvely/legacy-common';
 
 type StreamEvents<TModel> = {
   'post.more': TModel[];

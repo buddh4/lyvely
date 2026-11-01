@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { CreateProfileModel, ProfileRelationInfo, useProfilesClient } from '@lyvely-next/legacy-interface';
+import { CreateProfileModel, ProfileRelationInfo, useProfilesClient } from '@lyvely/legacy-interface';
 import { useProfileRelationInfosStore } from './profile-relation-infos.store';
 import { I18nModelValidator } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
-import { ModelValidator } from '@lyvely-next/legacy-common';
+import { ModelValidator } from '@lyvely/legacy-common';
 
 export const useCreateProfileStore = defineStore('create-profile', () => {
   const show = ref(false);

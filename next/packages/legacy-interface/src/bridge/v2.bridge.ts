@@ -1,5 +1,5 @@
-import { createLyvelyClient, type LyvelyClient } from '@lyvely-next/core/client';
-import type { messagesModule } from '@lyvely-next/messages/server';
+import { createLyvelyClient, type LyvelyClient } from '@lyvely/core/client';
+import type { messagesModule } from '@lyvely/messages/server';
 
 /**
  * Connects v1 clients to the v2 API while the web app is ported. v1 stores and components keep calling their

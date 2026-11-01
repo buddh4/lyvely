@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import { useProfileMenu } from '../../composables';
 import { MENU_PROFILE_MOBILE_FOOTER } from '../../profile.constants';
-import { type IClickMenuEntry, LyMenuEntry, sortBySortOrder } from '@lyvely-next/ui';
+import { type IClickMenuEntry, LyMenuEntry, sortBySortOrder } from '@lyvely/ui';
 import { computed, ref } from 'vue';
 import { useProfileStore } from '../../stores';
 import { useRouter } from 'vue-router';
-import { isNotNil } from '@lyvely-next/legacy-common';
+import { isNotNil } from '@lyvely/legacy-common';
 import { isNil } from 'lodash-es';
 import { storeToRefs } from 'pinia';
 import { usePageStore } from '../../../ui';

@@ -6,7 +6,7 @@ import {
   ROUTE_USER_REGISTRATION_NAME,
 } from '../user-registration.constants';
 import { LAYOUT_INTRO } from '../../ui';
-import { ProfileVisibilityLevel } from '@lyvely-next/legacy-interface';
+import { ProfileVisibilityLevel } from '@lyvely/legacy-interface';
 
 export const userRegistrationRoutes = [
   {

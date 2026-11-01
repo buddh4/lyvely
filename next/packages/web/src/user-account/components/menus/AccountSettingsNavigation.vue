@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { LyTabMenu, LyTabMenuEntry, useMenu } from '@lyvely-next/ui';
+import { LyTabMenu, LyTabMenuEntry, useMenu } from '@lyvely/ui';
 import { MENU_ACCOUNT_SETTINGS } from '../..';
 
 const { enabledMenuEntries } = useMenu(MENU_ACCOUNT_SETTINGS);

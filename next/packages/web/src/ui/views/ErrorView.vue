@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import imgUrl from '../../assets/500.png';
-import { LyCenteredPanel, LyButton } from '@lyvely-next/ui';
+import { LyCenteredPanel, LyButton } from '@lyvely/ui';
 </script>
 
 <template>

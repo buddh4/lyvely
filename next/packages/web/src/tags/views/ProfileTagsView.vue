@@ -9,7 +9,7 @@ import {
   CreateTagModel,
   TagFilter,
   useTagPermissions,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { accessibilityFocus } from '../../accessibility';
 import TagBadge from '../components/TagBadge.vue';
 import { t } from '../../i18n';

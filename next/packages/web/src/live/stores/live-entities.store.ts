@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { onScopeDispose, watch } from 'vue';
-import { entitySubscriptionSchema } from '@lyvely-next/core/shared';
+import { entitySubscriptionSchema } from '@lyvely/core/shared';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { useLiveStore } from './live.store';
 import { createEntitySubscriptions } from '../entity-subscriptions';

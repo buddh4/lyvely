@@ -1,5 +1,5 @@
-import { ProfileType, ProfileVisibilityLevel } from '@lyvely-next/legacy-interface';
-import { ISelectOptions } from '@lyvely-next/ui';
+import { ProfileType, ProfileVisibilityLevel } from '@lyvely/legacy-interface';
+import { ISelectOptions } from '@lyvely/ui';
 import { useProfileStore } from '../stores';
 import { useAuthStore } from '../../auth';
 

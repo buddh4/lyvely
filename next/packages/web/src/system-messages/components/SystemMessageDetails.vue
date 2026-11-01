@@ -1,9 +1,9 @@
 <script lang="ts" setup>
-import { SystemMessageModel } from '@lyvely-next/legacy-interface';
+import { SystemMessageModel } from '@lyvely/legacy-interface';
 import { useAppConfigStore } from '../../app-config';
 import { ContentDetails } from '../../content';
 import { RelativeTime } from '../../calendar';
-import { LyMarkdownView } from '@lyvely-next/ui';
+import { LyMarkdownView } from '@lyvely/ui';
 import { t } from '../../i18n';
 
 export interface IProps {

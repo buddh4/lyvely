@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, onUnmounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { getRelativeTime } from '@lyvely-next/dates';
+import { getRelativeTime } from '@lyvely/dates';
 import { useI18nStore } from '../../i18n';
 
 export interface IProps {

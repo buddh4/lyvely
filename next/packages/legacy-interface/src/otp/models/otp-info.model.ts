@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
-import { BaseModel, PropertyType, type StrictBaseModelData, Optional } from '@lyvely-next/legacy-common';
-import { addMilliSeconds } from '@lyvely-next/dates';
+import { BaseModel, PropertyType, type StrictBaseModelData, Optional } from '@lyvely/legacy-common';
+import { addMilliSeconds } from '@lyvely/dates';
 
 export const DEFAULT_MAX_OTP_ATTEMPTS = 4;
 

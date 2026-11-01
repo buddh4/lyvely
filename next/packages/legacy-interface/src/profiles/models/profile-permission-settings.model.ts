@@ -1,7 +1,7 @@
 import { Expose } from 'class-transformer';
 import { ProfileRelationRole, IProfilePermissionSetting } from '../interfaces';
 import { IsArray, IsEnum, IsOptional, IsString, Length } from 'class-validator';
-import { BaseModel } from '@lyvely-next/legacy-common';
+import { BaseModel } from '@lyvely/legacy-common';
 
 @Expose()
 export class ProfilePermissionSettingModel<TID = string> implements IProfilePermissionSetting<TID> {

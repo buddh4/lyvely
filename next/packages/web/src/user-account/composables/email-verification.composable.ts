@@ -5,8 +5,8 @@ import {
   VerifyEmailDto,
   ResendOtp,
   OtpInfo,
-} from '@lyvely-next/legacy-interface';
-import { IValidatorOptions } from '@lyvely-next/legacy-common';
+} from '@lyvely/legacy-interface';
+import { IValidatorOptions } from '@lyvely/legacy-common';
 import { I18nModelValidator } from '../../i18n';
 
 interface IEmailVerificationOptions {

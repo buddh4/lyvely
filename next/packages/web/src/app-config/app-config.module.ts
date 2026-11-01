@@ -1,7 +1,7 @@
 import { IModule } from '../core';
 import { appConfigGuard } from './app-config.guard';
 import { registerGuards } from '../lyvely.router';
-import { APP_CONFIG_MODULE_ID, useApiRequestInterceptor } from '@lyvely-next/legacy-interface';
+import { APP_CONFIG_MODULE_ID, useApiRequestInterceptor } from '@lyvely/legacy-interface';
 import { csrfRequestInterceptor } from './csrf-request-interceptor';
 
 export const appConfigModule = () => {

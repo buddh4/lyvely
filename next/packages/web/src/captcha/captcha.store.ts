@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { useCaptchaClient, CaptchaChallenge } from '@lyvely-next/legacy-interface';
+import { useCaptchaClient, CaptchaChallenge } from '@lyvely/legacy-interface';
 import { IsNotEmpty, Matches } from 'class-validator';
-import { BaseModel, PropertyType, IFieldValidationResult, type PropertiesOf } from '@lyvely-next/legacy-common';
+import { BaseModel, PropertyType, IFieldValidationResult, type PropertiesOf } from '@lyvely/legacy-common';
 import { useStatus, loadingStatus } from '../core';
 import { I18nModelValidator, translation } from '../i18n';
 

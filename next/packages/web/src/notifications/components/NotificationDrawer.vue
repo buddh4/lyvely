@@ -4,7 +4,7 @@ import { ref, computed } from 'vue';
 import { useNotificationStore } from '../stores/notifications.store';
 import { useRouter } from 'vue-router';
 import NotificationDrawerEntry from './NotificationDrawerEntry.vue';
-import { IWebNotification } from '@lyvely-next/legacy-interface';
+import { IWebNotification } from '@lyvely/legacy-interface';
 import { urlRoute } from '../../profiles';
 import { isDevelopEnvironment } from '../../core';
 

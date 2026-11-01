@@ -1,8 +1,8 @@
 import { defineStore, storeToRefs } from 'pinia';
 import { ref } from 'vue';
 import { useAuthStore } from '../../auth';
-import { IFieldValidationResult } from '@lyvely-next/legacy-common';
-import { AddEmailDto, UserEmailModel, OtpInfo, useUserAccountClient } from '@lyvely-next/legacy-interface';
+import { IFieldValidationResult } from '@lyvely/legacy-common';
+import { AddEmailDto, UserEmailModel, OtpInfo, useUserAccountClient } from '@lyvely/legacy-interface';
 import { I18nModelValidator } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
 import { useVerifyEmailStore } from './verify-email.store';

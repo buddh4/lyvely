@@ -1,10 +1,10 @@
 <script lang="ts" setup>
-import { SystemMessageModel, ContentModel } from '@lyvely-next/legacy-interface';
+import { SystemMessageModel, ContentModel } from '@lyvely/legacy-interface';
 import { ContentStreamEntry, StreamEntryLayout } from '../../content';
 import { t } from '../../i18n';
 import { IStream } from '../../stream/stream.composable';
 import { useAppConfigStore } from '@/app-config';
-import { LyMarkdownView } from '@lyvely-next/ui';
+import { LyMarkdownView } from '@lyvely/ui';
 
 export interface IProps {
   model: SystemMessageModel;

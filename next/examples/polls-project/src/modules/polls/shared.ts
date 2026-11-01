@@ -5,7 +5,7 @@ import {
   definePermission,
   type ModelOf,
   type WorkspaceLiveEvent,
-} from '@lyvely-next/core/shared';
+} from '@lyvely/core/shared';
 
 export const POLLS_MODULE_ID = 'polls';
 

@@ -2,10 +2,10 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { useI18nStore } from '../../i18n';
 import { useAuthStore } from '../../auth';
-import { SetTimezoneDto, useUserAccountClient } from '@lyvely-next/legacy-interface';
+import { SetTimezoneDto, useUserAccountClient } from '@lyvely/legacy-interface';
 import { validate } from 'class-validator';
 import { useGlobalDialogStore } from '../../core';
-import { getTimezone } from '@lyvely-next/dates';
+import { getTimezone } from '@lyvely/dates';
 
 export const useSetAccountTimezoneStore = defineStore('set-account-timezone', () => {
   const authStore = useAuthStore();

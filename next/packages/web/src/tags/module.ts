@@ -1,7 +1,7 @@
 import tagRoutes from './routes/tag.routes';
-import { registerMenuEntry } from '@lyvely-next/ui';
+import { registerMenuEntry } from '@lyvely/ui';
 import { MENU_PROFILE_DRAWER } from '../profiles/profile.constants';
-import { TagPermissions } from '@lyvely-next/legacy-interface';
+import { TagPermissions } from '@lyvely/legacy-interface';
 
 export default () => {
   return {

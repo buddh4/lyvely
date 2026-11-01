@@ -1,6 +1,6 @@
 import { RouteLocationRaw, LocationQueryRaw, RouteLocation } from 'vue-router';
-import { UrlRoute } from '@lyvely-next/legacy-interface';
-import { isNotNil } from '@lyvely-next/legacy-common';
+import { UrlRoute } from '@lyvely/legacy-interface';
+import { isNotNil } from '@lyvely/legacy-common';
 export function profileRoot() {
   return '/p';
 }

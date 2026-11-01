@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { ContentRequestFilter } from '@lyvely-next/legacy-interface';
+import { ContentRequestFilter } from '@lyvely/legacy-interface';
 
 const filter = ref(new ContentRequestFilter());
 

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import CaptchaInput from '../../captcha/components/CaptchaInput.vue';
-import { LyCenteredPanel, isTouchScreen } from '@lyvely-next/ui';
+import { LyCenteredPanel, isTouchScreen } from '@lyvely/ui';
 import { useSendResetPasswordMailStore, useResetPasswordStore } from '../stores';
 import { storeToRefs } from 'pinia';
 import { useRouter, RouteLocationRaw } from 'vue-router';

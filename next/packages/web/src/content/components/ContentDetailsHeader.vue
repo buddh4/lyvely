@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ContentModel } from '@lyvely-next/legacy-interface';
+import { ContentModel } from '@lyvely/legacy-interface';
 import { useRouter } from 'vue-router';
 import { usePageStore } from '../../ui';
 import { t } from '../../i18n';

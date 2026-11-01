@@ -1,6 +1,6 @@
 import { CreateMessageModel, MessageModel, MessageUpdateResponse } from '../models';
 import { IMessageClient } from './message.endpoint';
-import { createBaseModelAndInit } from '@lyvely-next/legacy-common';
+import { createBaseModelAndInit } from '@lyvely/legacy-common';
 import { once } from 'lodash-es';
 import { IProfileApiRequestOptions } from '../../endpoints';
 import { resolvePid, v2Messages } from '../../bridge/v2.bridge';

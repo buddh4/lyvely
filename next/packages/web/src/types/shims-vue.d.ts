@@ -1,7 +1,7 @@
 /* eslint-disable */
 import 'vue-router';
 import { Router } from 'vue-router';
-import { ProfileRelationRole, ProfileVisibilityLevel } from '@lyvely-next/legacy-interface';
+import { ProfileRelationRole, ProfileVisibilityLevel } from '@lyvely/legacy-interface';
 
 declare module '*.vue' {
   import type { DefineComponent } from 'vue';

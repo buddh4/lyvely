@@ -1,6 +1,6 @@
 import { ContentDataTypeModel, ContentModel } from '../../content';
 import { Exclude, Expose } from 'class-transformer';
-import { PropertyType } from '@lyvely-next/legacy-common';
+import { PropertyType } from '@lyvely/legacy-common';
 
 @Expose()
 export class SystemMessageContentModel extends ContentDataTypeModel {

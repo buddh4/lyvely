@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
-import { ContentModel, ContentUpdateResponse, IContent, useContentClient } from '@lyvely-next/legacy-interface';
+import { ContentModel, ContentUpdateResponse, IContent, useContentClient } from '@lyvely/legacy-interface';
 import { useGlobalDialogStore, useEventBus } from '../../core';
 import { useProfileStore } from '../../profiles/stores/profile.store';
-import type { TaskListClickEvent } from '@lyvely-next/ui';
+import type { TaskListClickEvent } from '@lyvely/ui';
 
 type ContentEventType = 'archived' | 'restored' | 'created' | 'updated' | 'set-milestone';
 

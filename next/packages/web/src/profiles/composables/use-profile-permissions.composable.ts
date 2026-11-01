@@ -3,9 +3,9 @@ import {
   IPermission,
   IProfilePermission,
   registerPermissions,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { useProfilePermissionsStore } from '../stores';
-import { isPlainObject } from '@lyvely-next/legacy-common';
+import { isPlainObject } from '@lyvely/legacy-common';
 import { computed } from 'vue';
 
 /**

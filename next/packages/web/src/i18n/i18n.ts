@@ -1,10 +1,10 @@
 import { nextTick } from 'vue';
 import { createI18n, I18n } from 'vue-i18n';
 import { IModule, getModule, isDevelopEnvironment, getModules, useLyvelyApp } from '../core';
-import { Translatable } from '@lyvely-next/ui';
-import { DEFAULT_FALLBACK_LOCALE, LOCALES_SUPPORTED, ITranslatable } from '@lyvely-next/legacy-interface';
-import { loadDateTimeLocale, isDateTimeLocaleLoaded } from '@lyvely-next/dates';
-import { hasOwnNonNullableProperty } from '@lyvely-next/legacy-common';
+import { Translatable } from '@lyvely/ui';
+import { DEFAULT_FALLBACK_LOCALE, LOCALES_SUPPORTED, ITranslatable } from '@lyvely/legacy-interface';
+import { loadDateTimeLocale, isDateTimeLocaleLoaded } from '@lyvely/dates';
+import { hasOwnNonNullableProperty } from '@lyvely/legacy-common';
 
 let i18n: I18n;
 

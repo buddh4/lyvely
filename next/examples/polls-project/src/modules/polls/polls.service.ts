@@ -1,5 +1,5 @@
 import { and, count, eq } from 'drizzle-orm';
-import { fail, ok, type Db, type Result } from '@lyvely-next/core/server';
+import { fail, ok, type Db, type Result } from '@lyvely/core/server';
 import type { PollCounts } from './shared';
 import { pollVotes } from './tables';
 

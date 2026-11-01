@@ -1,4 +1,4 @@
-import { type PropertiesOf } from '@lyvely-next/legacy-common';
+import { type PropertiesOf } from '@lyvely/legacy-common';
 import { Expose, Exclude } from 'class-transformer';
 import { IsString } from 'class-validator';
 

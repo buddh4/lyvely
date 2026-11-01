@@ -1,7 +1,7 @@
 import { userAccountRoutes } from './routes';
-import { USER_ACCOUNT_MODULE_ID } from '@lyvely-next/legacy-interface';
+import { USER_ACCOUNT_MODULE_ID } from '@lyvely/legacy-interface';
 import { IModule } from '../core';
-import { registerComponentStackEntries, registerMenuEntries } from '@lyvely-next/ui';
+import { registerComponentStackEntries, registerMenuEntries } from '@lyvely/ui';
 import { MENU_ACCOUNT_DRAWER, MENU_ACCOUNT_SETTINGS } from './user-account.constants';
 import { STACK_PROFILE_TOP_RIGHT_NAVIGATION } from '../profiles';
 import AccountDrawer from './components/menus/AccountDrawer.vue';

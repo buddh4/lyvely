@@ -1,4 +1,4 @@
-import { IModelValidationResult, IFieldValidationResult } from '@lyvely-next/legacy-common';
+import { IModelValidationResult, IFieldValidationResult } from '@lyvely/legacy-common';
 import { Exclude } from 'class-transformer';
 
 export class ServiceException<TData = any> extends Error {

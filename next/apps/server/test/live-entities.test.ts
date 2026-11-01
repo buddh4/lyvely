@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { EntitySnapshot } from '@lyvely-next/core/shared';
+import type { EntitySnapshot } from '@lyvely/core/shared';
 import { signUp, startTestServer, withTimeout } from './helpers';
 
 let server: Awaited<ReturnType<typeof startTestServer>>;

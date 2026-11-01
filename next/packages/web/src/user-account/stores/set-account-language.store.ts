@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { getFallbackLocale } from '../../i18n';
 import { useAuthStore } from '../../auth';
-import { SetLanguageDto, useUserAccountClient } from '@lyvely-next/legacy-interface';
+import { SetLanguageDto, useUserAccountClient } from '@lyvely/legacy-interface';
 import { validate } from 'class-validator';
 import { useGlobalDialogStore } from '../../core';
 

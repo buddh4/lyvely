@@ -1,7 +1,7 @@
 import { useFlashStore, usePageStore } from '..';
 import { useGlobalDialogStore } from '../../core';
-import { LySvgIcons } from '@lyvely-next/ui';
-import { usePingClient } from '@lyvely-next/legacy-interface';
+import { LySvgIcons } from '@lyvely/ui';
+import { usePingClient } from '@lyvely/legacy-interface';
 
 let pingInterval: number | undefined = undefined;
 

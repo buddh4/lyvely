@@ -1,5 +1,5 @@
-import { createLyvelyServer, type Database } from '@lyvely-next/core/server';
-import { messagesModule } from '@lyvely-next/messages/server';
+import { createLyvelyServer, type Database } from '@lyvely/core/server';
+import { messagesModule } from '@lyvely/messages/server';
 import type { ServerEnv } from './config';
 
 /** The Lyvely distribution: core plus the modules maintained in this repository. */

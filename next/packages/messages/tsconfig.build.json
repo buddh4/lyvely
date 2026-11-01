@@ -4,9 +4,9 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "paths": {
-      "@lyvely-next/core/shared": ["../core/dist/shared.d.mts"],
-      "@lyvely-next/core/server": ["../core/dist/server.d.mts"],
-      "@lyvely-next/core/client": ["../core/dist/client.d.mts"]
+      "@lyvely/core/shared": ["../core/dist/shared.d.mts"],
+      "@lyvely/core/server": ["../core/dist/server.d.mts"],
+      "@lyvely/core/client": ["../core/dist/client.d.mts"]
     }
   },
   "include": ["src"]

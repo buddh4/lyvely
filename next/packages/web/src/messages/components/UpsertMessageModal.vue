@@ -4,11 +4,11 @@ import {
   MessageModel,
   UpdateMessageModel,
   useMessageClient,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { computed } from 'vue';
 import { ContentEditModalEmits, useContentUpsertModal, ICreateContentInitOptions } from '../../content';
 import { TagPicker } from '../../tags';
-import { isTouchScreen, LyModal, LyFormModel } from '@lyvely-next/ui';
+import { isTouchScreen, LyModal, LyFormModel } from '@lyvely/ui';
 
 export interface IProps {
   modelValue: boolean;

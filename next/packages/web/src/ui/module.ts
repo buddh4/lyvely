@@ -16,12 +16,12 @@ import {
   registerComponentStackEntries,
   registerLayouts,
   registerMenuEntry,
-} from '@lyvely-next/ui';
+} from '@lyvely/ui';
 import { MENU_ACCOUNT_DRAWER } from '../user-account';
 import { useFlashStore, usePageStore } from './stores';
 import { computed } from 'vue';
 import { LAYOUT_INTRO, STACK_MAIN, UI_MODULE_ID } from './ui.constants';
-import { useApiResponseInterceptor } from '@lyvely-next/legacy-interface';
+import { useApiResponseInterceptor } from '@lyvely/legacy-interface';
 
 export const uiModule = () => {
   return {

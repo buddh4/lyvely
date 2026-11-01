@@ -4,11 +4,11 @@ import { ProfileAvatar } from '../components';
 import { t } from '../../i18n';
 import { useUpdateProfileStore } from '../stores';
 import { storeToRefs } from 'pinia';
-import { ISelectOptions, LyListPageSection, LyConfirmButton } from '@lyvely-next/ui';
+import { ISelectOptions, LyListPageSection, LyConfirmButton } from '@lyvely/ui';
 import { getProfileVisibilityOptions } from '../helpers';
 import { UpdateAvatarModal } from '../../avatars';
 import { computed, ref } from 'vue';
-import { AvatarModel, useProfilesClient } from '@lyvely-next/legacy-interface';
+import { AvatarModel, useProfilesClient } from '@lyvely/legacy-interface';
 
 const profileStore = useProfileStore();
 const { profile } = storeToRefs(profileStore);

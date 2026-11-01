@@ -1,5 +1,5 @@
 import { reactive, Ref, ref, toValue } from 'vue';
-import { IEditModelClient, FieldValidationException } from '@lyvely-next/legacy-interface';
+import { IEditModelClient, FieldValidationException } from '@lyvely/legacy-interface';
 import { cloneDeep, isEqual } from 'lodash-es';
 import { loadingStatus, useStatus, useEventBus } from '../../core';
 import { useProfileStore } from '../../profiles/stores/profile.store';

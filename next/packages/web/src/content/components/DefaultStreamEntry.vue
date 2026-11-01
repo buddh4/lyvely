@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ContentModel } from '@lyvely-next/legacy-interface';
+import { ContentModel } from '@lyvely/legacy-interface';
 import ContentStreamEntry from './ContentStreamEntry.vue';
 import { IStream } from '../../stream/stream.composable';
 

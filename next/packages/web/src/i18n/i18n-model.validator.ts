@@ -1,4 +1,4 @@
-import { ModelValidator, IValidatorOptions, getPropertyConstraints } from '@lyvely-next/legacy-common';
+import { ModelValidator, IValidatorOptions, getPropertyConstraints } from '@lyvely/legacy-common';
 import { translate, tryToTranslate } from './i18n';
 import { isDevelopEnvironment } from '../core';
 

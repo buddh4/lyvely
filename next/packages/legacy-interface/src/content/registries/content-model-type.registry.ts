@@ -1,4 +1,4 @@
-import { Type } from '@lyvely-next/legacy-common';
+import { Type } from '@lyvely/legacy-common';
 import { ContentModel } from '../models';
 
 const contentTypeRegistry = new Map<string, Type<ContentModel>>();

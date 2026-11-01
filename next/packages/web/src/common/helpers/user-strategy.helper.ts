@@ -1,5 +1,5 @@
-import { UserAssignmentStrategy } from '@lyvely-next/legacy-interface';
-import { ISelectOptions } from '@lyvely-next/ui';
+import { UserAssignmentStrategy } from '@lyvely/legacy-interface';
+import { ISelectOptions } from '@lyvely/ui';
 
 export function getUserStrategyOptions(): ISelectOptions {
   return [

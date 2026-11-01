@@ -10,7 +10,7 @@ import {
   DocumentNotFoundException,
   ConflictException,
 } from './exceptions';
-import { IFieldValidationResult, IModelValidationResult } from '@lyvely-next/legacy-common';
+import { IFieldValidationResult, IModelValidationResult } from '@lyvely/legacy-common';
 
 export interface IFieldValidationResponse {
   fields: IFieldValidationResult[];

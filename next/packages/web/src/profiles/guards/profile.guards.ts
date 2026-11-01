@@ -8,7 +8,7 @@ import {
   UnauthorizedServiceException,
   verifyProfileVisibilityLevel,
   verifyProfileRoleLevel,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { PATH_LOGOUT } from '../../auth';
 import { PATH_403, PATH_404, PATH_500 } from '../../ui';
 import { isNil } from 'lodash-es';

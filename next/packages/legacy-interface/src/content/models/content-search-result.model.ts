@@ -1,6 +1,6 @@
 import { Exclude, Expose } from 'class-transformer';
 import { ContentModel } from './content.model';
-import { BaseModel, type BaseModelData } from '@lyvely-next/legacy-common';
+import { BaseModel, type BaseModelData } from '@lyvely/legacy-common';
 
 @Exclude()
 export class ContentSearchResult {

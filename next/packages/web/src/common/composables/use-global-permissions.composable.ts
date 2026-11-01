@@ -7,8 +7,8 @@ import {
   useGlobalPermissionsManager,
   VisitorMode,
   IPermissionConfig,
-} from '@lyvely-next/legacy-interface';
-import { isPlainObject } from '@lyvely-next/legacy-common';
+} from '@lyvely/legacy-interface';
+import { isPlainObject } from '@lyvely/legacy-common';
 import { computed } from 'vue';
 import { useAuthStore } from '../../auth';
 import { useAppConfigStore } from '../../app-config';

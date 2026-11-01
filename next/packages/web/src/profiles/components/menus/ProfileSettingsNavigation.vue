@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { useProfileMenu } from '../../composables';
 import { MENU_PROFILE_SETTINGS } from '../../profile.constants';
-import { LyTabMenuEntry } from '@lyvely-next/ui';
+import { LyTabMenuEntry } from '@lyvely/ui';
 
 const { enabledMenuEntries } = useProfileMenu(MENU_PROFILE_SETTINGS);
 </script>

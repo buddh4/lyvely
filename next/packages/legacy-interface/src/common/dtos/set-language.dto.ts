@@ -1,6 +1,6 @@
 import { IsString } from 'class-validator';
-import { BaseModel, IsIn, type PropertiesOf } from '@lyvely-next/legacy-common';
-import { getEnabledLocales } from '@lyvely-next/dates';
+import { BaseModel, IsIn, type PropertiesOf } from '@lyvely/legacy-common';
+import { getEnabledLocales } from '@lyvely/dates';
 import { Expose } from 'class-transformer';
 
 @Expose()

@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import RelativeTime from '../../calendar/components/RelativeTime.vue';
-import { ContentModel } from '@lyvely-next/legacy-interface';
+import { ContentModel } from '@lyvely/legacy-interface';
 import ContentDropdown from './ContentDropdown.vue';
 import TagList from '../../tags/components/TagList.vue';
 import { useRouter } from 'vue-router';
 import ContentMarkdown from './ContentMarkdown.vue';
-import { LyIcon } from '@lyvely-next/ui';
+import { LyIcon } from '@lyvely/ui';
 import { useContentStreamEntryInfo } from './content-stream-entry-info.composable';
 
 export interface IProps {

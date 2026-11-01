@@ -5,7 +5,7 @@ import {
   type PropertiesOf,
   PropertyType,
   TransformObjectId,
-} from '@lyvely-next/legacy-common';
+} from '@lyvely/legacy-common';
 import { IProfileRelation, IProfileRelationUserInfo } from '../interfaces';
 import { UserStatus } from '../../users';
 

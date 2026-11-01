@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { loadingStatus, useStatus, useEventBus } from '../core';
-import { IAppConfig, useAppConfigClient } from '@lyvely-next/legacy-interface';
-import { findByPath, NestedPaths } from '@lyvely-next/legacy-common';
+import { IAppConfig, useAppConfigClient } from '@lyvely/legacy-interface';
+import { findByPath, NestedPaths } from '@lyvely/legacy-common';
 
 type ConfigKey = keyof IAppConfig;
 type ConfigValue<T extends ConfigKey> = IAppConfig[T];

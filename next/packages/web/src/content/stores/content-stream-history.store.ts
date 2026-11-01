@@ -1,10 +1,10 @@
 import { defineStore, storeToRefs } from 'pinia';
 import { useProfileStore } from '../../profiles/stores/profile.store';
 import { watch } from 'vue';
-import { ContentModel, ContentRequestFilter, IStreamHistory } from '@lyvely-next/legacy-interface';
+import { ContentModel, ContentRequestFilter, IStreamHistory } from '@lyvely/legacy-interface';
 import { IStream } from '../../stream/stream.composable';
 import { useContentStore } from './content.store';
-import { findAndRemove, findAndReplace } from '@lyvely-next/legacy-common';
+import { findAndRemove, findAndReplace } from '@lyvely/legacy-common';
 
 export interface IContentStreamHistory extends IStreamHistory<ContentModel> {}
 

@@ -1,7 +1,7 @@
 import { validate, ValidationError, ValidatorOptions } from 'class-validator';
 import { IFieldValidationResult } from './interfaces/validation-result.interface';
 import { getFirstValidationError } from './validation.utils';
-import { getNonNullableProperty, Type } from '@lyvely-next/utils';
+import { getNonNullableProperty, Type } from '@lyvely/utils';
 
 interface ITranslationError<T> {
   model: T;

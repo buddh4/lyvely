@@ -1,10 +1,10 @@
 <script lang="ts" setup>
-import { formatDate, formatDateWithTime, isToday } from '@lyvely-next/dates';
-import { ContentModel } from '@lyvely-next/legacy-interface';
+import { formatDate, formatDateWithTime, isToday } from '@lyvely/dates';
+import { ContentModel } from '@lyvely/legacy-interface';
 import { computed } from 'vue';
 import RelativeTime from '../../calendar/components/RelativeTime.vue';
 import { useRouter } from 'vue-router';
-import { isTextSelection, LyIcon, LyMarkdownView } from '@lyvely-next/ui';
+import { isTextSelection, LyIcon, LyMarkdownView } from '@lyvely/ui';
 import { t } from '../../i18n';
 import TagList from '../../tags/components/TagList.vue';
 import { IStream } from '../../stream/stream.composable';

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { TagModel, UpdateTagModel, CreateTagModel, useProfileTagsClient } from '@lyvely-next/legacy-interface';
+import { TagModel, UpdateTagModel, CreateTagModel, useProfileTagsClient } from '@lyvely/legacy-interface';
 import { computed } from 'vue';
 import { useUpsertModel, useArchiveModel } from '../../common';
 import { useProfileStore } from '../../profiles/stores/profile.store';

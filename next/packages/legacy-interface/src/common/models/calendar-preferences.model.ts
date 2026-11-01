@@ -1,7 +1,7 @@
 import { IsNumber, IsOptional, Max, Min } from 'class-validator';
-import { type PropertiesOf } from '@lyvely-next/legacy-common';
+import { type PropertiesOf } from '@lyvely/legacy-common';
 import { Expose } from 'class-transformer';
-import { ICalendarPreferences } from '@lyvely-next/dates';
+import { ICalendarPreferences } from '@lyvely/dates';
 
 /**
  * This class defines calendar preferences, which can be used to overwrite locale specific behavior.

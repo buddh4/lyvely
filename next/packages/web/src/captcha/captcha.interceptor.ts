@@ -1,4 +1,4 @@
-import { Headers, IFieldValidationResponse, isFieldValidationError } from '@lyvely-next/legacy-interface';
+import { Headers, IFieldValidationResponse, isFieldValidationError } from '@lyvely/legacy-interface';
 import { useCaptchaStore } from './captcha.store';
 import { InternalAxiosRequestConfig } from 'axios';
 import { translate } from '../i18n';

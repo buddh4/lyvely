@@ -1,6 +1,6 @@
 import { Expose } from 'class-transformer';
 import { IsEmail } from 'class-validator';
-import { BaseModel, type PropertiesOf } from '@lyvely-next/legacy-common';
+import { BaseModel, type PropertiesOf } from '@lyvely/legacy-common';
 
 @Expose()
 export class AddEmailDto {

@@ -4,10 +4,10 @@ import {
   UserInvitationInfo,
   useUserInvitationsClient,
   DocumentNotFoundException,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { computed, onMounted, ref } from 'vue';
 import { profileIdPath, profileIdRoute } from '../../profiles/routes/profile-route.helper';
-import { LyCenteredPanel } from '@lyvely-next/ui';
+import { LyCenteredPanel } from '@lyvely/ui';
 
 const router = useRouter();
 

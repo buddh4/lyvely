@@ -1,7 +1,7 @@
 import { Exclude, Expose } from 'class-transformer';
 import { StreamRequest } from '../../streams';
 import { ContentRequestFilter } from './content-request.filter';
-import { PropertyType } from '@lyvely-next/legacy-common';
+import { PropertyType } from '@lyvely/legacy-common';
 
 @Exclude()
 export class ContentStreamRequestModel extends StreamRequest<ContentRequestFilter> {

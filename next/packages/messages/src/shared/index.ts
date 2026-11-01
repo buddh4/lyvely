@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defineContentType, definePermission, type ModelOf } from '@lyvely-next/core/shared';
+import { defineContentType, definePermission, type ModelOf } from '@lyvely/core/shared';
 
 export const MESSAGES_MODULE_ID = 'messages';
 

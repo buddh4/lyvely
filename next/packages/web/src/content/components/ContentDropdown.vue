@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ContentModel } from '@lyvely-next/legacy-interface';
+import { ContentModel } from '@lyvely/legacy-interface';
 import { useProfileMenu } from '../../profiles';
 import { MENU_CONTENT_DROPDOWN } from '../content.constants';
 import { ref, watch } from 'vue';

@@ -2,7 +2,7 @@
 import { useProfileStore } from '../../profiles/stores/profile.store';
 import { t } from '../../i18n';
 import { computed, ref, watch } from 'vue';
-import { TagFilter } from '@lyvely-next/legacy-interface';
+import { TagFilter } from '@lyvely/legacy-interface';
 import { onBeforeRouteLeave, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useContentStreamFilter } from '../stores';

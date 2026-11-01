@@ -1,7 +1,7 @@
 import { Exclude, Expose } from 'class-transformer';
 import { IMembership, ProfileMembershipRole, BaseUserProfileRelationType } from '../interfaces';
 import { ProfileRelationModel } from './profile-relation.model';
-import { BaseModel, type PropertiesOf, TransformObjectIds } from '@lyvely-next/legacy-common';
+import { BaseModel, type PropertiesOf, TransformObjectIds } from '@lyvely/legacy-common';
 
 /**
  * Represents a membership profile relation model.

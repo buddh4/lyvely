@@ -1,6 +1,6 @@
 import { useAuthStore } from '../stores';
 import createAuthRefreshInterceptor from 'axios-auth-refresh';
-import { useApiRepository, useApiRequestInterceptor } from '@lyvely-next/legacy-interface';
+import { useApiRepository, useApiRequestInterceptor } from '@lyvely/legacy-interface';
 import { InternalAxiosRequestConfig } from 'axios';
 import { useEventBus } from '../../core';
 

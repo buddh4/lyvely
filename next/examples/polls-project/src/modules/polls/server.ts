@@ -8,8 +8,8 @@ import {
   findMigrations,
   requirePermission,
   unwrapOrThrow,
-} from '@lyvely-next/core/server';
-import { roleOfLevel } from '@lyvely-next/core/shared';
+} from '@lyvely/core/server';
+import { roleOfLevel } from '@lyvely/core/shared';
 import {
   POLLS_MODULE_ID,
   PollType,

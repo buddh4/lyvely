@@ -1,5 +1,5 @@
 import { IsNotEmpty, IsString, Length, Matches } from 'class-validator';
-import { BaseModel, type PropertiesOf } from '@lyvely-next/legacy-common';
+import { BaseModel, type PropertiesOf } from '@lyvely/legacy-common';
 
 export class VerifyEmailDto {
   @IsString()

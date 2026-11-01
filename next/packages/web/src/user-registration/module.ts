@@ -1,6 +1,6 @@
-import { USER_REGISTRATION_MODULE_ID } from '@lyvely-next/legacy-interface';
+import { USER_REGISTRATION_MODULE_ID } from '@lyvely/legacy-interface';
 import { userRegistrationRoutes } from './routes';
-import { registerMenuEntry, registerSvgIcon } from '@lyvely-next/ui';
+import { registerMenuEntry, registerSvgIcon } from '@lyvely/ui';
 import { MENU_ACCOUNT_DRAWER } from '../user-account';
 import { useAuthStore } from '../auth';
 import { ROUTE_USER_REGISTRATION } from './user-registration.constants';

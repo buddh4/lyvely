@@ -1,5 +1,5 @@
 import { IModule } from '../core';
-import { OTP_MODULE_ID } from '@lyvely-next/legacy-interface';
+import { OTP_MODULE_ID } from '@lyvely/legacy-interface';
 
 export default (): IModule => {
   return {

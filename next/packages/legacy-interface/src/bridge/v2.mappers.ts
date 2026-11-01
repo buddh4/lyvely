@@ -1,5 +1,5 @@
-import type { WorkspaceRole as ProfileRole } from '@lyvely-next/core/shared';
-import type { LyvelyClient } from '@lyvely-next/core/client';
+import type { WorkspaceRole as ProfileRole } from '@lyvely/core/shared';
+import type { LyvelyClient } from '@lyvely/core/client';
 import { UserModel, UserStatus } from '../users';
 import { UserRole } from '../permissions';
 import {

@@ -1,16 +1,16 @@
 {
-  "name": "lyvely-next",
+  "name": "lyvely",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev:server": "pnpm --filter @lyvely-next/server dev",
+    "dev:server": "pnpm --filter @lyvely/server dev",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.legacy.json && tsc -p packages/legacy-common/tsconfig.json --noEmit && tsc -p packages/legacy-interface/tsconfig.json --noEmit && pnpm --filter @lyvely-next/ui --filter @lyvely-next/web --filter @lyvely-next/web-app typecheck",
-    "db:generate": "pnpm --filter @lyvely-next/core db:generate",
-    "db:up": "pnpm --filter @lyvely-next/server db:up",
-    "dev:web": "pnpm --filter @lyvely-next/web-app dev",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.legacy.json && tsc -p packages/legacy-common/tsconfig.json --noEmit && tsc -p packages/legacy-interface/tsconfig.json --noEmit && pnpm --filter @lyvely/ui --filter @lyvely/web --filter @lyvely/web-app typecheck",
+    "db:generate": "pnpm --filter @lyvely/core db:generate",
+    "db:up": "pnpm --filter @lyvely/server db:up",
+    "dev:web": "pnpm --filter @lyvely/web-app dev",
     "build": "pnpm --filter \"./packages/*\" build",
-    "pack:local": "pnpm --filter @lyvely-next/core --filter @lyvely-next/messages build && mkdir -p .packs && pnpm --filter @lyvely-next/core --filter @lyvely-next/messages exec pnpm pack --pack-destination ../../.packs"
+    "pack:local": "pnpm --filter @lyvely/core --filter @lyvely/messages build && mkdir -p .packs && pnpm --filter @lyvely/core --filter @lyvely/messages exec pnpm pack --pack-destination ../../.packs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

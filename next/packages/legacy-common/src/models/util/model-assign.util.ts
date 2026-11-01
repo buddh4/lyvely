@@ -6,7 +6,7 @@ import {
   PartialPropertiesOf,
   type PropertiesOf,
   Type,
-} from '@lyvely-next/utils';
+} from '@lyvely/utils';
 import { isNil } from 'lodash-es';
 import { getPropertyTypeDefinition, getPropertyTypeDefinitions } from '../decorators';
 import { implementsAfterInit, implementsGetDefaults } from './model-interfaces.helper';

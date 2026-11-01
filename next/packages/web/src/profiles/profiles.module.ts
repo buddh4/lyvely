@@ -1,7 +1,7 @@
 import { registerAfterNavigationHooks, registerGuards } from '../lyvely.router';
 import { profileRoutes } from './routes';
 import { loadProfileGuard, setProfilePageTitleGuard } from './guards';
-import { registerComponentStackEntries, registerLayouts, registerMenuEntries } from '@lyvely-next/ui';
+import { registerComponentStackEntries, registerLayouts, registerMenuEntries } from '@lyvely/ui';
 import {
   LAYOUT_PROFILE,
   LAYOUT_PROFILE_FULL,
@@ -16,7 +16,7 @@ import {
   PROFILES_MODULE_ID,
   setCurrentProfileIdProvider,
   useApiRequestInterceptor,
-} from '@lyvely-next/legacy-interface';
+} from '@lyvely/legacy-interface';
 import { useProfileStore } from './stores';
 import { IModule } from '../core';
 import { profileIdInterceptor } from './interceptors';

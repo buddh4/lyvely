@@ -1,4 +1,4 @@
-import type { PropertiesOf } from '@lyvely-next/legacy-common';
+import type { PropertiesOf } from '@lyvely/legacy-common';
 import { v4 as uuidV4 } from 'uuid';
 
 export interface ILiveState {

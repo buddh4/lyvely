@@ -1,6 +1,6 @@
 import { Expose } from 'class-transformer';
 import { MaxLength, IsArray, IsOptional, IsString, IsMongoId } from 'class-validator';
-import { BaseModel, type BaseModelData } from '@lyvely-next/legacy-common';
+import { BaseModel, type BaseModelData } from '@lyvely/legacy-common';
 
 export class CreateBaseContentModel {
   @Expose()

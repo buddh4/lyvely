@@ -3,7 +3,7 @@ import { useAuthStore } from '../../auth/stores/auth.store';
 import { useHelpStore } from '../stores/help.store';
 import { storeToRefs } from 'pinia';
 import { t } from '../../i18n';
-import { isToday } from '@lyvely-next/dates';
+import { isToday } from '@lyvely/dates';
 import ms from 'ms';
 import { useAppConfigStore } from '@/app-config';
 import { useIntroductionTourStore } from '../stores/introduction-tour.store';

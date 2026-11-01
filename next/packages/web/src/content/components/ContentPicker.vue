@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { type IAvatar, IPickerOption, LyPicker, type Translatable } from '@lyvely-next/ui';
+import { type IAvatar, IPickerOption, LyPicker, type Translatable } from '@lyvely/ui';
 import { uniqueId } from 'lodash-es';
 import { translation } from '../../i18n';
-import type { IContentPickerProvider, IContentSearchQuery, IContentInfo } from '@lyvely-next/legacy-interface';
-import { useContentClient } from '@lyvely-next/legacy-interface';
+import type { IContentPickerProvider, IContentSearchQuery, IContentInfo } from '@lyvely/legacy-interface';
+import { useContentClient } from '@lyvely/legacy-interface';
 import { getContentTypeIcon, getStreamEntryLayout } from '../registries';
 import { StreamEntryLayout } from '../interfaces';
 import { useUserInfo } from '../../profiles';

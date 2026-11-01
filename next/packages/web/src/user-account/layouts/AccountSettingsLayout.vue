@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useUserAccountStore } from '../stores/user-account.store';
-import { isMaxViewSize, LyContentRoot } from '@lyvely-next/ui';
+import { isMaxViewSize, LyContentRoot } from '@lyvely/ui';
 import AccountSettingsNavigation from '../components/menus/AccountSettingsNavigation.vue';
 
 const accountStore = useUserAccountStore();

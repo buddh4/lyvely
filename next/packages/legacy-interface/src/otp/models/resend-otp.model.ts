@@ -1,5 +1,5 @@
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
-import { type PropertiesOf } from '@lyvely-next/legacy-common';
+import { type PropertiesOf } from '@lyvely/legacy-common';
 import { Expose } from 'class-transformer';
 
 @Expose()

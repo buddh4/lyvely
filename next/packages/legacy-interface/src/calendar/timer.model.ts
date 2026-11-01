@@ -1,7 +1,7 @@
-import { BaseModel, PropertyType, TransformObjectId } from '@lyvely-next/legacy-common';
+import { BaseModel, PropertyType, TransformObjectId } from '@lyvely/legacy-common';
 import { Expose } from 'class-transformer';
 import { ValidateNested } from 'class-validator';
-import type { BaseModelData } from '@lyvely-next/legacy-common';
+import type { BaseModelData } from '@lyvely/legacy-common';
 
 function compareSpans(a: TimeSpanModel<any>, b: TimeSpanModel<any>) {
   if (a.from < b.from) return -1;

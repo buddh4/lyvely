@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import './tailwind.css';
-import { LyvelyWebApp } from '@lyvely-next/web';
+import { LyvelyWebApp } from '@lyvely/web';
 
 new LyvelyWebApp({
   baseUrl: window.location.origin,
