@@ -88,25 +88,37 @@ export interface LiveEntityDefinition<TRow extends { id: string } = any, TModel 
   toModel?(row: TRow, viewer: LiveViewer): TModel;
 }
 
-/** A scope of an entity declared in `LiveEntities`; its model and params come from the declaration. */
-export type LiveScopeOf<
-  TName extends LiveEntityName,
-  TScope extends keyof LiveEntities[TName]['scopes'],
-  TRow,
-  TAccess,
-> = LiveScope<TRow, LiveModel<TName>, LiveEntities[TName]['scopes'][TScope], TAccess>;
+/** The scopes `LiveEntities` declares for an entity, with their params. */
+export type LiveScopes<TName extends LiveEntityName, TRow, TModel> = {
+  [S in keyof LiveEntities[TName]['scopes']]: LiveScope<TRow, TModel, LiveEntities[TName]['scopes'][S], any>;
+};
+
+export interface LiveEntityOptions<TName extends LiveEntityName, TTable extends PgTable & { $inferSelect: { id: string } }>
+  extends Omit<LiveEntityDefinition<TTable['$inferSelect'], LiveModel<TName>>, 'name' | 'table' | 'scopes'> {
+  name: TName;
+  table: TTable;
+  scopes: LiveScopes<TName, TTable['$inferSelect'], LiveModel<TName>>;
+}
 
 /**
- * The definition of an entity declared in `LiveEntities`, with every scope of the declaration. Check definitions
- * with `satisfies`, and each scope with `satisfies LiveScopeOf<…>` to type its access.
+ * Defines a live entity declared in `LiveEntities`. Rows are typed by the table; the model and the scopes with
+ * their params by the declaration.
  */
-export type LiveEntityOf<TName extends LiveEntityName, TRow extends { id: string }> = Omit<
-  LiveEntityDefinition<TRow, LiveModel<TName>>,
-  'name' | 'scopes'
-> & {
-  name: TName;
-  scopes: { [S in keyof LiveEntities[TName]['scopes']]: LiveScopeOf<TName, S, TRow, any> };
-};
+export function defineLiveEntity<TName extends LiveEntityName, TTable extends PgTable & { $inferSelect: { id: string } }>(
+  options: LiveEntityOptions<TName, TTable>
+): LiveEntityDefinition<TTable['$inferSelect'], LiveModel<TName>> {
+  return options;
+}
+
+/**
+ * Defines a scope with inferred params and access types. A `toModel` of the scope has to annotate its row, which
+ * is `any` otherwise; `defineLiveEntity` checks the model it returns.
+ */
+export function defineLiveScope<TRow = any, TModel = any, TParams = any, TAccess = any>(
+  scope: LiveScope<TRow, TModel, TParams, TAccess>
+) {
+  return scope;
+}
 
 /** Precomputed lookups of an entity definition. */
 export class LiveEntity {

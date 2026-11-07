@@ -1,8 +1,8 @@
 import { ORPCError } from '@orpc/server';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { canSee, roleOfLevel, zId, type MembershipRole, type WorkspaceRole } from '@/shared';
-import type { LiveChange, LiveEntityOf, LiveScopeOf, LiveViewer } from '../live/live-entity';
+import { canSee, roleOfLevel, zId, type WorkspaceRole } from '@/shared';
+import { defineLiveEntity, defineLiveScope, type LiveChange, type LiveViewer } from '../live/live-entity';
 import { getWorkspaceAccess, listMembershipRoles, toWorkspaceModel } from './workspaces.service';
 import { workspaces, type WorkspaceRow } from './workspaces.tables';
 
@@ -31,14 +31,14 @@ export const workspaceAccessScope = {
   },
 };
 
-export const workspacesLive = {
+export const workspacesLive = defineLiveEntity({
   name: 'workspaces',
   table: workspaces,
   accessColumns: ['visibility'],
   partitionField: 'id',
   scopes: {
     /** The workspaces the viewer is a member of. */
-    mine: {
+    mine: defineLiveScope({
       params: z.object({}),
       async authorize({ db, user }) {
         if (!user) throw new ORPCError('UNAUTHORIZED');
@@ -50,14 +50,14 @@ export const workspacesLive = {
         tables: ['memberships'],
         when: (change, _, viewer) => [change.previous, change.current].some((row) => row?.uid === viewer.user?.id),
       },
-      toModel: (row, roles, viewer) => toWorkspaceModel(viewer.platform, row, roles.get(row.id) ?? 'user'),
-    } satisfies LiveScopeOf<'workspaces', 'mine', WorkspaceRow, Map<string, MembershipRole>>,
+      toModel: (row: WorkspaceRow, roles, viewer) => toWorkspaceModel(viewer.platform, row, roles.get(row.id) ?? 'user'),
+    }),
     /** One workspace, if the viewer may see it. */
-    workspace: {
+    workspace: defineLiveScope({
       ...workspaceAccessScope,
       where: ({ wid }) => eq(workspaces.id, wid),
       matches: (values, { wid }, role) => values.id === wid && canSee(role, roleOfLevel(values.visibility as number)),
-      toModel: (row, role, viewer) => toWorkspaceModel(viewer.platform, row, role),
-    } satisfies LiveScopeOf<'workspaces', 'workspace', WorkspaceRow, WorkspaceRole>,
+      toModel: (row: WorkspaceRow, role, viewer) => toWorkspaceModel(viewer.platform, row, role),
+    }),
   },
-} satisfies LiveEntityOf<'workspaces', WorkspaceRow>;
+});

@@ -1,10 +1,10 @@
 import { ORPCError } from '@orpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import type { LiveEntityOf, LiveScopeOf } from '../live/live-entity';
-import { users, type UserRow } from './users.tables';
+import { defineLiveEntity, defineLiveScope } from '../live/live-entity';
+import { users } from './users.tables';
 
-export const usersLive = {
+export const usersLive = defineLiveEntity({
   name: 'users',
   table: users,
   partitionField: 'id',
@@ -12,7 +12,7 @@ export const usersLive = {
   toModel: (row) => ({ id: row.id, email: row.email, displayName: row.displayName }),
   scopes: {
     /** The signed-in user. */
-    me: {
+    me: defineLiveScope({
       params: z.object({}),
       async authorize({ user }) {
         if (!user) throw new ORPCError('UNAUTHORIZED');
@@ -21,6 +21,6 @@ export const usersLive = {
       where: (_, uid) => eq(users.id, uid),
       matches: (values, _, uid) => values.id === uid,
       partition: (_, viewer) => viewer.user!.id,
-    } satisfies LiveScopeOf<'users', 'me', UserRow, string>,
+    }),
   },
-} satisfies LiveEntityOf<'users', UserRow>;
+});

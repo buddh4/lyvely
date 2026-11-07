@@ -21,7 +21,7 @@ export interface LyvelyModule<
   permissions?: Permission[];
   features?: Feature[];
   policies?: Policy<any>[];
-  /** Tables clients can watch through `live.sync`; see `LiveEntityOf`. */
+  /** Tables clients can watch through `live.sync`; see `defineLiveEntity`. */
   liveEntities?: LiveEntityDefinition[];
   /** Schema of the module's entry in `config.modules`. Use defaults so the entry can be omitted. */
   config?: TConfig;

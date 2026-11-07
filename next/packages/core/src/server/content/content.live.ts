@@ -1,11 +1,11 @@
 import { and, eq, gte } from 'drizzle-orm';
-import { roleLevel, type WorkspaceRole } from '@/shared';
-import type { LiveEntityOf, LiveScopeOf } from '../live/live-entity';
+import { roleLevel } from '@/shared';
+import { defineLiveEntity, defineLiveScope } from '../live/live-entity';
 import { workspaceAccessScope } from '../workspaces/workspaces.live';
 import { toContentModel } from './content.service';
-import { content, type ContentRow } from './content.tables';
+import { content } from './content.tables';
 
-export const contentLive = {
+export const contentLive = defineLiveEntity({
   name: 'content',
   table: content,
   accessColumns: ['wid', 'visibility'],
@@ -14,10 +14,10 @@ export const contentLive = {
   toModel: (row) => toContentModel(row),
   scopes: {
     /** Content of one workspace the viewer may see. */
-    workspace: {
+    workspace: defineLiveScope({
       ...workspaceAccessScope,
       where: ({ wid }, role) => and(eq(content.wid, wid), gte(content.visibility, roleLevel(role)))!,
       matches: (values, { wid }, role) => values.wid === wid && (values.visibility as number) >= roleLevel(role),
-    } satisfies LiveScopeOf<'content', 'workspace', ContentRow, WorkspaceRole>,
+    }),
   },
-} satisfies LiveEntityOf<'content', ContentRow>;
+});

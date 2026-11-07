@@ -225,11 +225,11 @@ subscriptions between consumers. Signing in or out clears all synced data and op
 ### Making a table live
 
 A module declares its live entities in `LiveEntities` from `@lyvely/core/shared` and lists their definitions in
-`defineModule({ liveEntities: [...] })`. `LiveEntityOf` checks a definition against the declaration: its model and
-its scopes with their params. Each scope names the type its `authorize` returns, which its other functions receive:
+`defineModule({ liveEntities: [...] })`. The declaration types the model and the scopes with their params, the table
+types the rows:
 
 ```ts
-export const notesLive = {
+export const notesLive = defineLiveEntity({
   name: 'notes',
   table: notes,
   // What `matches` reads besides `id`; the trigger sends their old and new values.
@@ -238,13 +238,13 @@ export const notesLive = {
   deletedAt: notes.deletedAt,
   toModel: (row) => toNoteModel(row),
   scopes: {
-    workspace: {
+    workspace: defineLiveScope({
       ...workspaceAccessScope, // params { wid }, authorization, partition and revalidation
       where: ({ wid }, role) => and(eq(notes.wid, wid), gte(notes.visibility, roleLevel(role)))!,
       matches: (values, { wid }, role) => values.wid === wid && (values.visibility as number) >= roleLevel(role),
-    } satisfies LiveScopeOf<'notes', 'workspace', NoteRow, WorkspaceRole>,
+    }),
   },
-} satisfies LiveEntityOf<'notes', NoteRow>;
+});
 ```
 
 `where` and `matches` express the same condition, in SQL for snapshots and in memory for changes, where `matches`

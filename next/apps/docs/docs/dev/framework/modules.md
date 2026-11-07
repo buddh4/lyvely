@@ -1,152 +1,218 @@
 # Modules
 
-In Lyvely, modules are typically organized into three distinct packages, all managed within a single monorepo:
+Modules extend a Lyvely application with features, content types, procedures and user interfaces. Core features and
+third-party modules use the same contract. A module is a single package, or just a folder within a project, and
+consists of up to three parts:
 
-- `api`: This package encompasses API endpoints and other backend logic.
-- `interface`: In this package, you'll find shared logic as models with validation rules, API endpoint interfaces, and endpoint clients.
-- `web`: The web package is responsible for implementing the user interface.
+- `shared`: Definitions used by both the server and the web app, such as permissions, features and content types.
+- `server`: The module definition with its procedures, services, tables and migrations.
+- `web`: The user interface of the module.
 
-Within a modules monorepo, both the `web` and `api` packages have the capability to run their own development servers
-right out of the box. This feature is designed to simplify the process of testing and debugging your custom features.
-
-The fundamental structure of a module follows this general outline:
+The fundamental structure of the server and shared parts of a module follows this general outline:
 
 ```
-├── packages
-│   ├── api
-│   │   ├── src
-│   │   ├── package.json
-│   ├── interface
-│   │   ├── src
-│   │   ├── package.json
-│   ├── web
-│   │   ├── src
-│   │   ├── package.json
-│   package.json
+├── polls
+│   ├── drizzle
+│   ├── polls.service.ts
+│   ├── server.ts
+│   ├── shared.ts
+│   ├── tables.ts
 ```
-:::note
-The following section outlines the fundamental structure and responsibilities of these three packages. 
-Detailed instructions for implementing various aspects of a module are provided later in this documentation.
+
+:::tip
+The `packages/messages` package is a minimal module that is just a content type. For a module with its own procedures,
+tables, configuration and tests, see `examples/polls-project`, which the examples on this page are based on.
 :::
 
-## Interface Package
+:::note
+The following section outlines the fundamental structure and responsibilities of these parts. Detailed instructions for
+implementing various aspects of a module are provided later in this documentation.
+:::
 
-The primary role of the `interface` package is to define endpoint interfaces and model
-classes. In certain instances, it also houses shared domain logic used between the API and web layers. 
-The `interface` package is essentially a TypeScript library built using [rollup](https://rollupjs.org/). 
+## Shared Part
 
-In most cases, the `interface` package relies on two key dependencies:
+The `shared` part contains everything both sides need to agree on. It only depends on `@lyvely/core/shared` and must
+not contain any server code, since it is also imported by clients:
 
-- `@lyvely/interface`: This core package is essential for endpoint definitions and includes other core interfaces.
-- `@lyvely/common`: This package is used for model definitions and various helper functions.
+```typescript
+import { z } from 'zod';
+import { defineContentType, defineFeature, definePermission } from '@lyvely/core/shared';
 
-A minimal `interface` package, excluding configuration files, typically takes on this structure:
+export const POLLS_MODULE_ID = 'polls';
 
+export const PollsFeature = defineFeature({ id: 'polls', moduleId: POLLS_MODULE_ID, enabledByDefault: false });
+
+export const CreatePollPermission = definePermission({
+  id: 'polls.create',
+  moduleId: POLLS_MODULE_ID,
+  default: 'member',
+  min: 'admin',
+  max: 'member',
+});
+
+const question = z.string().trim().min(3).max(300);
+
+export const PollType = defineContentType({
+  type: 'poll',
+  config: z.object({ options: z.array(z.object({ id: z.string(), label: z.string() })) }),
+  state: z.object({}),
+  create: z.object({ question, options: z.array(z.string().trim().min(1).max(100)).min(2).max(10) }),
+  update: z.object({ question }),
+  permissions: { create: CreatePollPermission },
+  feature: PollsFeature,
+  build: (input) => ({
+    title: input.question,
+    config: { options: input.options.map((label, index) => ({ id: `o${index + 1}`, label })) },
+    state: {},
+  }),
+  applyUpdate: (_current, input) => ({ title: input.question }),
+});
 ```
-├── interface
-│   ├── dist
-│   ├── src
-│   │   ├── endpoints
-│   │   │   ├── polls.endpoint.ts
-│   │   │   ├── polls.client.ts
-│   │   │   ├── polls.repository.ts
-│   │   ├── models
-│   │   │   ├── polls.model.ts
-│   │   ├── polls.constants.ts
-│   │   ├── index.ts
-```
 
-The interface package is responsible for:
+The shared part is responsible for:
 
-- Shared **models**, **interfaces** and validation rules
-- Endpoint **interfaces** and **clients**
+- Input schemas of content types and procedures, using [zod](https://zod.dev)
+- Model types, for example `ModelOf<typeof PollType>`
+- Types of custom live events
 - [Permissions definitions](permissions.md)
 - [Features definitions](features.md)
 
-## API Package
+## Server Part
 
-The `api` package is responsible for implementing the backend API and other backend services, such as queues, 
-workers, and scheduled jobs. The `api` package is essentially a [NestJS](https://nestjs.com/) module, complete with its own dedicated 
-test environment.
+The `server` part implements the backend logic of the module and exports its definition, which is created with
+`defineModule` from `@lyvely/core/server`. A module is installed by adding it to the `modules` option of
+[`createLyvelyServer`](application.md#api).
 
-In most cases, the interface package relies on three key dependencies:
+### Server Module
 
-- The modules own `interface` package, which provides endpoint interfaces, models, and helper functions.
-- `@lyvely/api`: This is used to access core services and modules, including **Profiles**, **Users**, **Permissions** or **Policies**.
-- `@lyvely/common`: This package is utilized for various utility functions.
+`defineModule` accepts the following options:
 
-A minimal `api` package, excluding configuration files, typically adheres to this structure:
+| Option         | Description                                                                                  |
+|----------------|----------------------------------------------------------------------------------------------|
+| `id`           | A unique module identifier, which is also the namespace of its procedures: `/rpc/<id>/*`.    |
+| `name`         | An optional display name for the module.                                                     |
+| `router`       | The procedures of the module.                                                                |
+| `contentTypes` | An array of content types. Their permissions and features are registered automatically.      |
+| `permissions`  | An array of additional permission definitions.                                               |
+| `features`     | An array of additional feature definitions.                                                  |
+| `policies`     | An array of policy definitions.                                                              |
+| `liveEntities` | An array of tables that clients can subscribe to.                                            |
+| `config`       | A zod schema of the module's entry in `config.modules`. Use defaults so it can be omitted.   |
+| `migrations`   | The absolute path of the module's migrations folder.                                         |
+| `setup`        | A function that runs once on start, after the migrations, for example to subscribe to events. |
 
-```
-├── api
-│   ├── dist
-│   ├── src
-│   │   ├── polls.controller.ts
-│   │   ├── polls.schema.ts
-│   │   ├── polls.service.ts
-│   │   ├── polls.dao.ts
-│   │   ├── polls.mdoule.ts
-│   │   ├── index.ts
-```
-
-:::note
-For added convenience, the `@lyvely/api` module re-exports the `@lyvely/interface` module, eliminating the need for
-explicit imports of the core `interface` package within a modules `api` package. It is a recommended practice to follow
-this strategy in your own modules.
-:::
-
-:::info
-If your module becomes more complex as it evolves, it is advisable to organize your files into directories based on 
-their specific types, e.g. `controllers`, `schemas`, `daos`, `services`.
-:::
-
-### API Module
-
-The `@LyvelyModule` decorator extends the functionality of a standard [NestJS Module](https://docs.nestjs.com/modules) 
-by incorporating Lyvely-specific configuration options. This decorator offers the following additional options:
-
-| Option      | Type        | Description                                       |
-|-------------|-------------|---------------------------------------------------|
-| id          | string      | A unique module identifier.                       |
-| path        | string      | The file path of the module (usually __dirname).  |
-| name        | string      | An optional display name for the module.          |
-| description | string      | An optional description for the module.           |
-| features    | IFeature    | An array of feature definitions.                  |
-| permissions | IPermission | An array of permission definitions.               |
-| policies    | IPolicy     | An array of policy definitions.                   |
-
-:::note
- Other modules may support additional configuration options.
-:::
+The ids `core`, `app`, `auth`, `workspaces`, `content` and `live` are reserved. The server fails to start if an id or
+content type is used by more than one module.
 
 #### Example
 
 ```typescript
-@LyvelyModule({
+import { z } from 'zod';
+import {
+  ContentDeletedEvent,
+  contentCrud,
+  contentProcedure,
+  defineModule,
+  findMigrations,
+} from '@lyvely/core/server';
+import { POLLS_MODULE_ID, PollType, PollsFeature, VotePollPermission } from './shared';
+import { countVotes, deleteVotes, findVote } from './polls.service';
+
+export const pollsModule = defineModule({
   id: POLLS_MODULE_ID,
-  name: 'Polls',
-  path: __dirname,
+  contentTypes: [PollType],
+  permissions: [VotePollPermission],
   features: [PollsFeature],
-  policies: [], // Could contain poll specific policies
-  permissions: [
-    CreatePollPermission, 
-    ManagePollPermission, 
-    WritePollPermission
-  ],
-  imports: [],
-  controllers: [PollsController],
-  providers: [ PollsService ],
-  exports: [ PollsService ],
-})
-export class ContentCoreModule {}
+  config: z.object({ allowRevote: z.boolean().default(true) }),
+  migrations: findMigrations(import.meta.url),
+
+  router: {
+    // Generic create, update, delete, get and list procedures
+    ...contentCrud(PollType),
+
+    results: contentProcedure(PollType, 'read', {}).handler(async ({ context }) => ({
+      counts: await countVotes(context.db, context.content.id),
+      myVote: await findVote(context.db, context.content.id, context.user.id),
+    })),
+  },
+
+  setup(platform) {
+    platform.events.on(ContentDeletedEvent, async ({ db, model }) => {
+      if (model.type === PollType.type) {
+        await deleteVotes(db, model.id);
+      }
+    });
+  },
+});
 ```
 
-## Web Package
+The configuration of a module is set with `config.modules` of the server, for example
+`modules: { polls: { allowRevote: false } }`, and is available through `platform.moduleConfig(module)`.
 
-The `web` package is essentially a `VueJs` library, responsible for implementing the modules user interface and
-includes its own dedicated test environment. 
+### Procedures and Services
 
-This package will typically rely on the following packages:
+Procedures handle the input, access checks and the response shape. They do not access the database themselves, but call
+service functions, which take `db` as their first argument:
+
+```typescript
+export async function findVote(db: Db, cid: string, uid: string): Promise<string | null> {
+  const [vote] = await db
+    .select({ optionId: pollVotes.optionId })
+    .from(pollVotes)
+    .where(and(eq(pollVotes.cid, cid), eq(pollVotes.uid, uid)))
+    .limit(1);
+  return vote?.optionId ?? null;
+}
+```
+
+A service that can fail for expected reasons returns a `Result` created with `ok(value)` or `fail('reason')`. The
+procedure maps every reason to an error with `unwrapOrThrow`, and clients receive the reason as `error.data.reason`:
+
+```typescript
+unwrapOrThrow(await castVote(context.db, vote, allowRevote), {
+  already_voted: { code: 'CONFLICT', message: 'Already voted' },
+});
+```
+
+Clients call the procedures of a module through a client that is typed from the module, using a type-only import:
+
+```typescript
+import { createLyvelyClient } from '@lyvely/core/client';
+import type { pollsModule } from './server';
+
+const client = createLyvelyClient({ url: '/rpc' });
+const polls = client.module<typeof pollsModule>('polls');
+const { counts } = await polls.results({ wid, cid });
+```
+
+### Database
+
+Tables are defined with [Drizzle](https://orm.drizzle.team) in a file such as `tables.ts`. Migrations are generated with
+`drizzle-kit`, using a `drizzle.config.ts` that only covers the tables of your own modules:
+
+```typescript
+import { defineConfig } from 'drizzle-kit';
+
+export default defineConfig({
+  dialect: 'postgresql',
+  schema: ['./src/modules/polls/tables.ts'],
+  out: './src/modules/polls/drizzle',
+});
+```
+
+`findMigrations(import.meta.url)` finds the nearest `drizzle` folder above the module file, so it works from the sources
+and from a built package. The migrations of a module are tracked in a separate table and run after those of core.
+
+### Testing
+
+`createTestDatabase` from `@lyvely/core/testing` provides a fresh database for a test run, which can be passed to the
+`database` option of `createLyvelyServer`. It uses in-process PGlite, or a throwaway PostgreSQL database if
+`TEST_DATABASE_URL` is set. PGlite is an optional peer dependency.
+
+## Web Part
+
+The `web` part is responsible for implementing the module's user interface, and is installed by adding it to the
+`modules` option of [`LyvelyWebApp`](application.md#web). It relies on the following packages:
 
 - `@lyvely/web`: The core web package is used for:
   - Module registration
@@ -156,13 +222,6 @@ This package will typically rely on the following packages:
   - Registration of specific interfaces as content types and features, among other functionalities.
   - Provides the `LyvelyWebApp` for starting the web application.
 - `@lyvely/ui`: This package contains core UI components for a seamless integration.
-- Its own `interface` package, which is used for importing clients and models to handle validation and domain logic.
-
-:::note
-For added convenience, the `@lyvely/web` module re-exports the `@lyvely/interface` module, eliminating the need for
-explicit imports of the core `interface` package within a modules `web` package. It is a recommended practice to follow
-this strategy in your own modules.
-:::
 
 ### Web Module
 
@@ -180,73 +239,49 @@ A frontend module consists of the following properties:
 | init         | An initializer function for manual installation logic.  |
 | install      | Can be used to install vue app extensions and plugins.  |
 
-The following example shows the web module of the journal module:
+The following example shows the web module of the messages module:
 
-````typescript
-export const journalsModule = () => {
+```typescript
+export default () => {
   return {
-    id: JOURNALS_MODULE_ID,
-    features: [JournalsFeature],
-    routes: journalRoutes,
-    icon: 'journal',
-    permissions: JournalPermissions,
-    dependencies: [calendarPlanModule(), timeSeriesModule()],
+    id: MESSAGES_MODULE_ID,
+    permissions: MessagePermissions,
     i18n: {
       base: (locale: string) => import(`./locales/base.${locale}.json`),
-      locale: (locale: string) => import(`./locales/${locale}.json`),
     },
     init: () => {
-      registerMenuEntries(MENU_PROFILE_DRAWER, [
-        {
-          id: 'journals',
-          moduleId: JOURNALS_MODULE_ID,
-          text: 'journals.profile_drawer.title',
-          sortOrder: 1540,
-          feature: JournalsFeature.id,
-          icon: 'journal',
-          to: { name: 'Journals' },
-        },
-      ]);
-      registerMenuEntries(MENU_PROFILE_MOBILE_FOOTER, [
-        {
-          id: 'journals-footer',
-          moduleId: JOURNALS_MODULE_ID,
-          text: 'journals.profile_drawer.title',
-          sortOrder: 1540,
-          feature: JournalsFeature.id,
-          icon: 'journal',
-          to: { name: 'Journals' },
-        },
-      ]);
-      registerCharts([
-        {
-          type: CHART_SERIES_JOURNAL_VALUE,
-          label: 'journals.charts.value.label',
-          description: 'journals.charts.value.info',
-          form: TimeSeriesChartForm,
-          formProps: {
-            filter: { type: JournalModel.contentType } satisfies IContentSearchQuery,
-          },
-        },
-      ]);
       registerContentType({
-        type: JournalModel.contentType,
-        modelClass: JournalModel,
-        moduleId: JOURNALS_MODULE_ID,
-        route: ROUTE_JOURNALS_HOME,
-        name: translation('journals.name'),
-        feature: 'journals',
+        type: MessageModel.contentType,
+        moduleId: MESSAGES_MODULE_ID,
+        name: translation('messages.content.name'),
+        icon: 'stream',
+        meta: {
+          isCollaborative: false,
+        },
+        modelClass: MessageModel,
         interfaces: {
           upsert: {
-            createModel: CreateJournalModel,
-            component: () => import('./components/modals/UpsertJournalModal.vue'),
+            createModel: CreateMessageModel,
+            component: () => import('./components/UpsertMessageModal.vue'),
+          },
+          stream: {
+            entryOptions: {
+              layout: StreamEntryLayout.Message,
+            },
+            details: () => import('./components/MessageDetails.vue'),
           },
         },
       });
     },
   } as IModule;
 };
-````
+```
+
+:::info
+The web app is still being moved to the new API. Web modules therefore use the model classes and the `IFeature` and
+`IPermission` definitions re-exported by `@lyvely/web`, not the definitions of the `shared` part. To call the procedures
+of a module, use `v2().module<typeof pollsModule>('polls')`, which is also exported by `@lyvely/web`.
+:::
 
 #### Module `init`
 
@@ -259,6 +294,5 @@ use any pinia stores directly within this function. (This may change in the futu
 :::
 
 :::tip
-Please refer to the [i18n guide](i18n.md#locale-handling-in-the-frontend) for information about handling locales and
-translations in the frontend.
+Please refer to the [i18n guide](i18n.md) for information about handling locales and translations in the frontend.
 :::

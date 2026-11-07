@@ -128,10 +128,14 @@ For a complete list of configuration options, refer to the [Server Configuration
 
 ## Web
 
-To start a Lyvely Web application, you can initialize a `LyvelyWebApp` instance using the `@lyvely/web` package. Below is
-an example of how to initialize the web application:
+To start a Lyvely Web application, create a `LyvelyWebApp` instance from the `@lyvely/web` package and call `init` with
+the selector of the element to mount the app on. Below is an example of how to initialize the web application:
 
 ```typescript
+import 'reflect-metadata';
+import './tailwind.css';
+import { LyvelyWebApp } from '@lyvely/web';
+
 new LyvelyWebApp({
   modules: [
     // Add feature modules here
@@ -140,42 +144,49 @@ new LyvelyWebApp({
   .init('#app')
   .catch((err) => console.error(err));
 ```
+
 The `LyvelyWebApp` constructor accepts the following options:
 
-| Option           | Description                                                                |
-|------------------|----------------------------------------------------------------------------|
-| `modules`        | An array of additional feature modules to include in the application.      |
-| `baseUrl`        | The url of the web application itself. (default: `window.location.origin`) |
-| `apiUrl`         | The url of the backend API (default: `baseUrl/api`)                        |
-| `fallbackLocale` | The fallback locale (default: `en-us`                                      |
-| `env`            | `production` or `development` (default: `production`)                      |
+| Option           | Description                                                                                       |
+|------------------|---------------------------------------------------------------------------------------------------|
+| `modules`        | An array of additional [feature modules](./modules.md) to include in the application.             |
+| `baseUrl`        | The url of the web application itself. (default: `VITE_APP_BASEURL` or `window.location.origin`)  |
+| `apiUrl`         | The absolute url of the `/rpc` endpoint of the server. (default: `VITE_APP_API_URL` or `baseUrl/rpc`) |
+| `fallbackLocale` | The fallback locale, either `en-us` or `de`. (default: `en-us`)                                   |
+| `env`            | `production` or `development`. (default: `VITE_APP_ENV` or `production`)                          |
 
+The url of the WebSocket connection is derived from `apiUrl` by replacing its `/rpc` path with `/ws`, so `apiUrl` must
+end with `/rpc`.
+
+The core modules of the web app, such as authentication, workspaces, content and messages, are always registered and
+are not part of the `modules` option. The messages screens also require the `messagesModule` on the server.
+
+The `init` function returns a promise for the application instance, which provides the `vueApp`, `pinia`, `i18n`,
+`events` and `options` properties. If `init` is called without a selector, use `mount` to mount the app later. The
+`events` emitter emits `app.init.pre`, `app.init.post`, `app.mount.pre` and `app.mount.post`.
+
+### Environment variables
+
+The web app is configured when it is built. Vite includes the following variables in the build, so changing them
+requires a new build:
+
+| Variable           | Description                     |
+|--------------------|---------------------------------|
+| `VITE_APP_API_URL` | The default of the `apiUrl` option.  |
+| `VITE_APP_BASEURL` | The default of the `baseUrl` option. |
+| `VITE_APP_ENV`     | The default of the `env` option.     |
+
+An option passed to the constructor takes precedence over its variable. The default distribution in `apps/web` sets
+`baseUrl` and `env` itself, so only `VITE_APP_API_URL` applies there. In development, `pnpm dev:web` serves the app on
+port 3000 and proxies `/rpc` and `/ws` to `http://localhost:8080`, or to the url in the `LYVELY_API` variable.
+
+:::info
+`@lyvely/web` and `@lyvely/ui` are private workspace packages that are compiled as part of the application, so a custom
+web app must currently live in the monorepository. Use `apps/web` as a template: its `vite.config.ts` contains
+required aliases, and its `tailwind.config.cjs` scans the sources of both packages for the styles they use.
+:::
 
 ### PWA
 
-The `@lyvely/pwa` package integrates a service worker with Progressive Web App (PWA) features, leveraging the 
-[Vite PWA library](https://vite-pwa-org.netlify.app/). It can be implemented as shown in the example below:
-
-```typescript
-new LyvelyWebApp({
-  baseUrl: import.meta.env.VITE_APP_BASEURL || 'http://127.0.0.1:3000',
-  apiUrl: import.meta.env.VITE_APP_API_URL || 'http://127.0.0.1:8080/api'
-  env: import.meta.env.VITE_APP_ENV || 'production',
-  modules: [
-    // Additional feature modules
-    pwaModule(),
-  ],
-})
-  .init('#app')
-  .then((app: LyvelyWebApp) => {
-    const updateSW = registerSW({
-      onNeedRefresh() {
-        app.events.emit('app.need.refresh', updateSW);
-      },
-      onOfflineReady() {
-        app.events.emit('app.offline.ready');
-      },
-    });
-  })
-  .catch((err) => console.error(err));
-```
+Progressive Web App features are not available in this version yet. The `apps/web` application does not register a service worker, so
+it provides no offline support, install prompt or update prompt.
