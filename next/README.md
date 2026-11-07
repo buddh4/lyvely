@@ -118,16 +118,20 @@ await polls.vote({ wid, cid, optionId: 'o1' });
 ```ts
 const lyvely = createLyvelyServer({
   modules: [messagesModule, pollsModule],
-  config: { auth: { jwtSecret }, allowedOrigins, modules: { polls: { allowRevote: false } } },
-  database: process.env.DATABASE_URL,
+  config: { modules: { polls: { allowRevote: false } } },   // optional
   policies: [overridePolicy(ContentWritePolicy, myRule)],   // optional
 });
-await lyvely.start({ port: 8080 });
+await lyvely.start();
 ```
 
-Set `staticRoot` to a built web app to serve it from the same server (`LYVELY_STATIC_ROOT` in `apps/server`). By default
+`@lyvely/core/server` merges its defaults, the environment and `config`, in this order. It reads secrets and values that
+differ per deployment from `DATABASE_URL`, `PORT`, `LYVELY_JWT_SECRET`, `LYVELY_REGISTRATION_MODE`,
+`LYVELY_ALLOWED_ORIGINS`, `LYVELY_CORS_ORIGINS` and `LYVELY_STATIC_ROOT`; everything else is set in `config`. Outside of
+`NODE_ENV=production`, the defaults allow registration, trust `localhost:3000` and use a development secret.
+
+Set `staticRoot` to a built web app to serve it from the same server. By default
 the web app has to share the server's origin, either this way or through a reverse proxy. For a web app on another
-origin, set `config.cors` (`LYVELY_CORS_ORIGINS`), build it with `VITE_APP_API_URL`, and on another site also set
+origin, set `config.cors`, build it with `VITE_APP_API_URL`, and on another site also set
 `auth.cookieSameSite: 'none'`.
 
 `examples/polls-project` does exactly this against the built packages:

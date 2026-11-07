@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTestDatabase } from '@lyvely/core/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config';
 import { createApp } from '../src/lyvely';
 
 /** Sends the path as it is. `fetch` normalizes `..` and encoded dots before they reach the server. */
@@ -40,8 +39,8 @@ describe('static web app', () => {
     writeFileSync(join(root, 'favicon.ico'), 'icon');
     writeFileSync(join(root, 'assets', 'main-abc123.js'), 'console.log(1)');
 
-    const env = loadConfig({ NODE_ENV: 'test', LYVELY_STATIC_ROOT: root });
-    const app = await createApp(env, await createTestDatabase()).start({ port: 0 });
+    const env = { NODE_ENV: 'test', LYVELY_STATIC_ROOT: root };
+    const app = await createApp({ env, database: await createTestDatabase() }).start({ port: 0 });
     port = app.address.port;
     baseUrl = `http://127.0.0.1:${port}`;
     stop = app.stop;
@@ -106,8 +105,8 @@ describe('static web app', () => {
   it('accepts a root that is a symlink itself', async () => {
     const link = join(base, 'current');
     symlinkSync(root, link);
-    const env = loadConfig({ NODE_ENV: 'test', LYVELY_STATIC_ROOT: link });
-    const app = await createApp(env, await createTestDatabase()).start({ port: 0 });
+    const env = { NODE_ENV: 'test', LYVELY_STATIC_ROOT: link };
+    const app = await createApp({ env, database: await createTestDatabase() }).start({ port: 0 });
     const response = await fetch(`http://127.0.0.1:${app.address.port}/assets/main-abc123.js`);
     expect(await response.text()).toBe('console.log(1)');
     await app.stop();
@@ -129,7 +128,7 @@ describe('static web app', () => {
   });
 
   it('fails on start if the folder has no index.html', async () => {
-    const env = loadConfig({ NODE_ENV: 'test', LYVELY_STATIC_ROOT: join(root, 'assets') });
-    await expect(createApp(env, await createTestDatabase()).start({ port: 0 })).rejects.toThrow('No index.html');
+    const env = { NODE_ENV: 'test', LYVELY_STATIC_ROOT: join(root, 'assets') };
+    await expect(createApp({ env, database: await createTestDatabase() }).start({ port: 0 })).rejects.toThrow('No index.html');
   });
 });

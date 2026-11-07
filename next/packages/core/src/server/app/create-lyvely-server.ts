@@ -1,7 +1,7 @@
 import { createDatabase, type Database } from '../db/database';
 import { migrationsTable } from '../db/migrations';
 import { mountModules, type AnyLyvelyModule, type ModuleRouters } from '../modules/define-module';
-import { resolveConfig, type LyvelyConfig } from '../platform/config';
+import { resolveConfig, type LyvelyConfig, type LyvelyEnv } from '../platform/config';
 import { LyvelyPlatform } from '../platform/platform';
 import type { PolicyOverride } from '../platform/policies';
 import { watchEntityChanges } from '../live/entity-changes';
@@ -12,13 +12,16 @@ import { createRpcServer } from './create-rpc-server';
 export interface LyvelyServerOptions<TModules extends readonly AnyLyvelyModule[]> {
   /** Feature modules, in dependency order. Core is always included. */
   modules: TModules;
-  config: LyvelyConfig;
-  /** A PostgreSQL URL, or an existing database (tests pass their own). */
-  database: string | Database;
+  /** Overrides the defaults and the environment. */
+  config?: LyvelyConfig;
+  /** A PostgreSQL URL, or an existing database (tests pass their own). Defaults to `DATABASE_URL`. */
+  database?: string | Database;
   /** Replacements for registered policies. */
   policies?: PolicyOverride[];
-  /** Folder of a built web app to serve next to the API. */
+  /** Folder of a built web app to serve next to the API. Defaults to `LYVELY_STATIC_ROOT`. */
   staticRoot?: string;
+  /** The environment to read from. Defaults to `process.env`. */
+  env?: LyvelyEnv;
 }
 
 export type LyvelyRouter<TModules extends readonly AnyLyvelyModule[]> = typeof coreRouter & ModuleRouters<TModules>;
@@ -26,17 +29,22 @@ export type LyvelyRouter<TModules extends readonly AnyLyvelyModule[]> = typeof c
 export function createLyvelyServer<const TModules extends readonly AnyLyvelyModule[]>(
   options: LyvelyServerOptions<TModules>
 ) {
+  const env = options.env ?? process.env;
+  const databaseSource = options.database ?? env.DATABASE_URL;
+  if (!databaseSource) throw new Error('Set DATABASE_URL or the database option');
+  const staticRoot = options.staticRoot ?? env.LYVELY_STATIC_ROOT;
+
   const router: LyvelyRouter<TModules> = {
     ...coreRouter,
     ...mountModules(options.modules, [coreModule.id, ...Object.keys(coreRouter)]),
   };
   const modules: AnyLyvelyModule[] = [coreModule, ...options.modules];
-  const platform = new LyvelyPlatform(resolveConfig(options.config), modules, options.policies);
+  const platform = new LyvelyPlatform(resolveConfig(options.config, env), modules, options.policies);
   return {
     router,
     platform,
-    async start({ port = 8080, host }: { port?: number; host?: string } = {}) {
-      const database = typeof options.database === 'string' ? createDatabase(options.database) : options.database;
+    async start({ port = Number(env.PORT ?? 8080), host }: { port?: number; host?: string } = {}) {
+      const database = typeof databaseSource === 'string' ? createDatabase(databaseSource) : databaseSource;
       let stopWatching: (() => Promise<void>) | undefined;
       let server: ReturnType<typeof createRpcServer> | undefined;
       const stop = async () => {
@@ -54,7 +62,7 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
         for (const module of modules) {
           await module.setup?.(platform);
         }
-        server = createRpcServer({ router, db: database.db, platform, staticRoot: options.staticRoot });
+        server = createRpcServer({ router, db: database.db, platform, staticRoot });
         return {
           address: await server.listen(port, host),
           platform,

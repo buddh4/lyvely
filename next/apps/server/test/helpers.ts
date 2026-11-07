@@ -3,16 +3,14 @@ import { createHttpClient, createWsClient } from '@lyvely/core/client';
 import { createTestDatabase } from '@lyvely/core/testing';
 import { WebSocket } from 'ws';
 import type { LiveSyncMessage } from '@lyvely/core/shared';
-import { loadConfig } from '../src/config';
 import { createApp, type AppRouter } from '../src/lyvely';
 
 export const ALLOWED_ORIGIN = 'http://allowed.test';
 
 /** Uses PGlite, or a throwaway database on `TEST_DATABASE_URL` if set. */
 export async function startTestServer() {
-  const env = loadConfig({ NODE_ENV: 'test' });
-  env.lyvely.allowedOrigins = [ALLOWED_ORIGIN];
-  const app = await createApp(env, await createTestDatabase()).start({ port: 0 });
+  const env = { NODE_ENV: 'test', LYVELY_ALLOWED_ORIGINS: ALLOWED_ORIGIN };
+  const app = await createApp({ env, database: await createTestDatabase() }).start({ port: 0 });
   return { app, baseUrl: `http://127.0.0.1:${app.address.port}` };
 }
 

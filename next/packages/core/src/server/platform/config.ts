@@ -1,3 +1,4 @@
+import { isArray, mergeWith } from 'lodash-es';
 import { z } from 'zod';
 
 const configSchema = z.object({
@@ -11,7 +12,7 @@ const configSchema = z.object({
   registrationMode: z.enum(['public', 'invite', 'none']).default('none'),
   auth: z.object({
     /** Secret for signing session tokens. */
-    jwtSecret: z.string().min(16),
+    jwtSecret: z.string({ error: 'Set LYVELY_JWT_SECRET or auth.jwtSecret' }).min(16),
     cookieName: z.string().default('lyvely_session'),
     /** Set the `Secure` flag on the session cookie. Enable behind HTTPS. */
     cookieSecure: z.boolean().default(false),
@@ -39,11 +40,38 @@ const configSchema = z.object({
   modules: z.record(z.string(), z.unknown()).default({}),
 });
 
-export type LyvelyConfig = z.input<typeof configSchema>;
-export type ResolvedConfig = z.output<typeof configSchema>;
+type ConfigInput = z.input<typeof configSchema>;
 
-export function resolveConfig(config: LyvelyConfig): ResolvedConfig {
-  const result = configSchema.safeParse(config);
+export type LyvelyConfig = Omit<ConfigInput, 'auth'> & { auth?: Partial<ConfigInput['auth']> };
+export type ResolvedConfig = z.output<typeof configSchema>;
+export type LyvelyEnv = Record<string, string | undefined>;
+
+/** Convenience outside of production. The defaults of the schema are the safe ones. */
+const developmentDefaults: LyvelyConfig = {
+  registrationMode: 'public',
+  auth: { jwtSecret: 'dev-secret-change-me' },
+  allowedOrigins: ['http://localhost:3000'],
+};
+
+const productionDefaults: LyvelyConfig = {
+  auth: { cookieSecure: true },
+};
+
+/** Only secrets and values that differ per deployment; everything else belongs into the configuration. */
+function configFromEnv(env: LyvelyEnv): LyvelyConfig {
+  return {
+    registrationMode: env.LYVELY_REGISTRATION_MODE as LyvelyConfig['registrationMode'],
+    auth: { jwtSecret: env.LYVELY_JWT_SECRET },
+    allowedOrigins: env.LYVELY_ALLOWED_ORIGINS?.split(','),
+    cors: env.LYVELY_CORS_ORIGINS ? { origin: env.LYVELY_CORS_ORIGINS.split(',') } : undefined,
+  };
+}
+
+/** Merges the defaults, the environment and `config`, in this order. Lists are replaced, not combined. */
+export function resolveConfig(config: LyvelyConfig = {}, env: LyvelyEnv = process.env): ResolvedConfig {
+  const defaults = env.NODE_ENV === 'production' ? productionDefaults : developmentDefaults;
+  const merged = mergeWith({}, defaults, configFromEnv(env), config, (_, value) => (isArray(value) ? value : undefined));
+  const result = configSchema.safeParse(merged);
   if (!result.success) throw new Error(`Invalid Lyvely configuration:\n${z.prettifyError(result.error)}`);
   return result.data;
 }

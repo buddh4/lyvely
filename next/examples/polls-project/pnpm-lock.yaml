@@ -522,7 +522,7 @@ packages:
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
   '@lyvely/core@file:../../.packs/lyvely-core-0.0.0.tgz':
-    resolution: {integrity: sha512-+n9t/MCvhjKYfVpTP8pDf1wqrLGVZC9YtUfIatSy6l4AZS16SZ72HwWCESExl0yrnUdbRUKagDh6S0gEtC5VXA==, tarball: file:../../.packs/lyvely-core-0.0.0.tgz}
+    resolution: {integrity: sha512-jXkOxtmiDdYQcgntfuaaAgLRY2c8QahIWDI0RadLs3xlwvLaoFed3oRWWbGeqBc8YVpAD3achy4BPdAkJfH1pA==, tarball: file:../../.packs/lyvely-core-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
       '@electric-sql/pglite': ~0.5.14
@@ -974,6 +974,9 @@ packages:
   lightningcss@1.33.0:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
+
+  lodash-es@4.18.1:
+    resolution: {integrity: sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==}
 
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
@@ -1489,6 +1492,7 @@ snapshots:
       '@orpc/server': 1.16.1(ws@8.22.1)
       drizzle-orm: 0.45.4(@electric-sql/pglite@0.5.14)(pg@8.23.1)
       hono: 4.13.14
+      lodash-es: 4.18.1
       pg: 8.23.1
       uuid: 14.0.3
       ws: 8.22.1
@@ -1946,6 +1950,8 @@ snapshots:
       lightningcss-linux-x64-musl: 1.33.0
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
+
+  lodash-es@4.18.1: {}
 
   magic-string@0.30.21:
     dependencies:

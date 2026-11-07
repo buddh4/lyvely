@@ -3,15 +3,13 @@ import { resolveConfig } from '@lyvely/core/server';
 import { createTestDatabase } from '@lyvely/core/testing';
 import { WebSocket } from 'ws';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config';
 import { createApp } from '../src/lyvely';
 import { signUp } from './helpers';
 
 const WEB_ORIGIN = 'https://app.example.test';
 
-async function start(env: NodeJS.ProcessEnv) {
-  const config = loadConfig({ NODE_ENV: 'test', ...env });
-  const app = await createApp(config, await createTestDatabase()).start({ port: 0 });
+async function start(env: Record<string, string>) {
+  const app = await createApp({ env: { NODE_ENV: 'test', ...env }, database: await createTestDatabase() }).start({ port: 0 });
   return { app, baseUrl: `http://127.0.0.1:${app.address.port}` };
 }
 
@@ -87,10 +85,8 @@ describe('cors', () => {
 
 describe('session cookie', () => {
   it('uses the configured SameSite when signing in and out', async () => {
-    const env = { LYVELY_COOKIE_SAME_SITE: 'none', LYVELY_JWT_SECRET: 'a-secret-for-this-test' };
-    const config = loadConfig({ NODE_ENV: 'test', ...env });
-    config.lyvely.auth.cookieSecure = true;
-    const app = await createApp(config, await createTestDatabase()).start({ port: 0 });
+    const config = { auth: { cookieSecure: true, cookieSameSite: 'none' as const } };
+    const app = await createApp({ config, env: { NODE_ENV: 'test' }, database: await createTestDatabase() }).start({ port: 0 });
     const baseUrl = `http://127.0.0.1:${app.address.port}`;
 
     const alice = await signUp(baseUrl, 'cookie-alice');

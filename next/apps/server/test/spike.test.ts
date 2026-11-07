@@ -1,6 +1,5 @@
 import { once } from 'node:events';
 import { createTestDatabase } from '@lyvely/core/testing';
-import { loadConfig } from '../src/config';
 import { createApp } from '../src/lyvely';
 import { WebSocket } from 'ws';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -42,8 +41,8 @@ describe('auth', () => {
   });
 
   it('refuses registration unless the mode is public', async () => {
-    const env = loadConfig({ NODE_ENV: 'test', LYVELY_REGISTRATION_MODE: 'none' });
-    const closed = await createApp(env, await createTestDatabase()).start({ port: 0 });
+    const env = { NODE_ENV: 'test', LYVELY_REGISTRATION_MODE: 'none' };
+    const closed = await createApp({ env, database: await createTestDatabase() }).start({ port: 0 });
     try {
       await expect(signUp(`http://127.0.0.1:${closed.address.port}`, 'closed-alice')).rejects.toMatchObject({
         code: 'FORBIDDEN',

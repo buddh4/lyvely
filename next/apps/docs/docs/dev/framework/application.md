@@ -34,7 +34,8 @@ console.log(`Lyvely listening on http://localhost:${app.address.port}`);
 ```
 
 :::tip
-The values above are placeholders. In a real project, load the secret and the database URL from the environment.
+The values above are placeholders. In a real project, leave out `jwtSecret` and `database`, and set the
+`LYVELY_JWT_SECRET` and `DATABASE_URL` environment variables instead.
 :::
 
 `createLyvelyServer` accepts the following options:
@@ -42,12 +43,19 @@ The values above are placeholders. In a real project, load the secret and the da
 | Option     | Description                                                                          |
 |------------|--------------------------------------------------------------------------------------|
 | `modules`  | The feature modules of the application, in dependency order. Core is always included. |
-| `config`   | The server configuration.                                                            |
-| `database` | A PostgreSQL connection URL, or an existing `Database` instance.                      |
+| `config`   | Optional server configuration, which overrides the defaults and the environment.      |
+| `database` | A PostgreSQL connection URL, or an existing `Database` instance. (default: `DATABASE_URL`) |
 | `policies` | Optional replacements for registered policies, created with `overridePolicy`.         |
-| `staticRoot` | Folder of a built web app to serve, see [Serving the web app](#serving-the-web-app). |
+| `staticRoot` | Folder of a built web app to serve, see [Serving the web app](#serving-the-web-app). (default: `LYVELY_STATIC_ROOT`) |
+| `env`      | The environment to read from. (default: `process.env`)                                |
 
-The `start` function accepts an optional `port` (default: `8080`) and `host`. It runs the following steps in order:
+The application merges its configuration in the following order:
+
+1. Default configuration, which is stricter if `NODE_ENV` is set to `production`.
+2. Environment variables, such as `LYVELY_JWT_SECRET`.
+3. Configuration object provided by the `config` option.
+
+The `start` function accepts an optional `port` (default: `PORT` or `8080`) and `host`. It runs the following steps in order:
 
 1. Applies the migrations of the core module, followed by the migrations of each feature module.
 2. Starts watching the database for changes, which are sent to connected clients as live updates.
@@ -74,7 +82,7 @@ paths. To host the web app on another origin, enable CORS with the `cors` config
 config: {
   cors: { origin: ['https://app.example.com'] },
   // Only required if the web app is on another site, not just another subdomain.
-  auth: { jwtSecret, cookieSecure: true, cookieSameSite: 'none' },
+  auth: { cookieSecure: true, cookieSameSite: 'none' },
 }
 ```
 
