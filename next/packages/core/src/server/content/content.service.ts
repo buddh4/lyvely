@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lt, lte, notInArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lt, lte, notInArray, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
@@ -45,6 +45,7 @@ export function toContentModel<TType extends string = string, TConfig = unknown,
       streamSort: row.streamAt.getTime(),
       visibility: row.visibility,
       archived: false,
+      childCount: row.childCount,
     },
     tagIds: [],
     config: row.config as TConfig,
@@ -188,24 +189,31 @@ export async function createContent<TType extends string, TConfig, TState, TCrea
   }
 
   const parts = definition.build(input);
-  const [row] = await context.db
-    .insert(content)
-    .values({
-      wid: context.workspace.id,
-      oid: context.workspace.oid,
-      type: definition.type,
-      title: parts.title ?? null,
-      text: parts.text ?? null,
-      config: parts.config,
-      state: parts.state,
-      visibility: roleLevel(definition.visibility ?? 'member'),
-      createdBy: context.user.id,
-      parentId: parentId ?? null,
-      // Milliseconds, like the stream cursor; the column default would store microseconds.
-      streamAt: new Date(),
-    })
-    .returning();
-  if (!row) throw new Error('Content insert returned no row');
+  const row = await context.db.transaction(async (tx) => {
+    const [inserted] = await tx
+      .insert(content)
+      .values({
+        wid: context.workspace.id,
+        oid: context.workspace.oid,
+        type: definition.type,
+        title: parts.title ?? null,
+        text: parts.text ?? null,
+        config: parts.config,
+        state: parts.state,
+        visibility: roleLevel(definition.visibility ?? 'member'),
+        createdBy: context.user.id,
+        parentId: parentId ?? null,
+        // Milliseconds, like the stream cursor; the column default would store microseconds.
+        streamAt: new Date(),
+      })
+      .returning();
+    if (!inserted) throw new Error('Content insert returned no row');
+
+    if (parentId) {
+      await changeChildCount(tx, parentId, 1);
+    }
+    return inserted;
+  });
 
   await afterWrite(context, 'created', row);
   return ok(toContentModel(row));
@@ -237,12 +245,27 @@ export async function setContentParts<TType extends string, TConfig, TState>(
 
 /** Soft-deletes content. */
 export async function deleteContent(context: WriteContext, row: ContentRow): Promise<void> {
-  const [deleted] = await context.db
-    .update(content)
-    .set({ deletedAt: new Date() })
-    .where(eq(content.id, row.id))
-    .returning();
+  const deleted = await context.db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(content)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(content.id, row.id), isNull(content.deletedAt)))
+      .returning();
+
+    if (updated?.parentId) {
+      await changeChildCount(tx, updated.parentId, -1);
+    }
+    return updated;
+  });
   await afterWrite(context, 'deleted', deleted ?? row);
+}
+
+/** Changes a parent's reply count. A reply doesn't edit its parent, so `updatedAt` stays as it is. */
+async function changeChildCount(db: Db, parentId: string, change: 1 | -1) {
+  await db
+    .update(content)
+    .set({ childCount: sql`${content.childCount} + ${change}`, updatedAt: sql`${content.updatedAt}` })
+    .where(eq(content.id, parentId));
 }
 
 const events: Record<ContentChangeAction, EventDefinition<ContentEventPayload>> = {

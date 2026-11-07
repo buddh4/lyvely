@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { unwrapOrThrow } from '../rpc/errors';
-import { authedProcedure, publicProcedure } from '../rpc/procedures';
+import { publicProcedure } from '../rpc/procedures';
 import { authenticate, registerUser } from './auth.service';
 import { clearSessionCookie, createSessionToken, setSessionCookie } from './session';
 
@@ -31,7 +31,8 @@ export const authRouter = {
     return user;
   }),
 
-  logout: authedProcedure.handler(({ context }) =>
+  /** Public, so clients can also clear a session that expired or belongs to a deleted user. */
+  logout: publicProcedure.handler(({ context }) =>
     clearSessionCookie(context)
   ),
 

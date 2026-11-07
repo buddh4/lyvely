@@ -32,6 +32,20 @@ describe('auth', () => {
     expect(await alice.rpc.auth.me()).toMatchObject({ id: alice.user.id });
   });
 
+  it('signs out without a valid session', async () => {
+    const alice = await signUp(server.baseUrl, 'logout-alice');
+    await alice.rpc.auth.logout();
+    await expect(alice.rpc.auth.logout()).resolves.toBeUndefined();
+
+    const response = await fetch(`${server.baseUrl}/rpc/auth/logout`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': 'orpc', cookie: 'lyvely_session=not-a-valid-token' },
+      body: '{"json":null}',
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
+  });
+
   it('rejects a duplicate email', async () => {
     await signUp(server.baseUrl, 'auth-dup');
     await expect(signUp(server.baseUrl, 'auth-dup')).rejects.toMatchObject({
@@ -81,6 +95,23 @@ describe('messages', () => {
 
     await alice.rpc.messages.delete({ wid, cid: created.id });
     await expect(alice.rpc.messages.get({ wid, cid: created.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('counts the replies of content', async () => {
+    const alice = await signUp(server.baseUrl, 'reply-count-alice');
+    const wid = alice.workspace.id;
+    const parent = await alice.rpc.messages.create({ wid, data: { text: 'parent' } });
+    expect(parent.meta.childCount).toBe(0);
+
+    const first = await alice.rpc.messages.create({ wid, parentId: parent.id, data: { text: 'first' } });
+    await alice.rpc.messages.create({ wid, parentId: parent.id, data: { text: 'second' } });
+    const counted = await alice.rpc.messages.get({ wid, cid: parent.id });
+    expect(counted.meta.childCount).toBe(2);
+    expect(counted.meta.updatedAt).toEqual(parent.meta.updatedAt);
+
+    await alice.rpc.messages.delete({ wid, cid: first.id });
+    await expect(alice.rpc.messages.delete({ wid, cid: first.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect((await alice.rpc.messages.get({ wid, cid: parent.id })).meta.childCount).toBe(1);
   });
 
   it('pages through the stream with a cursor, newest first', async () => {

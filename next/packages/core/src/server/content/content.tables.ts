@@ -1,4 +1,4 @@
-import { index, jsonb, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { index, integer, jsonb, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { workspaceColumns } from '../workspaces/workspaces.tables';
 import { users } from '../users/users.tables';
 
@@ -15,6 +15,8 @@ export const content = pgTable(
     ...workspaceColumns(),
     type: text('type').notNull(),
     parentId: uuid('parent_id'),
+    /** Replies that are not deleted. Stored so that a reply changes this row, which updates live clients. */
+    childCount: integer('child_count').notNull().default(0),
     title: text('title'),
     text: text('text'),
     config: jsonb('config').$type<unknown>().notNull().default({}),

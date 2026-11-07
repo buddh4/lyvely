@@ -18,8 +18,8 @@ import { useAppConfigStore } from '../../app-config';
 export const authGuard: NavigationGuardWithThis<undefined> = async (to, from, next) => {
   const authStore = useAuthStore();
 
-  // Pending logout required.
-  if (authStore.hasLogoutToken()) return next(PATH_LOGOUT);
+  // Pending logout required. The logout route itself retries it.
+  if (authStore.hasLogoutToken() && to.path !== PATH_LOGOUT) return next(PATH_LOGOUT);
 
   // Restrict access for users which require email verification.
   if (

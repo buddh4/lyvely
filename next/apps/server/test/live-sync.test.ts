@@ -94,6 +94,8 @@ it('watches new root content without a snapshot', async () => {
     await sync.subscribe({ key: 'new', entity: 'content', scope: 'workspace', params: { wid }, filter: [{ parentId: null }], snapshot: false });
     await alice.rpc.messages.create({ wid, data: { text: 'reply' }, parentId: existing.id });
     const root = await alice.rpc.messages.create({ wid, data: { text: 'new root' } });
+    // The reply itself doesn't match, but it changes the count of its root parent.
+    expect(await sync.nextFor('new')).toMatchObject({ kind: 'sync.upsert', model: { id: existing.id, meta: { childCount: 1 } } });
     const message = await sync.nextFor('new');
     expect(message).toMatchObject({ kind: 'sync.upsert', model: { id: root.id, meta: { parentId: null } } });
   } finally { ws.close(); }

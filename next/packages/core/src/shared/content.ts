@@ -19,8 +19,8 @@ export interface ContentMeta {
   visibility: number;
   /** Archiving is not ported yet; always `false`. */
   archived: boolean;
-  /** Number of replies. Not ported yet, so it is never set. */
-  childCount?: number;
+  /** Number of replies, including replies the viewer can't see. */
+  childCount: number;
 }
 
 /**
