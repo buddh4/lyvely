@@ -55,8 +55,7 @@ export default () => {
               ? 'content.actions.confirm.restore'
               : 'content.actions.confirm.archive',
           }),
-        // Archiving is not ported yet.
-        condition: false,
+        condition: canWriteContent(content),
         sortOrder: 1000,
         icon: content.meta.archived ? 'restore' : 'archive',
         text: content.meta.archived ? 'content.actions.restore' : 'content.actions.archive',

@@ -17,7 +17,6 @@ export interface ContentMeta {
   streamSort: number;
   /** Role level that may see the content. */
   visibility: number;
-  /** Archiving is not ported yet; always `false`. */
   archived: boolean;
   /** Number of replies, including replies the viewer can't see. */
   childCount: number;

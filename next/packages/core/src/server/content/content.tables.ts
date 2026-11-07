@@ -30,6 +30,8 @@ export const content = pgTable(
       .references(() => users.id),
     /** Sort key of the workspace stream; bumped when content should move to the top. */
     streamAt: timestamp('stream_at', { withTimezone: true }).defaultNow().notNull(),
+    /** Archived content stays readable, but streams only show it when asked for archived content. */
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (t) => [

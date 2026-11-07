@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { publicProcedure, requireWorkspace } from '../rpc/procedures';
+import { authedProcedure, publicProcedure, requireWorkspace } from '../rpc/procedures';
 import { zId } from '@/shared';
 import { requireContent } from './content.middleware';
-import { loadStreamHead, loadStreamTail, toContentModel } from './content.service';
+import { loadStreamHead, loadStreamTail, setContentParts, toContentModel } from './content.service';
 
 const streamState = z.object({
   head: z.number().optional(),
@@ -25,6 +25,8 @@ export const contentRouter = {
         parentId: zId.optional(),
         /** Only content with any of these tags. */
         tagIds: z.array(zId).max(20).optional(),
+        /** Only archived content instead of only content that isn't archived. */
+        archived: z.boolean().optional(),
         direction: z.enum(['tail', 'head']).default('tail'),
         state: streamState.default({}),
         batchSize: z.number().int().min(1).max(100).default(25),
@@ -42,4 +44,17 @@ export const contentRouter = {
     .use(requireWorkspace(), (input) => input.wid)
     .use(requireContent('read'), (input) => input.cid)
     .handler(({ context }) => toContentModel(context.content)),
+
+  /** Archives content of any type. Needs the same rights as editing it. */
+  archive: authedProcedure
+    .input(z.object({ wid: zId, cid: zId }))
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requireContent('write'), (input) => input.cid)
+    .handler(({ context }) => setContentParts(context, context.content, { archivedAt: new Date() })),
+
+  restore: authedProcedure
+    .input(z.object({ wid: zId, cid: zId }))
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requireContent('write'), (input) => input.cid)
+    .handler(({ context }) => setContentParts(context, context.content, { archivedAt: null })),
 };

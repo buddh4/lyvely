@@ -1,6 +1,7 @@
 import { once } from 'lodash-es';
 import { IContentClient } from './content.endpoint';
 import repository from './content.repository';
+import { resolvePid, v2 } from '../../bridge/v2.bridge';
 import { IProfileApiRequestOptions, unwrapResponse } from '../../endpoints';
 import { ContentModel, ContentSearchResult, UpdateTaskListItemModel } from '../models';
 import { getContentModelType } from '../registries';
@@ -34,11 +35,11 @@ export class ContentClient implements IContentClient {
   }
 
   async archive(cid: string, options?: IProfileApiRequestOptions): Promise<void> {
-    return unwrapResponse(repository.archive(cid, options));
+    await v2().core.content.archive({ wid: resolvePid(options), cid });
   }
 
   async restore(cid: string, options?: IProfileApiRequestOptions): Promise<void> {
-    return unwrapResponse(repository.restore(cid, options));
+    await v2().core.content.restore({ wid: resolvePid(options), cid });
   }
 
   async updateTaskListItem(

@@ -44,3 +44,19 @@ it('only creates new tags for those who may manage them', async () => {
   expect(message.tagIds).toHaveLength(1);
   await expect(bob.rpc.tags.create({ wid, name: 'Mine' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
 });
+
+it('archives content out of the stream and restores it', async () => {
+  const alice = await signUp(server.baseUrl, 'archive-alice');
+  const bob = await signUp(server.baseUrl, 'archive-bob');
+  const wid = alice.workspace.id;
+  await alice.rpc.workspaces.setMember({ wid, email: 'archive-bob@lyvely.test', role: 'member' });
+  const message = await alice.rpc.messages.create({ wid, data: { text: 'old news' } });
+
+  await expect(bob.rpc.content.archive({ wid, cid: message.id })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  expect(await alice.rpc.content.archive({ wid, cid: message.id })).toMatchObject({ meta: { archived: true } });
+  expect((await alice.rpc.content.stream({ wid })).models).toEqual([]);
+  expect((await alice.rpc.content.stream({ wid, archived: true })).models.map((m) => m.id)).toEqual([message.id]);
+
+  await alice.rpc.content.restore({ wid, cid: message.id });
+  expect((await alice.rpc.content.stream({ wid })).models.map((m) => m.id)).toEqual([message.id]);
+});

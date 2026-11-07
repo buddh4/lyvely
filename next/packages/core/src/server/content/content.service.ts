@@ -1,4 +1,4 @@
-import { and, arrayOverlaps, asc, desc, eq, gte, isNull, lt, lte, notInArray, sql } from 'drizzle-orm';
+import { and, arrayOverlaps, asc, desc, eq, gte, isNotNull, isNull, lt, lte, notInArray, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
@@ -47,7 +47,7 @@ export function toContentModel<TType extends string = string, TConfig = unknown,
       parentId: row.parentId,
       streamSort: row.streamAt.getTime(),
       visibility: row.visibility,
-      archived: false,
+      archived: !!row.archivedAt,
       childCount: row.childCount,
     },
     tagIds: row.tagIds,
@@ -104,6 +104,8 @@ export interface StreamQuery {
   parentId: string | null;
   /** Only content with any of these tags. */
   tagIds?: string[];
+  /** Only archived content instead of only content that isn't archived. */
+  archived?: boolean;
   state: StreamState;
   batchSize: number;
 }
@@ -176,7 +178,8 @@ function streamConditions(query: StreamQuery) {
     isNull(content.deletedAt),
     gte(content.visibility, roleLevel(query.role)),
     query.parentId ? eq(content.parentId, query.parentId) : isNull(content.parentId),
-    query.tagIds?.length ? arrayOverlaps(content.tagIds, query.tagIds) : undefined
+    query.tagIds?.length ? arrayOverlaps(content.tagIds, query.tagIds) : undefined,
+    query.archived ? isNotNull(content.archivedAt) : isNull(content.archivedAt)
   );
 }
 
@@ -247,7 +250,14 @@ export async function updateContent<TType extends string, TConfig, TState, TUpda
 export async function setContentParts<TType extends string, TConfig, TState>(
   context: WriteContext,
   row: ContentRow,
-  changes: Partial<{ title: string | null; text: string | null; config: TConfig; state: TState; tagIds: string[] }>
+  changes: Partial<{
+    title: string | null;
+    text: string | null;
+    config: TConfig;
+    state: TState;
+    tagIds: string[];
+    archivedAt: Date | null;
+  }>
 ): Promise<ContentModel<TType, TConfig, TState>> {
   const [updated] = await context.db.update(content).set(changes).where(eq(content.id, row.id)).returning();
   if (!updated) throw new Error('Content update returned no row');
