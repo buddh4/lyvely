@@ -19,6 +19,13 @@ describe('resolveConfig', () => {
     expect(config.allowedOrigins).toEqual([]);
   });
 
+  it('prints mails outside of production and needs a transport in production', () => {
+    expect(resolveConfig({}, {}).mail.url).toBe('console');
+    expect(resolveConfig({ auth: { jwtSecret } }, { NODE_ENV: 'production' }).mail.url).toBeUndefined();
+    const env = { NODE_ENV: 'production', LYVELY_SMTP_URL: 'smtp://mail.test' };
+    expect(resolveConfig({ auth: { jwtSecret } }, env).mail.url).toBe('smtp://mail.test');
+  });
+
   it('requires a secret in production', () => {
     expect(() => resolveConfig({}, { NODE_ENV: 'production' })).toThrow('Set LYVELY_JWT_SECRET');
   });

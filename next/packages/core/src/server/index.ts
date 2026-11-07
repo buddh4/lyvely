@@ -17,6 +17,7 @@ export * from './live/live-sync';
 export * from './content/content.live';
 export * from './workspaces/workspaces.live';
 export * from './users/users.live';
+export * from './mail/mailer';
 export * from './platform/config';
 export * from './platform/events';
 export * from './platform/policies';

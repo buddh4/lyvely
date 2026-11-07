@@ -5,6 +5,7 @@ import type { AnyLyvelyModule, LyvelyModule } from '../modules/define-module';
 import type { WorkspaceSettings } from '../workspaces/workspaces.tables';
 import { hasRole, isGrantable, type Feature, type Permission, type WorkspaceRole } from '@/shared';
 import type { ResolvedConfig } from './config';
+import { Mailer, type MailTransport } from '../mail/mailer';
 import { EventBus } from './events';
 import type { Policy, PolicyOverride } from './policies';
 
@@ -16,6 +17,7 @@ export class LyvelyPlatform {
   readonly live = new LiveBus();
   /** Entity subscriptions of connected clients. */
   readonly liveSync = new LiveSync();
+  readonly mail: Mailer;
   readonly modules: readonly AnyLyvelyModule[];
 
   private readonly permissions = new Map<string, Permission>();
@@ -26,8 +28,10 @@ export class LyvelyPlatform {
   constructor(
     readonly config: ResolvedConfig,
     modules: readonly AnyLyvelyModule[],
-    policyOverrides: readonly PolicyOverride[] = []
+    policyOverrides: readonly PolicyOverride[] = [],
+    mailTransport?: MailTransport
   ) {
+    this.mail = new Mailer(config.mail, mailTransport);
     this.modules = modules;
     const errors: string[] = [];
 

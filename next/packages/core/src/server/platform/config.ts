@@ -36,6 +36,12 @@ const configSchema = z.object({
     /** Response headers readable by the web app. */
     exposedHeaders: z.array(z.string()).default([]),
   }).optional(),
+  mail: z.object({
+    /** Sender of all mails. */
+    from: z.string().default('Lyvely <noreply@localhost>'),
+    /** SMTP connection URL, or `console` to print mails. Sending fails without it. */
+    url: z.string().optional(),
+  }).prefault({}),
   /** Configuration per module id, validated against each module's `config` schema. */
   modules: z.record(z.string(), z.unknown()).default({}),
 });
@@ -51,6 +57,7 @@ const developmentDefaults: LyvelyConfig = {
   registrationMode: 'public',
   auth: { jwtSecret: 'dev-secret-change-me' },
   allowedOrigins: ['http://localhost:3000'],
+  mail: { url: 'console' },
 };
 
 const productionDefaults: LyvelyConfig = {
@@ -63,6 +70,7 @@ function configFromEnv(env: LyvelyEnv): LyvelyConfig {
     registrationMode: env.LYVELY_REGISTRATION_MODE as LyvelyConfig['registrationMode'],
     auth: { jwtSecret: env.LYVELY_JWT_SECRET },
     allowedOrigins: env.LYVELY_ALLOWED_ORIGINS?.split(','),
+    mail: { from: env.LYVELY_MAIL_FROM, url: env.LYVELY_SMTP_URL },
     cors: env.LYVELY_CORS_ORIGINS ? { origin: env.LYVELY_CORS_ORIGINS.split(',') } : undefined,
   };
 }
