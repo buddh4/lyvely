@@ -30,8 +30,8 @@ export function contentProcedure<TShape extends z.ZodRawShape>(
 /**
  * Generates `create`, `update`, `delete`, `get` and `list` procedures for a content type.
  *
- * Every write publishes a `content.changed` live event and a server-side content event, so modules need no
- * live-update code for basic CRUD. Spread the result into a module router next to the type's domain procedures.
+ * Every write emits a server-side content event, and clients syncing the content receive it through `live.sync`,
+ * so modules need no live-update code for basic CRUD. Spread the result into a module router next to the type's domain procedures.
  */
 export function contentCrud<
   TType extends string,

@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { ContentTypeDefinition, Feature, Permission } from '@/shared';
+import type { LiveEntityDefinition } from '../live/live-entity';
 import type { LyvelyPlatform } from '../platform/platform';
 import type { Policy } from '../platform/policies';
 
@@ -20,6 +21,8 @@ export interface LyvelyModule<
   permissions?: Permission[];
   features?: Feature[];
   policies?: Policy<any>[];
+  /** Tables clients can watch through `live.sync`; see `LiveEntityOf`. */
+  liveEntities?: LiveEntityDefinition[];
   /** Schema of the module's entry in `config.modules`. Use defaults so the entry can be omitted. */
   config?: TConfig;
   /** Absolute path of the module's drizzle migrations folder, see `findMigrations`. */

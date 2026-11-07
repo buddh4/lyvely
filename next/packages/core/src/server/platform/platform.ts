@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LiveBus } from '../live/live.bus';
+import { LiveSync } from '../live/live-sync';
 import type { AnyLyvelyModule, LyvelyModule } from '../modules/define-module';
 import type { WorkspaceSettings } from '../workspaces/workspaces.tables';
 import { hasRole, isGrantable, type Feature, type Permission, type WorkspaceRole } from '@/shared';
@@ -13,6 +14,8 @@ import type { Policy, PolicyOverride } from './policies';
 export class LyvelyPlatform {
   readonly events = new EventBus();
   readonly live = new LiveBus();
+  /** Entity subscriptions of connected clients. */
+  readonly liveSync = new LiveSync();
   readonly modules: readonly AnyLyvelyModule[];
 
   private readonly permissions = new Map<string, Permission>();
@@ -37,6 +40,10 @@ export class LyvelyPlatform {
       const features = [...(module.features ?? []), ...(module.contentTypes ?? []).flatMap((t) => t.feature ?? [])];
       for (const feature of features) {
         register(this.features, feature, 'feature');
+      }
+
+      for (const entity of module.liveEntities ?? []) {
+        this.liveSync.register(entity);
       }
 
       for (const policy of module.policies ?? []) {

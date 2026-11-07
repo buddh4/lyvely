@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { createHttpClient, createWsClient } from '@lyvely/core/client';
 import { createTestDatabase } from '@lyvely/core/testing';
 import { WebSocket } from 'ws';
+import type { LiveSyncMessage } from '@lyvely/core/shared';
 import { loadConfig } from '../src/config';
 import { createApp, type AppRouter } from '../src/lyvely';
 
@@ -87,4 +88,64 @@ export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
     promise,
     new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`Timed out after ${ms} ms`)), ms)),
   ]);
+}
+
+type WsRpc = ReturnType<typeof createWsClient<AppRouter>>;
+
+/** Opens a `live.sync` session and buffers its messages. */
+export async function openSync(rpc: WsRpc) {
+  const stream = await rpc.live.sync();
+  const messages: LiveSyncMessage[] = [];
+  let notify: (() => void) | undefined;
+  let ended = false;
+  void (async () => {
+    try {
+      for await (const message of stream) {
+        messages.push(message);
+        notify?.();
+      }
+    } catch {
+      // The socket closed.
+    } finally {
+      ended = true;
+      notify?.();
+    }
+  })();
+
+  /** Waits for the next message matching `predicate`; earlier, non-matching messages are dropped. */
+  async function next(predicate: (message: LiveSyncMessage) => boolean = () => true): Promise<LiveSyncMessage> {
+    const deadline = Date.now() + 2_000;
+    for (;;) {
+      const index = messages.findIndex(predicate);
+      if (index >= 0) {
+        const [message] = messages.splice(0, index + 1).slice(-1);
+        return message!;
+      }
+      if (ended) throw new Error('Sync stream ended');
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error('Timed out waiting for a sync message');
+      await new Promise<void>((resolve) => {
+        notify = resolve;
+        setTimeout(resolve, remaining);
+      });
+    }
+  }
+
+  const ready = await next();
+  if (ready.kind !== 'sync.ready') throw new Error('Expected sync.ready first');
+  const sessionId = ready.sessionId;
+
+  return {
+    sessionId,
+    next,
+    /** The next message for a subscription key. */
+    nextFor: (key: string) => next((message) => ('key' in message && message.key === key) ||
+      ('keys' in message && message.keys.includes(key))),
+    /** Messages received but not yet taken. */
+    pending: () => [...messages],
+    subscribe: (input: Omit<Parameters<WsRpc['live']['subscribe']>[0], 'sessionId'>) =>
+      rpc.live.subscribe({ sessionId, ...input }),
+    unsubscribe: (key: string) => rpc.live.unsubscribe({ sessionId, key }),
+    stop: () => stream.return(undefined),
+  };
 }

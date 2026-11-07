@@ -4,7 +4,7 @@
     "experimentalDecorators": true,
     "jsx": "preserve",
     "types": ["node", "vite/client"],
-    "paths": { "@/shared": ["../core/src/shared/index.ts"], "@/*": ["./src/*"] }
+    "paths": { "@/shared": ["../core/src/shared/index.ts"], "@/server/*": ["../core/src/server/*"], "@/*": ["./src/*"] }
   },
   "include": ["src"]
 }

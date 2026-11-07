@@ -99,6 +99,12 @@ export async function setMembership(db: Db, wid: string, uid: string, role: Memb
     .onConflictDoUpdate({ target: [memberships.wid, memberships.uid], set: { role } });
 }
 
+/** The user's role in each workspace they are a member of. */
+export async function listMembershipRoles(db: Db, uid: string): Promise<Map<string, MembershipRole>> {
+  const rows = await db.select({ wid: memberships.wid, role: memberships.role }).from(memberships).where(eq(memberships.uid, uid));
+  return new Map(rows.map((row) => [row.wid, row.role]));
+}
+
 export async function listUserWorkspaces(db: Db, uid: string) {
   return db
     .select({ workspace: workspaces, role: memberships.role })

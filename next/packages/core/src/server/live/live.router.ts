@@ -1,38 +1,48 @@
-import { getWorkspaceAccess } from '../workspaces/workspaces.service';
-import { loadEntitySnapshot } from './entity-query';
-import { entitySubscriptionSchema, type EntitySnapshot } from '@/shared';
+import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { authedProcedure, publicProcedure, requireWorkspace } from '../rpc/procedures';
-import { canSee, zId, type LiveReadyEvent, type WorkspaceLiveEvent, type UserLiveEvent } from '@/shared';
+import { getWorkspaceAccess } from '../workspaces/workspaces.service';
+import { authedProcedure, publicProcedure, requireWorkspace, type SessionContext } from '../rpc/procedures';
+import {
+  canSee,
+  liveSubscribeSchema,
+  zId,
+  type LiveReadyEvent,
+  type LiveSyncMessage,
+  type UserLiveEvent,
+  type WorkspaceLiveEvent,
+} from '@/shared';
+
+function findSession(context: SessionContext, sessionId: string) {
+  const session = context.platform.liveSync.findSession(sessionId, context.user?.id);
+  if (!session) throw new ORPCError('NOT_FOUND', { message: 'Live session not found' });
+  return session;
+}
 
 export const liveRouter = {
-  /** Snapshots replace query membership, including entities that leave a filter or lose visibility. */
-  entities: publicProcedure.input(entitySubscriptionSchema)
-    .use(requireWorkspace(), (input) => input.wid)
-    .handler(async function* ({ context, input, signal }): AsyncGenerator<EntitySnapshot> {
-      const events = context.platform.live.subscribeEntities(input.table, input.wid, signal);
-      const snapshot = async (): Promise<EntitySnapshot> => {
-        const revision = context.platform.live.entityRevision;
-        return { kind: 'entities.snapshot', table: input.table, wid: input.wid,
-          source: context.platform.live.entitySource, revision,
-          entities: await loadEntitySnapshot(context, input) };
-      };
-      try {
-        const initial = await snapshot();
-        let previous = JSON.stringify(initial.entities);
-        yield initial;
-        for await (const event of events) {
-          const next = await snapshot();
-          const serialized = JSON.stringify(next.entities);
-          // Unrelated writes in the same table/workspace do not need to update this query's consumers.
-          if (event.resync || serialized !== previous) {
-            previous = serialized;
-            yield next;
-          }
-        }
-      } finally {
-        await events.return?.();
-      }
+  /**
+   * The entity sync stream of one client. Starts with `sync.ready`, whose `sessionId` `subscribe` and
+   * `unsubscribe` take. Signed-in users are subscribed to their user (`$user`) and workspaces (`$workspaces`).
+   */
+  sync: publicProcedure.handler(async function* ({ context, signal }): AsyncGenerator<LiveSyncMessage> {
+    const sync = context.platform.liveSync;
+    const session = await sync.openSession({ db: context.db, platform: context.platform, user: context.user });
+    try {
+      yield* session.messages(signal);
+    } finally {
+      sync.closeSession(session);
+    }
+  }),
+
+  /** Adds or replaces a subscription of a sync session. Its snapshot, if requested, arrives on the stream. */
+  subscribe: publicProcedure.input(liveSubscribeSchema).handler(async ({ context, input }) => {
+    const { sessionId, ...options } = input;
+    await context.platform.liveSync.subscribe(findSession(context, sessionId), options);
+  }),
+
+  unsubscribe: publicProcedure
+    .input(z.object({ sessionId: z.uuid(), key: z.string() }))
+    .handler(async ({ context, input }) => {
+      await context.platform.liveSync.unsubscribe(findSession(context, input.sessionId), input.key);
     }),
 
   /**

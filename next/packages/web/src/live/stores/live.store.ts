@@ -1,23 +1,20 @@
 import { onScopeDispose, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { useEventBus } from '../../core';
-import {
-  ContentUpdateStateLiveEvent,
-  type ILiveEvent,
-  v2RpcUrl,
-} from '@lyvely/legacy-interface';
+import { type ILiveEvent, v2RpcUrl } from '@lyvely/legacy-interface';
 import { createLyvelyWsClient, type LyvelyClient } from '@lyvely/core/client';
-import { isContentChangedEvent } from '@lyvely/core/shared';
 import { useProfileStore } from '../../profiles';
 import { useAuthStore } from '../../auth';
+import type { LiveSyncTransport } from '../live-sync';
 
 const RETRY_MS = 2_000;
 
 type V2LiveEvent = { kind: string; [key: string]: unknown };
 
 /**
- * Live events over the v2 WebSocket, emitted on the event bus as v1 events (`live.<module>.<name>`), so v1 stores
- * and components keep listening with `on()`. Global and content topics are not ported yet.
+ * Custom module and user events over the v2 WebSocket, emitted on the event bus as v1 events
+ * (`live.<module>.<name>`), so v1 stores and components keep listening with `on()`. Entities are synced by
+ * `useLiveSyncStore` over the same socket. Global and content topics are not ported yet.
  */
 export const useLiveStore = defineStore('live', () => {
   const profileStore = useProfileStore();
@@ -85,15 +82,12 @@ export const useLiveStore = defineStore('live', () => {
   /** Keeps a subscription open, resubscribing after the socket closed. */
   async function follow(
     open: (client: LyvelyClient, signal: AbortSignal) => Promise<AsyncIterable<V2LiveEvent>>,
-    signal: AbortSignal,
-    onReady?: () => void
+    signal: AbortSignal
   ) {
     while (!signal.aborted) {
       try {
         for await (const event of await open(await liveClient(), signal)) {
-          if (event.kind === 'live.ready') {
-            onReady?.();
-          } else {
+          if (event.kind !== 'live.ready') {
             emitLocalLiveEvent(toV1Event(event));
           }
         }
@@ -105,9 +99,12 @@ export const useLiveStore = defineStore('live', () => {
     }
   }
 
-  async function openEntitySubscription(input: Parameters<LyvelyClient['core']['live']['entities']>[0], signal: AbortSignal) {
-    return (await liveClient()).core.live.entities(input, { signal });
-  }
+  /** Entity sync over the shared socket, see `useLiveSyncStore`. */
+  const syncTransport: LiveSyncTransport = {
+    open: async (signal) => (await liveClient()).core.live.sync(undefined, { signal }),
+    subscribe: async (input) => (await liveClient()).core.live.subscribe(input),
+    unsubscribe: async (input) => (await liveClient()).core.live.unsubscribe(input),
+  };
 
   function addProfileSubscription(pid: string, _topic?: string) {
     if (profileSubscriptions.has(pid)) return;
@@ -115,9 +112,7 @@ export const useLiveStore = defineStore('live', () => {
     profileSubscriptions.set(pid, controller);
     void follow(
       (client, signal) => client.core.live.workspace({ wid: pid }, { signal }) as Promise<AsyncIterable<V2LiveEvent>>,
-      controller.signal,
-      // Replace snapshots after reconnecting: missed changes can include edits and deletions.
-      () => emitLocalLiveEvent({ module: 'content', name: 'resync', pid } as ILiveEvent)
+      controller.signal
     );
   }
 
@@ -154,17 +149,6 @@ export const useLiveStore = defineStore('live', () => {
 
   /** Maps v2 events to v1's `module` and `name`, e.g. `polls.voted` to module `polls`, name `voted`. */
   function toV1Event(event: V2LiveEvent): ILiveEvent {
-    if (isContentChangedEvent(event)) {
-      return {
-        module: 'content',
-        name: ContentUpdateStateLiveEvent.eventName,
-        pid: event.wid,
-        cid: event.cid,
-        parentId: event.model?.meta.parentId ?? undefined,
-        streamSort: event.model?.meta.streamSort,
-        updatesAvailable: true,
-      } as ILiveEvent;
-    }
     const [module = '', ...name] = event.kind.split('.');
     return { ...event, module, name: name.join('.') } as ILiveEvent;
   }
@@ -195,7 +179,7 @@ export const useLiveStore = defineStore('live', () => {
 
   return {
     init,
-    openEntitySubscription,
+    syncTransport,
     on,
     off,
     addGlobalSubscription,

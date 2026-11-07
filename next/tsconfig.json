@@ -31,6 +31,7 @@
     "packages/*/drizzle.config.ts"
   ],
   "exclude": [
-    "apps/web"
+    "apps/web",
+    "apps/docs"
   ]
 }

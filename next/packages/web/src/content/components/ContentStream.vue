@@ -1,21 +1,18 @@
 <script lang="ts" setup>
 import { getContentStreamEntryComponent } from '../registries';
-import { t } from '../../i18n';
-import { computed, onMounted, onUnmounted, ref, Ref, watch, WatchStopHandle } from 'vue';
+import { t } from '@/i18n';
+import { computed, onMounted, onUnmounted, ref, Ref, toRaw, watch, WatchStopHandle } from 'vue';
+import { cloneDeep } from 'lodash-es';
 import {
   ContentModel,
-  ContentRequestFilter,
-  ContentUpdateStateLiveEvent,
-  type ILiveProfileEvent,
   StreamDirection,
   useContentStreamClient,
 } from '@lyvely/legacy-interface';
-import { useLiveStore } from '../../live/stores/live.store';
-import { useProfileStore } from '../../profiles/stores/profile.store';
+import { useProfileStore } from '@/profiles/stores/profile.store';
 import { storeToRefs } from 'pinia';
 import { useContentStreamHistoryStore, useContentStreamFilter, useContentStore } from '../stores';
 import { onBeforeRouteLeave } from 'vue-router';
-import { useStream } from '../../stream/stream.composable';
+import { useLiveStream } from '@/stream/live-stream.composable';
 import DefaultStreamEntry from './DefaultStreamEntry.vue';
 
 export interface IProps {
@@ -33,10 +30,13 @@ const props = withDefaults(defineProps<IProps>(), {
 const { filter } = useContentStreamFilter();
 const streamRoot = ref<HTMLElement>() as Ref<HTMLElement>;
 const { profile } = storeToRefs(useProfileStore());
-const live = useLiveStore();
 
 const { getHistoryState, removeHistoryState, resetHistory } = useContentStreamHistoryStore();
-const stream = useStream<ContentModel, ContentRequestFilter>(
+const contentClient = useContentStreamClient();
+const error = ref<string>();
+
+// The loaded entries follow their changes: root content, or the replies of `parentId`.
+const stream = useLiveStream(
   {
     root: streamRoot,
     filter: filter,
@@ -44,13 +44,26 @@ const stream = useStream<ContentModel, ContentRequestFilter>(
     direction: StreamDirection.BBT,
     scrollToHeadOnInit: props.scrollToHead,
     infiniteScroll: props.infiniteScroll ? { distance: 250 } : false,
+    sortKey: (model: ContentModel) => model.meta.streamSort,
   },
-  useContentStreamClient()
+  contentClient,
+  {
+    subscription: () => ({
+      entity: 'content',
+      scope: 'workspace',
+      params: { wid: profile.value!.id },
+      filter: [{ parentId: filter.value.parentId ?? null }],
+    }),
+    fromLive: (model) => contentClient.createModel(cloneDeep(toRaw(model)) as any),
+    onChange: () => resetHistory(),
+    onError: (e) => {
+      error.value = 'content.stream.initError';
+      console.error(e);
+    },
+  }
 );
 
 const { models, isReady, isLoading } = stream;
-
-const error = ref<string>();
 
 async function initOrRestore() {
   try {
@@ -91,38 +104,6 @@ onBeforeRouteLeave((to) => {
 function selectTag(tagId: string) {
   filter.value.addTagId(tagId);
 }
-
-let refreshPending = false;
-let refreshing = false;
-let acceptingUpdates = false;
-
-// Replace the snapshot: loading only the head misses edits, deletes, and visibility changes.
-function onContentUpdate(evt: ILiveProfileEvent) {
-  if (evt.pid !== profile.value?.id) return;
-  resetHistory();
-  refreshPending = true;
-  void refreshSnapshot();
-}
-
-async function refreshSnapshot() {
-  if (!acceptingUpdates || refreshing || isLoading.value) return;
-  refreshing = true;
-  try {
-    while (refreshPending && acceptingUpdates) {
-      refreshPending = false;
-      await stream.reload();
-      error.value = undefined;
-    }
-  } catch (e) {
-    error.value = 'content.stream.initError';
-    console.error(e);
-  } finally {
-    refreshing = false;
-  }
-}
-watch(isLoading, (loading) => {
-  if (!loading && refreshPending) void refreshSnapshot();
-});
 
 const contentStore = useContentStore();
 const onContentCreated = (content: ContentModel) => {
@@ -173,21 +154,14 @@ onMounted(() => {
     scrolled.value = true;
   }
 
-  live.on('content', ContentUpdateStateLiveEvent.eventName, onContentUpdate);
-  live.on('content', 'resync', onContentUpdate);
   initOrRestore().then(() => {
-    acceptingUpdates = true;
-    if (refreshPending) void refreshSnapshot();
-    unWatchFilter = watch(filter, () => stream.reload(), { deep: true });
+    unWatchFilter = watch(filter, () => stream.requestReload(), { deep: true });
     contentStore.onContentCreated('*', onContentCreated);
   });
 });
 
 onUnmounted(() => {
-  acceptingUpdates = false;
   if (unWatchFilter) unWatchFilter();
-  live.off('content', ContentUpdateStateLiveEvent.eventName, onContentUpdate);
-  live.off('content', 'resync', onContentUpdate);
   contentStore.offContentCreated('*', onContentCreated);
 });
 </script>

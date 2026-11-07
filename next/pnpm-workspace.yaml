@@ -4,3 +4,7 @@ packages:
 
 onlyBuiltDependencies:
   - esbuild
+
+overrides:
+  # Docusaurus 3.3.2 requires a webpack file that later versions moved.
+  webpack: 5.91.0

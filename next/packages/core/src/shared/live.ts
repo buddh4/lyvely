@@ -1,4 +1,3 @@
-import type { ContentModel } from './content';
 import type { WorkspaceRole } from './roles';
 
 /** An event on a workspace topic. Modules publish their own kinds, prefixed with their module id. */
@@ -15,26 +14,10 @@ export interface UserLiveEvent {
   uid: string;
 }
 
+/** The kinds of content writes, see the content events. */
 export type ContentChangeAction = 'created' | 'updated' | 'deleted';
 
-/**
- * Published to the workspace topic on every content write.
- *
- * `model` holds the content as every reader sees it. It is `null` for deletions.
- */
-export interface ContentChangedEvent extends WorkspaceLiveEvent {
-  kind: 'content.changed';
-  action: ContentChangeAction;
-  cid: string;
-  contentType: string;
-  model: ContentModel | null;
-}
-
-/** Subscription is active. Also sent after notification gaps: clients must replace their snapshot. */
+/** Subscription is active. */
 export interface LiveReadyEvent {
   kind: 'live.ready';
-}
-
-export function isContentChangedEvent(event: { kind: string }): event is ContentChangedEvent {
-  return event.kind === 'content.changed';
 }

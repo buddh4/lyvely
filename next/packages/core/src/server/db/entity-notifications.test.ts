@@ -18,27 +18,31 @@ beforeAll(async () => {
 
 afterAll(async () => { await database?.close(); });
 
-it('tracks workspaces without content-specific columns and only exposes selected metadata', async () => {
+it('tracks workspaces without content-specific columns and only exposes access values and changed columns', async () => {
   const received: unknown[] = [];
-  const stop = await database.listen('lyvely_workspaces', (payload) => received.push(JSON.parse(payload)), () => undefined);
+  const stop = await database.listen('lyvely_entities', (payload) => received.push(JSON.parse(payload)), () => undefined);
   const wid = randomUUID();
   try {
     await database.db.insert(workspaces).values({ id: wid, name: 'Not in payload', handle: 'metadata', type: 'user', visibility: 8, ownerId: uid });
     await expect.poll(() => received.length).toBe(1);
-    const initial = { id: wid, wid, visibility: 8, deleted: false };
-    expect(received[0]).toEqual({ schema: 'public', table: 'workspaces', operation: 'INSERT', previous: null, current: initial });
+    const initial = { id: wid, visibility: 8, deleted: false };
+    expect(received[0]).toEqual({ schema: 'public', table: 'workspaces', operation: 'INSERT', previous: null, current: initial, changed: null });
 
     await expect(database.db.transaction(async (tx) => {
       await tx.update(workspaces).set({ visibility: 0 }).where(eq(workspaces.id, wid));
       throw new Error('rollback');
     })).rejects.toThrow('rollback');
-    await database.db.update(workspaces).set({ visibility: 3 }).where(eq(workspaces.id, wid));
+    // Updates that change nothing don't notify.
+    await database.db.execute(sql`UPDATE workspaces SET name = name WHERE id = ${wid}`);
+    await database.db.execute(sql`UPDATE workspaces SET visibility = 3, name = 'Renamed' WHERE id = ${wid}`);
     await expect.poll(() => received.length).toBe(2);
-    expect(received[1]).toEqual({ schema: 'public', table: 'workspaces', operation: 'UPDATE', previous: initial, current: { ...initial, visibility: 3 } });
+    expect(received[1]).toEqual({ schema: 'public', table: 'workspaces', operation: 'UPDATE', previous: initial,
+      current: { ...initial, visibility: 3 }, changed: ['name', 'visibility'] });
 
     await database.db.delete(workspaces).where(eq(workspaces.id, wid));
     await expect.poll(() => received.length).toBe(3);
-    expect(received[2]).toEqual({ schema: 'public', table: 'workspaces', operation: 'DELETE', previous: { ...initial, visibility: 3 }, current: null });
+    expect(received[2]).toEqual({ schema: 'public', table: 'workspaces', operation: 'DELETE', previous: { ...initial, visibility: 3 },
+      current: null, changed: null });
   } finally {
     await stop();
   }
@@ -58,7 +62,7 @@ it('maps different column names and a configurable soft-delete column', async ()
     expect(received[0]).toMatchObject({ current: { id: 'note', wid: 'group', deleted: false } });
     await database.db.execute(sql`UPDATE tracked_notes SET removed_on = now() WHERE note_key = 'note'`);
     await expect.poll(() => received.length).toBe(2);
-    expect(received[1]).toMatchObject({ previous: { deleted: false }, current: { id: 'note', wid: 'group', deleted: true } });
+    expect(received[1]).toMatchObject({ previous: { deleted: false }, current: { id: 'note', wid: 'group', deleted: true }, changed: ['removed_on'] });
     expect(JSON.stringify(received)).not.toContain('not exposed');
   } finally {
     await stop();

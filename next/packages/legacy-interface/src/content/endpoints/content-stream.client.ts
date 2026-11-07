@@ -58,7 +58,8 @@ export class ContentStreamClient implements IContentStreamClient {
     return response;
   }
 
-  private createModel(model: PropertiesOf<ContentModel>) {
+  /** Creates the model class of the content's type from v2's wire shape, e.g. from a live update. */
+  createModel(model: PropertiesOf<ContentModel>) {
     const ModelClass = this.getModelClass(model.type);
     return createBaseModelAndInit(ModelClass, model);
   }

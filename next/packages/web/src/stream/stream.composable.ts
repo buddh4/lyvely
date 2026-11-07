@@ -33,8 +33,10 @@ export type IStream<
   TOptions extends IStreamOptions = IStreamOptions,
 > = ReturnType<typeof useStream<TModel, TFilter, TRestoreState, TState, TOptions>>;
 
-export interface IStreamViewOptions<TFilter extends IStreamFilter = any> extends IStreamOptions {
+export interface IStreamViewOptions<TFilter extends IStreamFilter = any, TModel = any> extends IStreamOptions {
   root?: Ref<HTMLElement>;
+  /** Position of an entry, the higher the closer to the head; required by `upsertEntry`. */
+  sortKey?: (model: TModel) => number;
   filter?: Ref<TFilter>;
   scrollToHeadOnInit?: boolean;
   scrollToHead?: () => Promise<void>;
@@ -309,6 +311,47 @@ export function useStream<
     return model;
   }
 
+  /** Replaces a loaded entry; returns false if it isn't loaded. */
+  function updateEntry(model: TModel): boolean {
+    const index = getStreamEntryIndexById(model.id);
+    if (index === -1) return false;
+    models.value[index] = model;
+    return true;
+  }
+
+  function removeEntry(id: string) {
+    models.value = models.value.filter((model) => model.id !== id);
+  }
+
+  /**
+   * Adds an entry or moves it to its position by `options.sortKey`. An entry beyond the loaded tail is dropped
+   * unless the stream is complete: the next page brings it.
+   */
+  async function upsertEntry(model: TModel) {
+    const sortKey = options.sortKey;
+    if (!sortKey) throw new Error('upsertEntry requires the sortKey option');
+    const loaded = getStreamEntryById(model.id);
+    if (loaded && sortKey(loaded) === sortKey(model)) {
+      updateEntry(model);
+      return;
+    }
+
+    const others = models.value.filter((entry) => entry.id !== model.id);
+    const headFirst = options.direction === StreamDirection.TTB ? others : [...others].reverse();
+    const position = headFirst.findIndex((entry) => sortKey(model) >= sortKey(entry));
+    if (position === 0 || !headFirst.length) {
+      models.value = others;
+      return addHead([model]);
+    }
+    if (position === -1) {
+      models.value = others;
+      if (state.value.isEnd) await addTail([model]);
+      return;
+    }
+    headFirst.splice(position, 0, model);
+    models.value = options.direction === StreamDirection.TTB ? headFirst : headFirst.reverse();
+  }
+
   function getStreamEntryAt(index: number): TModel | undefined {
     if (index < 0 || index > models.value.length - 1) return undefined;
     return models.value[index];
@@ -339,6 +382,10 @@ export function useStream<
     isReady,
     getStreamEntryAt,
     getStreamEntryById,
+    getStreamEntryIndexById,
+    updateEntry,
+    removeEntry,
+    upsertEntry,
     filter,
     models,
     loadTail,

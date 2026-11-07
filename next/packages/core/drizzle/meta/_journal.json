@@ -43,6 +43,20 @@
       "when": 1793535907183,
       "tag": "0005_workspaces",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793542442273,
+      "tag": "0006_live-sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793548432339,
+      "tag": "0007_live-sync-changes",
+      "breakpoints": true
     }
   ]
 }

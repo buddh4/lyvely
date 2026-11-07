@@ -52,8 +52,7 @@ export function toContentModel<TType extends string = string, TConfig = unknown,
   };
 }
 
-/** Finds non-deleted content of a workspace, optionally restricted to one type. */
-export async function findContent(
+  export async function findContent(
   db: Db,
   wid: string,
   cid: string,
@@ -98,7 +97,6 @@ export async function listContent(
 export interface StreamQuery {
   wid: string;
   role: WorkspaceRole;
-  /** Children of this content; root content if `null`. */
   parentId: string | null;
   state: StreamState;
   batchSize: number;
@@ -135,7 +133,6 @@ export async function loadStreamTail(db: Db, query: StreamQuery): Promise<Stream
       state.headIds = models.filter((m) => m.meta.streamSort === state.head).map((m) => m.id);
     }
   }
-
   const hasMore = models.length === query.batchSize;
   state.isEnd = !hasMore;
   return { models, state, hasMore };
@@ -176,7 +173,7 @@ function streamConditions(query: StreamQuery) {
   );
 }
 
-export type CreateContentFailure = 'parent_not_found';
+type CreateContentFailure = 'parent_not_found';
 
 /** Creates content, as a reply if `parentId` is given. The parent must be visible content of the same workspace. */
 export async function createContent<TType extends string, TConfig, TState, TCreate extends z.ZodType>(

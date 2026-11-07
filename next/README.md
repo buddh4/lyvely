@@ -12,6 +12,7 @@ cp apps/server/.env.example apps/server/.env
 pnpm db:up         # PostgreSQL 17 in Docker
 pnpm dev:server           # server on :8080
 pnpm dev:web       # web app on http://localhost:3000, proxies /rpc and /ws to :8080
+pnpm dev:docs      # docs on http://localhost:3001, needs nothing else running
 ```
 
 ```bash
@@ -40,6 +41,7 @@ After changing core tables: `pnpm db:generate <name>`, e.g. `pnpm db:generate ad
 | `packages/web` | v1's web app (`LyvelyWebApp`, module system, layouts, stores), running on v2. |
 | `packages/legacy-interface`, `packages/legacy-common` | **Temporary bridge.** v1's models, enums and permission helpers; the clients the ported screens use call v2 (`src/bridge`). Shrinks as stores move to the v2 clients. |
 | `apps/web` | Starts `LyvelyWebApp` with Tailwind, like v1's PWA app. |
+| `apps/docs` | Docusaurus documentation site, copied from v1 and not yet updated for the v2 API. |
 | `examples/polls-project` | A project outside this workspace: installs the packed packages and adds its own Polls module. |
 
 ## The v1 web app on v2
@@ -85,7 +87,7 @@ export const pollsModule = defineModule({
 
 | Contract | What it does |
 | --- | --- |
-| `contentCrud(type)` | Generic procedures with permission, feature and policy checks; every write publishes `content.changed` and a server-side content event. |
+| `contentCrud(type)` | Generic procedures with permission, feature and policy checks; every write emits a server-side content event and reaches syncing clients through `live.sync`. |
 | `contentProcedure(type, action, shape)` | Base for domain procedures: loads the content and checks access. |
 | `requirePermission`, `requireFeature` | Access checks a workspace can configure (`workspaces.setPermission`, `workspaces.setFeature`). |
 | `definePolicy` / `overridePolicy` | Named access rules a project can replace, e.g. `ContentWritePolicy`. |
@@ -122,6 +124,9 @@ const lyvely = createLyvelyServer({
 await lyvely.start({ port: 8080 });
 ```
 
+Set `staticRoot` to a built web app to serve it from the same server (`LYVELY_STATIC_ROOT` in `apps/server`). The server
+has no CORS, so the web app has to share its origin, either this way or through a reverse proxy.
+
 `examples/polls-project` does exactly this against the built packages:
 
 ```bash
@@ -139,82 +144,119 @@ cd examples/polls-project && pnpm install --force && pnpm test
 - Invitations (`workspaces.setMember` stands in), tags, archiving, streams, files, notifications, mails, i18n
 - Package names are `@lyvely/*` until the v2 packages replace the v1 ones on npm
 
-## Database-driven live content
+## Live sync
 
-Content inserts, updates and deletes (including direct SQL) are tracked by a PostgreSQL trigger.
-Each server holds a dedicated `LISTEN lyvely_content` connection and forwards committed changes to its
-local WebSocket/SSE subscribers. The same trigger and listener API run in PGlite tests.
+Clients keep entities up to date over one WebSocket stream, `live.sync`. A subscription names an entity, a
+scope and an optional DNF filter. The server checks every database change against the subscriptions in
+memory and pushes only the changed row to the sessions it matches.
 
-Notifications contain identifiers and routing metadata; the server loads the current model and checks
-subscriber access before delivery. Soft deletes and visibility/workspace changes remove old cached copies.
-Domain events remain in the content service and retain their actor information.
+```ts
+const { entities, ready, error, resyncs } = useLiveEntities(() => ({
+  entity: 'content',
+  scope: 'workspace',
+  params: { wid: workspaceId.value },
+  filter: [{ id: visibleIds.value }],
+}));
 
-Notifications are not a durable event log. On database-listener reconnection, active workspace subscriptions
-receive `live.ready` again. Clients must subscribe first, load/replace their snapshot, and buffer changes
-while loading. They must also replace snapshots after WebSocket reconnection. The web content stream
-reloads on changes and resynchronization. Custom module and user events published through `LiveBus`
-remain local to the publishing server.
+// New root entries of a stream: no snapshot, only rows created or changed from now on.
+const { entities: incoming } = useLiveEntities(() => ({
+  entity: 'content', scope: 'workspace', params: { wid: workspaceId.value },
+  filter: [{ parentId: null }], snapshot: false,
+}));
 
-### Tracking another table
+// Synced for every signed-in user.
+const user = useLiveUser();
+const workspaces = useLiveWorkspaces();
+```
 
-The reusable `notify_entity_change` trigger takes a channel, an allowlist mapping payload keys to column
-names, and an optional soft-delete timestamp column. For example, workspaces can use their own ID as the
-workspace routing key, without needing content's `wid` or `deleted_at` columns:
+### Protocol
+
+1. `live.sync` opens a session and sends `sync.ready` with its `sessionId`. Signed-in sessions are
+   subscribed to their user (`$user`) and workspaces (`$workspaces`).
+2. `live.subscribe({ sessionId, key, entity, scope, params, filter, snapshot })` adds or replaces a
+   subscription. It fails with `BAD_REQUEST` for unknown entities, scopes, params or filter fields, and with
+   `NOT_FOUND` if the scope is not visible. Unless `snapshot` is `false`, a `sync.snapshot` follows.
+3. The stream then delivers, in order:
+   - `sync.upsert { keys, model }`: a row was created or changed and matches these subscriptions
+   - `sync.remove { keys, id }`: a row stopped matching: deleted, filtered out or no longer visible. The server
+     doesn't track which rows a client holds, so it may name subscriptions that don't hold the row
+   - `sync.resync { keys }`: changes may have been missed; snapshot-less subscriptions should reload
+   - `sync.closed { key, code }`: access was lost, e.g. a membership was removed
+
+Filters are DNF over the entity's uuid, text, integer and boolean columns (except its `privateColumns`): the
+outer array is OR, fields within a clause are AND, and array values mean IN.
+`[{ id: [a, b], type: 'message' }, { id: c }]` matches messages a and b, and c. An omitted filter (or `[{}]`)
+matches the whole scope; `[]` and `{ id: [] }` match nothing. Snapshots are limited to 1000 rows.
+
+### How changes are matched
+
+Triggers send every change of a live table on the `lyvely_entities` channel, with the old and new access values
+(`id` and the entity's `accessColumns`) and, for updates, the names of the changed columns. Updates that change
+nothing don't notify. For each change, the server:
+
+1. revalidates subscriptions whose access may have changed (membership or workspace visibility changes):
+   they get a new snapshot, or `sync.closed` if access was lost
+2. loads the row once, as it is now
+3. looks up the subscriptions of the entity's old and new partition (e.g. the workspace) and evaluates their scope
+   on the access values and their filter on the row:
+   - `upsert` if the viewer may see the row and the filter matches
+   - `remove` if the viewer may still see it but a column of the filter changed, so it may have matched before
+   - `remove` if the viewer could see it before but no longer may (deleted, moved, visibility changed), whatever
+     the filter: the old row is not available to evaluate it
+   - nothing otherwise, so viewers who couldn't see a row learn nothing about it
+
+The server keeps no state per row, so its memory grows with subscriptions only.
+
+Changes, snapshots and subscription updates run one at a time, so a session receives row states in the order
+they were read. Every server listens itself and serves its own sessions. Notifications are not durable: after a
+listener reconnect, snapshots are reloaded and the other subscriptions receive `sync.resync`. After a socket
+reconnect, the client resubscribes and does the same.
+
+The client keeps one reactive object per entity, shared by all subscriptions that contain it, and shares equal
+subscriptions between consumers. Signing in or out clears all synced data and opens a new session.
+
+### Making a table live
+
+A module declares its live entities in `LiveEntities` from `@lyvely/core/shared` and lists their definitions in
+`defineModule({ liveEntities: [...] })`. `LiveEntityOf` checks a definition against the declaration: its model and
+its scopes with their params. Each scope names the type its `authorize` returns, which its other functions receive:
+
+```ts
+export const notesLive = {
+  name: 'notes',
+  table: notes,
+  // What `matches` reads besides `id`; the trigger sends their old and new values.
+  accessColumns: ['wid', 'visibility'],
+  partitionField: 'wid',
+  deletedAt: notes.deletedAt,
+  toModel: (row) => toNoteModel(row),
+  scopes: {
+    workspace: {
+      ...workspaceAccessScope, // params { wid }, authorization, partition and revalidation
+      where: ({ wid }, role) => and(eq(notes.wid, wid), gte(notes.visibility, roleLevel(role)))!,
+      matches: (values, { wid }, role) => values.wid === wid && (values.visibility as number) >= roleLevel(role),
+    } satisfies LiveScopeOf<'notes', 'workspace', NoteRow, WorkspaceRole>,
+  },
+} satisfies LiveEntityOf<'notes', NoteRow>;
+```
+
+`where` and `matches` express the same condition, in SQL for snapshots and in memory for changes, where `matches`
+only sees the access values. Its migration adds a trigger whose payload contains `id` and every access column,
+keyed by row property; a missing key fails the change and resyncs subscribers:
 
 ```sql
-CREATE TRIGGER workspace_change AFTER INSERT OR UPDATE OR DELETE ON workspaces
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE ON notes
 FOR EACH ROW EXECUTE FUNCTION notify_entity_change(
-  'lyvely_workspaces',
-  '{"id":"id","wid":"id","visibility":"visibility"}'
+  'lyvely_entities', '{"id":"id","wid":"wid","visibility":"visibility"}', 'deleted_at'
 );
 ```
 
-Each notification contains `schema`, `table`, `operation`, `previous`, and `current`. Selected metadata
-is included in each row snapshot along with a reserved `deleted` flag (false when no soft-delete column
-is configured). Inserts have `previous: null`; hard deletes have `current: null`. The mapping defaults to
-`{"id":"id"}` when omitted. Unknown columns fail the write so configuration errors cannot silently break
-routing. Keep the mapping limited to small identifiers and access metadata, within PostgreSQL's notification
-payload limit.
+The third argument names a soft-delete column; notifications then carry `deleted`. Unknown columns fail the write.
+Keep payloads to identifiers and access metadata: PostgreSQL limits them to 8000 bytes. The optional `filterable`
+union of a `LiveEntities` entry types client filters.
 
-Content uses the same function with `deleted_at` as its third argument. Core installs the content, workspace and membership triggers. New tables need an explicit server
-query/model mapping and filter allowlist before they can be subscribed to from the web.
+The v1 content stream subscribes without a snapshot to the root content (or replies) of its workspace. It loads its
+pages as before and applies upserts and removes in place; it reloads only on `resync`.
 
-### Reactive entity subscriptions in views
-
-```ts
-import { ref } from 'vue';
-import { useLiveEntities } from '@lyvely/web';
-
-const ids = ref([firstContentId, secondContentId]);
-const { entities, ready, error, unsubscribe } = useLiveEntities(() => ({
-  table: 'content',
-  wid: workspaceId.value,
-  filter: [{ id: ids.value, type: 'message' }],
-}));
-```
-
-`entities` is a computed array of readonly reactive entities, `ready` becomes true after the initial
-snapshot, and `error` reports subscription failures. Changes update the same entity proxies in place.
-The composable follows reactive workspace/filter changes and unsubscribes on component/effect-scope disposal.
-`unsubscribe()` releases it early. Non-component consumers can use `useLiveEntitiesStore().subscribe()`
-and must release the returned handle themselves.
-
-Filters are DNF: the outer array is OR, fields within each object are AND, and array field values mean
-IN. For example, `[{ id: [a, b], type: 'message' }, { id: c }]` matches messages a/b or entity c.
-An omitted filter (or `[{}]`) matches all accessible rows in the workspace; `[]` and `{ id: [] }` match
-nothing. Filters support equality, IN, and nullable `parentId`. They are validated against a per-table
-column allowlist. Tables currently supported are `content` and `workspaces`; every request requires a
-workspace scope and is subject to server-side visibility checks. Queries are bounded to 1000 entities.
-Narrow larger queries instead of using live subscriptions as an unbounded stream/pagination API.
-
-Equivalent table/workspace/DNF subscriptions share one RPC stream, with a reference count per consumer.
-Overlapping filters can use separate streams but share one entity instance per table/ID in the Pinia
-app. Entities are evicted after no queries reference them; a stream is aborted only after its last
-consumer releases it. All streams use the existing shared WebSocket connection. Signing in/out or
-changing users clears cached data and reopens subscriptions using the new session.
-
-The server registers for table/workspace invalidations before loading the first snapshot. Committed
-changes rerun the authorized filtered query, and changed snapshots replace query membership: inserts,
-filter exits, soft/hard deletes and access changes all converge without accumulating stale entities.
-Unrelated writes with unchanged results are suppressed. Socket reconnects load fresh snapshots;
-database listener reconnects force snapshots for active queries. Notifications remain non-durable.
+Custom module and user events published through `LiveBus` (`live.workspace`, `live.user`) remain local to the
+publishing server.
