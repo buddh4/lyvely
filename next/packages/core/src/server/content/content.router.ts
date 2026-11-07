@@ -23,6 +23,8 @@ export const contentRouter = {
         wid: zId,
         /** Children of this content; root content if omitted. */
         parentId: zId.optional(),
+        /** Only content with any of these tags. */
+        tagIds: z.array(zId).max(20).optional(),
         direction: z.enum(['tail', 'head']).default('tail'),
         state: streamState.default({}),
         batchSize: z.number().int().min(1).max(100).default(25),

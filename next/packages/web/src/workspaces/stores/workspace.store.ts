@@ -11,6 +11,7 @@ import {
   useProfileRelationInfosClient,
   useProfilesClient,
   verifyProfileRoleLevel,
+  useProfileTagsClient,
 } from '@lyvely/legacy-interface';
 import { computed, ref, watch } from 'vue';
 import { usePageStore } from '../../ui';
@@ -163,6 +164,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return workspace?.value?.tags?.find((tag) => tag.name === name);
   }
 
+  /** Replaces the tags of the active workspace with the server's. */
+  async function reloadTags() {
+    if (!workspace.value) return;
+    workspace.value.tags = await useProfileTagsClient().list();
+  }
+
   function tagIdsToNames(ids?: string[]) {
     if (!ids?.length) return [];
 
@@ -263,6 +270,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     getTagsByName,
     updateTags,
     tagIdsToNames,
+    reloadTags,
     getUserInfo,
     setPageTitle,
     getMemberUserInfo,

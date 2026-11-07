@@ -8,6 +8,8 @@ export * from './workspaces/workspaces.tables';
 export * from './workspaces/workspaces.service';
 export * from './invitations/invitations.tables';
 export * from './invitations/invitations.service';
+export * from './tags/tags.tables';
+export * from './tags/tags.service';
 export * from './content/content.tables';
 export * from './content/content.events';
 export * from './content/content.service';

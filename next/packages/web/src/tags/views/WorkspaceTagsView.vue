@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { TagsManagePermission } from '@lyvely/core/shared';
 import { useWorkspaceStore } from '../../workspaces/stores/workspace.store';
 import { computed, ref, onMounted } from 'vue';
 import EditTagModal from '../components/EditTagModal.vue';
@@ -8,7 +9,6 @@ import {
   UpdateTagModel,
   CreateTagModel,
   TagFilter,
-  useTagPermissions,
 } from '@lyvely/legacy-interface';
 import { accessibilityFocus } from '../../accessibility';
 import TagBadge from '../components/TagBadge.vue';
@@ -44,7 +44,7 @@ function confirmArchive(tag: TagModel) {
     : { text: 'tags.archive.confirm.text' };
 }
 
-const { isAllowed: canManageTags } = useWorkspacePermissions(useTagPermissions().Manage);
+const { isAllowed: canManageTags } = useWorkspacePermissions(TagsManagePermission);
 
 onMounted(() => accessibilityFocus('.list-page-headline'));
 </script>

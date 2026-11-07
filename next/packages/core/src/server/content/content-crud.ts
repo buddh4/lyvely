@@ -6,6 +6,8 @@ import { requireContent, type ContentAction } from './content.middleware';
 import { createContent, deleteContent, listContent, toContentModel, updateContent } from './content.service';
 
 const contentRef = z.object({ wid: zId, cid: zId });
+/** Tag names; missing tags are created for those who may manage tags, and left out for others. */
+const tagNames = z.array(z.string().trim().min(1).max(50)).max(20).optional();
 
 // Zod can't resolve the keys of an object whose shape holds a generic schema, so generic code reads the input
 // through these types. Clients still see the concrete schemas.
@@ -44,20 +46,21 @@ export function contentCrud<
 
   return {
     create: authedProcedure
-      .input(z.object({ wid: zId, parentId: zId.optional(), data: definition.create }))
+      .input(z.object({ wid: zId, parentId: zId.optional(), data: definition.create, tagNames }))
       .use(requireWorkspace(), (input) => input.wid)
       .use(requireFeature(definition.feature))
       .use(requirePermission(definition.permissions.create))
       .handler(async ({ context, input }) => {
         const data = (input as { data: z.output<TCreate> }).data;
-        return unwrapOrThrow(await createContent(context, definition, data, input.parentId), {
+        return unwrapOrThrow(await createContent(context, definition, data, input.parentId, input.tagNames), {
           parent_not_found: { code: 'NOT_FOUND', message: 'Parent content not found' },
         });
       }),
 
-    update: contentProcedure(definition, 'write', { data: definition.update }).handler(({ context, input }) =>
-      updateContent(context, definition, context.content, (input as { data: z.output<TUpdate> }).data)
-    ),
+    update: contentProcedure(definition, 'write', { data: definition.update, tagNames }).handler(({ context, input }) => {
+      const { data, tagNames } = input as { data: z.output<TUpdate>; tagNames?: string[] };
+      return updateContent(context, definition, context.content, data, tagNames);
+    }),
 
     delete: contentProcedure(definition, 'delete', {}).handler(({ context }) =>
       deleteContent(context, context.content)

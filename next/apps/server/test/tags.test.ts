@@ -1,0 +1,46 @@
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { signUp, startTestServer } from './helpers';
+
+let server: Awaited<ReturnType<typeof startTestServer>>;
+beforeAll(async () => { server = await startTestServer(); });
+afterAll(async () => { await server?.app.stop(); });
+
+it('manages the tags of a workspace', async () => {
+  const alice = await signUp(server.baseUrl, 'tags-alice');
+  const wid = alice.workspace.id;
+  const work = await alice.rpc.tags.create({ wid, name: 'Work', color: '#3b82f6' });
+  await expect(alice.rpc.tags.create({ wid, name: 'work' })).rejects.toMatchObject({ data: { reason: 'name_taken' } });
+
+  await alice.rpc.tags.update({ wid, id: work.id, name: 'Job', archived: true });
+  expect(await alice.rpc.tags.list({ wid })).toMatchObject([{ id: work.id, name: 'Job', archived: true }]);
+});
+
+it('tags content by name and filters the stream by tag', async () => {
+  const alice = await signUp(server.baseUrl, 'tagging-alice');
+  const wid = alice.workspace.id;
+  const tagged = await alice.rpc.messages.create({ wid, data: { text: 'tagged' }, tagNames: ['Home', 'home', 'Garden'] });
+  await alice.rpc.messages.create({ wid, data: { text: 'plain' } });
+
+  const all = await alice.rpc.tags.list({ wid });
+  expect(all.map((tag) => tag.name)).toEqual(['Garden', 'Home']);
+  expect(tagged.tagIds.sort()).toEqual(all.map((tag) => tag.id).sort());
+
+  const home = all.find((tag) => tag.name === 'Home')!;
+  const page = await alice.rpc.content.stream({ wid, tagIds: [home.id] });
+  expect(page.models.map((model) => model.id)).toEqual([tagged.id]);
+
+  const updated = await alice.rpc.messages.update({ wid, cid: tagged.id, data: { text: 'tagged' }, tagNames: [] });
+  expect(updated.tagIds).toEqual([]);
+});
+
+it('only creates new tags for those who may manage them', async () => {
+  const alice = await signUp(server.baseUrl, 'tag-rights-alice');
+  const bob = await signUp(server.baseUrl, 'tag-rights-bob');
+  const wid = alice.workspace.id;
+  await alice.rpc.workspaces.setMember({ wid, email: 'tag-rights-bob@lyvely.test', role: 'member' });
+  await alice.rpc.tags.create({ wid, name: 'Known' });
+
+  const message = await bob.rpc.messages.create({ wid, data: { text: 'hi' }, tagNames: ['Known', 'Unknown'] });
+  expect(message.tagIds).toHaveLength(1);
+  await expect(bob.rpc.tags.create({ wid, name: 'Mine' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+});

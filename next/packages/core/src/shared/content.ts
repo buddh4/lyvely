@@ -34,7 +34,7 @@ export interface ContentModel<TType extends string = string, TConfig = unknown, 
   type: TType;
   content: { title: string | null; text: string | null };
   meta: ContentMeta;
-  /** Tags are not ported yet; always empty. */
+  /** Ids of the workspace's tags, see `tags.list`. */
   tagIds: string[];
   config: TConfig;
   state: TState;

@@ -13,8 +13,8 @@ import { createI18nValidator } from '@/i18n';
 
 /** The procedures of `contentCrud` that the modal calls. */
 interface ContentProcedures {
-  create(input: { wid: string; parentId?: string; data: object }): Promise<ContentModel>;
-  update(input: { wid: string; cid: string; data: object }): Promise<ContentModel>;
+  create(input: { wid: string; parentId?: string; data: object; tagNames?: string[] }): Promise<ContentModel>;
+  update(input: { wid: string; cid: string; data: object; tagNames?: string[] }): Promise<ContentModel>;
 }
 
 export const ContentEditModalEmits = ['update:modelValue', 'success', 'cancel'];
@@ -28,7 +28,7 @@ export function useContentUpsertModal<TDefinition extends ContentTypeDefinition>
   props: IEditOrCreateModalProps<any>,
   emit: (emit: TContentEditModalEmits, val?: any) => void
 ) {
-  type TForm = z.input<TDefinition['create']> & object;
+  type TForm = z.input<TDefinition['create']> & { tagNames: string[] };
 
   const { content, initOptions, modelValue, type } = props;
   const contentStore = useContentStore();
@@ -57,10 +57,12 @@ export function useContentUpsertModal<TDefinition extends ContentTypeDefinition>
     persistId: type,
     validator: createI18nValidator<TForm>(schema, {} as TForm),
     client: {
-      create: (data) => client.create({ wid, parentId: initOptions?.parentId, data }),
-      update: (cid, data) => client.update({ wid, cid, data }),
+      create: ({ tagNames, ...data }) => client.create({ wid, parentId: initOptions?.parentId, data, tagNames }),
+      update: (cid, { tagNames, ...data }) => client.update({ wid, cid, data, tagNames }),
     },
     onSubmitSuccess: (response) => {
+      // Tagging may have created tags.
+      void useWorkspaceStore().reloadTags();
       if (isCreate.value) {
         contentStore.handleCreateContent(response);
       } else {
@@ -75,9 +77,10 @@ export function useContentUpsertModal<TDefinition extends ContentTypeDefinition>
   });
 
   if (content) {
-    updateStore.setUpdateModel(content.id, formModels.editModel(content));
+    const tagNames = useWorkspaceStore().tagIdsToNames(content.tagIds);
+    updateStore.setUpdateModel(content.id, { ...formModels.editModel(content), tagNames });
   } else {
-    updateStore.setCreateModel(formModels.createModel(initOptions));
+    updateStore.setCreateModel({ ...formModels.createModel(initOptions), tagNames: initOptions?.tagNames ?? [] });
   }
 
   const {

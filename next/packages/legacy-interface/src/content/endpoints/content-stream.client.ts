@@ -33,7 +33,7 @@ export class ContentStreamClient implements IContentStreamClient {
     return this.load('head', state, options, filter, requestOptions);
   }
 
-  /** Tags, archived and deleted filters are not ported yet. */
+  /** Archived and deleted filters are not ported yet. */
   private async load(
     direction: 'tail' | 'head',
     state: IStreamState,
@@ -44,6 +44,7 @@ export class ContentStreamClient implements IContentStreamClient {
     return v2().core.content.stream({
       wid: resolvePid(requestOptions),
       parentId: filter?.parentId || undefined,
+      tagIds: filter?.tagIds?.length ? filter.tagIds : undefined,
       direction,
       state: { ...state, headIds: state.headIds?.map(String), tailIds: state.tailIds?.map(String) },
       batchSize: options.batchSize,

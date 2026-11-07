@@ -8,7 +8,11 @@ import { toProfileWithRelations, type V2Profile } from '../../bridge/v2.mappers'
 import { DocumentNotFoundException } from '../../exceptions';
 
 async function withMembers(profile: V2Profile): Promise<ProfileWithRelationsModel> {
-  return toProfileWithRelations(profile, await v2().core.workspaces.members({ wid: profile.id }));
+  const [members, tags] = await Promise.all([
+    v2().core.workspaces.members({ wid: profile.id }),
+    v2().core.tags.list({ wid: profile.id }),
+  ]);
+  return toProfileWithRelations(profile, members, tags);
 }
 
 class ProfilesClient implements IProfilesClient {

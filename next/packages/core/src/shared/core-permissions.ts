@@ -28,4 +28,18 @@ export const WorkspaceSettingsManagePermission = definePermission({
   max: 'admin',
 });
 
-export const CorePermissions = [ContentManagePermission, WorkspaceMembersManagePermission, WorkspaceSettingsManagePermission];
+/** Create, rename and archive the tags of a workspace, and add new tags while tagging content. */
+export const TagsManagePermission = definePermission({
+  id: 'tags.manage',
+  moduleId: CORE_MODULE_ID,
+  default: 'moderator',
+  min: 'admin',
+  max: 'member',
+});
+
+export const CorePermissions = [
+  ContentManagePermission,
+  WorkspaceMembersManagePermission,
+  WorkspaceSettingsManagePermission,
+  TagsManagePermission,
+];

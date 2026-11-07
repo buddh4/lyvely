@@ -10,6 +10,7 @@ import {
   ProfileType,
   ProfileVisibilityLevel,
   ProfileWithRelationsModel,
+  TagModel,
 } from '../profiles';
 
 type V2Client = LyvelyClient['core'];
@@ -67,7 +68,17 @@ export function toRelationDetails(pid: string, member: V2Member): ProfileRelatio
   } as any);
 }
 
-export function toProfileWithRelations(profile: V2Profile, members: V2Member[]): ProfileWithRelationsModel {
+export type V2Tag = Awaited<ReturnType<V2Client['tags']['list']>>[number];
+
+export function toTagModel(tag: V2Tag): TagModel {
+  return new TagModel({ ...tag, description: tag.description ?? undefined });
+}
+
+export function toProfileWithRelations(
+  profile: V2Profile,
+  members: V2Member[],
+  tags: V2Tag[] = []
+): ProfileWithRelationsModel {
   const model = new ProfileWithRelationsModel({
     id: profile.id,
     oid: undefined as any,
@@ -88,7 +99,7 @@ export function toProfileWithRelations(profile: V2Profile, members: V2Member[]):
     disabledFeatures: [],
     permissions: [],
     groups: [],
-    tags: [],
+    tags: tags.map(toTagModel),
     role: profile.role as ProfileRelationRole,
     userRelations: members.map((member) => toRelationDetails(profile.id, member)),
     userOrganizationRelations: [],

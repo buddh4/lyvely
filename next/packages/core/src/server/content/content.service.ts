@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lt, lte, notInArray, sql } from 'drizzle-orm';
+import { and, arrayOverlaps, asc, desc, eq, gte, isNull, lt, lte, notInArray, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
@@ -11,6 +11,7 @@ import {
   roleOfLevel,
   type ContentChangeAction,
   type ContentModel,
+  TagsManagePermission,
   type ContentTypeDefinition,
   type WorkspaceRole,
   type StreamPage,
@@ -23,6 +24,8 @@ import {
   type ContentEventPayload,
 } from './content.events';
 import { content, type ContentRow } from './content.tables';
+import { resolveTagIds } from '../tags/tags.service';
+import { can } from '../rpc/procedures';
 
 type WriteContext = WorkspaceContext & { user: SessionUser };
 
@@ -47,7 +50,7 @@ export function toContentModel<TType extends string = string, TConfig = unknown,
       archived: false,
       childCount: row.childCount,
     },
-    tagIds: [],
+    tagIds: row.tagIds,
     config: row.config as TConfig,
     state: row.state as TState,
   };
@@ -99,6 +102,8 @@ export interface StreamQuery {
   wid: string;
   role: WorkspaceRole;
   parentId: string | null;
+  /** Only content with any of these tags. */
+  tagIds?: string[];
   state: StreamState;
   batchSize: number;
 }
@@ -170,7 +175,8 @@ function streamConditions(query: StreamQuery) {
     eq(content.wid, query.wid),
     isNull(content.deletedAt),
     gte(content.visibility, roleLevel(query.role)),
-    query.parentId ? eq(content.parentId, query.parentId) : isNull(content.parentId)
+    query.parentId ? eq(content.parentId, query.parentId) : isNull(content.parentId),
+    query.tagIds?.length ? arrayOverlaps(content.tagIds, query.tagIds) : undefined
   );
 }
 
@@ -181,7 +187,8 @@ export async function createContent<TType extends string, TConfig, TState, TCrea
   context: WriteContext,
   definition: ContentTypeDefinition<TType, TConfig, TState, TCreate>,
   input: z.output<TCreate>,
-  parentId?: string
+  parentId?: string,
+  tagNames: string[] = []
 ): Promise<Result<ContentModel<TType, TConfig, TState>, CreateContentFailure>> {
   if (parentId) {
     const parent = await findContent(context.db, context.workspace.id, parentId);
@@ -189,6 +196,7 @@ export async function createContent<TType extends string, TConfig, TState, TCrea
   }
 
   const parts = definition.build(input);
+  const tagIds = await resolveTagIds(context.db, context.workspace, tagNames, can(context, TagsManagePermission));
   const row = await context.db.transaction(async (tx) => {
     const [inserted] = await tx
       .insert(content)
@@ -203,6 +211,7 @@ export async function createContent<TType extends string, TConfig, TState, TCrea
         visibility: roleLevel(definition.visibility ?? 'member'),
         createdBy: context.user.id,
         parentId: parentId ?? null,
+        tagIds,
         // Milliseconds, like the stream cursor; the column default would store microseconds.
         streamAt: new Date(),
       })
@@ -223,9 +232,13 @@ export async function updateContent<TType extends string, TConfig, TState, TUpda
   context: WriteContext,
   definition: ContentTypeDefinition<TType, TConfig, TState, z.ZodType, TUpdate>,
   row: ContentRow,
-  input: z.output<TUpdate>
+  input: z.output<TUpdate>,
+  tagNames?: string[]
 ): Promise<ContentModel<TType, TConfig, TState>> {
-  return setContentParts(context, row, definition.applyUpdate(toContentModel(row), input));
+  const changes = definition.applyUpdate(toContentModel(row), input);
+  if (!tagNames) return setContentParts(context, row, changes);
+  const tagIds = await resolveTagIds(context.db, context.workspace, tagNames, can(context, TagsManagePermission));
+  return setContentParts(context, row, { ...changes, tagIds });
 }
 
 /**
@@ -234,7 +247,7 @@ export async function updateContent<TType extends string, TConfig, TState, TUpda
 export async function setContentParts<TType extends string, TConfig, TState>(
   context: WriteContext,
   row: ContentRow,
-  changes: Partial<{ title: string | null; text: string | null; config: TConfig; state: TState }>
+  changes: Partial<{ title: string | null; text: string | null; config: TConfig; state: TState; tagIds: string[] }>
 ): Promise<ContentModel<TType, TConfig, TState>> {
   const [updated] = await context.db.update(content).set(changes).where(eq(content.id, row.id)).returning();
   if (!updated) throw new Error('Content update returned no row');

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { MessageModel, MessageType } from '@lyvely/messages/shared';
+import { TagPicker } from '../../tags';
 import { computed } from 'vue';
 import { ContentEditModalEmits, useContentUpsertModal, ICreateContentInitOptions } from '../../content';
 import { isTouchScreen, LyModal, LyFormModel } from '@lyvely/ui';
@@ -36,6 +37,10 @@ const modalTitle = computed(() => {
           :required="true"
           :autofocus="isCreate || !isTouchScreen()"
           :auto-validation="false" />
+      </fieldset>
+
+      <fieldset>
+        <tag-picker id="edit-message-tag-picker" v-model="model.tagNames" option-key="name" />
       </fieldset>
     </ly-form-model>
   </ly-modal>

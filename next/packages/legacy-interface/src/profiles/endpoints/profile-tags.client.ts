@@ -2,26 +2,31 @@ import { TagModel, UpdateTagModel, CreateTagModel } from '../models';
 import { IProfileTagsClient } from './profile-tags.endpoint';
 import { once } from 'lodash-es';
 import { IEditModelClient } from '../../common';
-import repository from './profile-tags.repository';
-import { unwrapAndTransformResponse, unwrapResponse } from '../../endpoints';
+import { resolvePid, v2 } from '../../bridge/v2.bridge';
+import { toTagModel } from '../../bridge/v2.mappers';
 
-export class ProfileTagsClient
-  implements IEditModelClient<UpdateTagModel, TagModel>, IProfileTagsClient
-{
-  async create(model: CreateTagModel): Promise<TagModel> {
-    return unwrapAndTransformResponse(repository.create(model), TagModel);
+/** Tags of the active workspace. v2 has no `includeOnFilter`. */
+export class ProfileTagsClient implements IEditModelClient<UpdateTagModel, TagModel>, IProfileTagsClient {
+  async list(): Promise<TagModel[]> {
+    return (await v2().core.tags.list({ wid: resolvePid() })).map(toTagModel);
   }
 
-  async update(id: string, model: UpdateTagModel): Promise<TagModel> {
-    return unwrapAndTransformResponse(repository.update(id, model), TagModel);
+  async create({ name, color, description }: CreateTagModel): Promise<TagModel> {
+    return toTagModel(await v2().core.tags.create({ wid: resolvePid(), name, color, description }));
+  }
+
+  async update(id: string, { name, color, description }: UpdateTagModel): Promise<TagModel> {
+    return toTagModel(await v2().core.tags.update({ wid: resolvePid(), id, name, color, description }));
   }
 
   async archive(id: string) {
-    return unwrapResponse(repository.archive(id));
+    await v2().core.tags.update({ wid: resolvePid(), id, archived: true });
+    return true;
   }
 
   async restore(id: string) {
-    return unwrapResponse(repository.restore(id));
+    await v2().core.tags.update({ wid: resolvePid(), id, archived: false });
+    return true;
   }
 }
 
