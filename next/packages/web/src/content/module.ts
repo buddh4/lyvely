@@ -1,11 +1,11 @@
 import { contentRoutes } from './routes';
 import { registerMenuEntry, registerComponentStackEntries } from '@lyvely/ui';
 import {
-  MENU_PROFILE_DRAWER,
-  MENU_PROFILE_MOBILE_FOOTER,
-  STACK_PROFILE_LAYOUT,
-} from '../profiles/profile.constants';
-import { CONTENT_MODULE_ID, ContentStreamFeature } from '@lyvely/legacy-interface';
+  MENU_WORKSPACE_DRAWER,
+  MENU_WORKSPACE_MOBILE_FOOTER,
+  STACK_WORKSPACE_LAYOUT,
+} from '../workspaces/workspace.constants';
+import { CONTENT_MODULE_ID } from '@lyvely/legacy-interface';
 import type { ContentModel } from '@lyvely/core/shared';
 import { IModule } from '../core';
 import { MENU_CONTENT_DROPDOWN } from './content.constants';
@@ -18,23 +18,21 @@ import { useConfirm } from '../ui';
 export default () => {
   return {
     id: CONTENT_MODULE_ID,
-    features: [ContentStreamFeature],
     routes: contentRoutes,
     i18n: {
       base: (locale: string) => import(`./locales/base.${locale}.json`),
     },
     init: () => {
-      registerComponentStackEntries(STACK_PROFILE_LAYOUT, [
+      registerComponentStackEntries(STACK_WORKSPACE_LAYOUT, [
         {
           id: 'CreateOrEditContentModal',
           component: () => import('./components/UpsertContentModal.vue'),
         },
       ]);
-      registerMenuEntry(MENU_PROFILE_DRAWER, {
+      registerMenuEntry(MENU_WORKSPACE_DRAWER, {
         id: 'stream',
         moduleId: CONTENT_MODULE_ID,
         to: { name: 'stream' },
-        feature: ContentStreamFeature.id,
         sortOrder: 1000,
         icon: 'stream',
         text: 'content.stream.title',
@@ -63,11 +61,10 @@ export default () => {
         icon: content.meta.archived ? 'restore' : 'archive',
         text: content.meta.archived ? 'content.actions.restore' : 'content.actions.archive',
       }));
-      registerMenuEntry(MENU_PROFILE_MOBILE_FOOTER, {
+      registerMenuEntry(MENU_WORKSPACE_MOBILE_FOOTER, {
         id: 'stream-footer',
         moduleId: CONTENT_MODULE_ID,
         to: { name: 'stream' },
-        feature: ContentStreamFeature.id,
         sortOrder: 1000,
         icon: 'stream',
         text: 'content.stream.title',

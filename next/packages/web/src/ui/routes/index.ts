@@ -23,7 +23,7 @@ export const uiRoutes = [
     component: NotFound,
     meta: {
       isPublic: true,
-      profileView: false,
+      workspaceView: false,
     },
   },
 ];

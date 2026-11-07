@@ -2,7 +2,7 @@ import { reactive, Ref, ref, toValue } from 'vue';
 import { IEditModelClient, FieldValidationException } from '@lyvely/legacy-interface';
 import { cloneDeep, isEqual } from 'lodash-es';
 import { loadingStatus, useStatus, useEventBus } from '../../core';
-import { useProfileStore } from '../../profiles/stores/profile.store';
+import { useWorkspaceStore } from '../../workspaces/stores/workspace.store';
 import { watchDebounced } from '@vueuse/core';
 import { I18nModelValidator } from '../../i18n';
 import type { IFormValidator } from '@lyvely/ui';
@@ -176,10 +176,10 @@ export function useUpsertModel<
   }
 
   function getBackupKey() {
-    const { profile } = useProfileStore();
+    const { workspace } = useWorkspaceStore();
     const prefix = isCreate.value ? 'create' : 'edit';
     const suffix = isCreate.value ? '' : `:${modelId.value}`;
-    return `${prefix}:${options.persistId}${profile?.id}${suffix}`;
+    return `${prefix}:${options.persistId}${workspace?.id}${suffix}`;
   }
 
   function reset() {

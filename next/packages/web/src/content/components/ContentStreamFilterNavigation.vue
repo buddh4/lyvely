@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { useProfileStore } from '../../profiles/stores/profile.store';
-import { t } from '../../i18n';
+import { useWorkspaceStore } from '@/workspaces';
+import { t } from '@/i18n';
 import { computed, ref, watch } from 'vue';
 import { TagFilter } from '@lyvely/legacy-interface';
 import { onBeforeRouteLeave, useRouter } from 'vue-router';
@@ -18,8 +18,8 @@ watch(query, (newValue) => {
   updateQuery(newValue as string);
 });
 
-const profileStore = useProfileStore();
-const tags = computed(() => new TagFilter({ archived: false }).apply(profileStore.getTags()));
+const workspaceStore = useWorkspaceStore();
+const tags = computed(() => new TagFilter({ archived: false }).apply(workspaceStore.getTags()));
 
 const router = useRouter();
 const showFilterDrawer = ref(false);

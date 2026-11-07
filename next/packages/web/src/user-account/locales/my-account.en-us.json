@@ -26,9 +26,9 @@
       "verify_email": {
         "title": "Verify email address"
       },
-      "profiles": {
-        "title": "My account profiles",
-        "label": "Profiles"
+      "workspaces": {
+        "title": "My account workspaces",
+        "label": "Workspaces"
       }
     }
   }

@@ -5,8 +5,8 @@ import { ProfileRelationRole, ProfileType } from '../interfaces';
 export const AddProfileToOrganizationPermission: IProfilePermission = {
   id: 'add-profile-to-organization',
   moduleId: PERMISSIONS_MODULE_ID,
-  name: 'profiles.permissions.add-profile-to-organization.name',
-  description: 'profiles.permissions.add-profile-to-organization.description',
+  name: 'workspaces.permissions.add-profile-to-organization.name',
+  description: 'workspaces.permissions.add-profile-to-organization.description',
   type: BasePermissionType.Profile,
   profileTypes: [ProfileType.Organization],
   min: ProfileRelationRole.Admin,

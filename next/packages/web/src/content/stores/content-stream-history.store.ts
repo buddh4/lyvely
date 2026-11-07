@@ -1,19 +1,19 @@
 import { defineStore, storeToRefs } from 'pinia';
-import { useProfileStore } from '../../profiles/stores/profile.store';
+import { useWorkspaceStore } from '@/workspaces';
 import { watch } from 'vue';
 import type { ContentModel } from '@lyvely/core/shared';
 import { ContentRequestFilter, IStreamHistory } from '@lyvely/legacy-interface';
-import { IStream } from '../../stream/stream.composable';
+import { IStream } from '@/stream';
 import { useContentStore } from './content.store';
 import { findAndRemove, findAndReplace } from '@lyvely/legacy-common';
 
 export interface IContentStreamHistory extends IStreamHistory<ContentModel> {}
 
 export const useContentStreamHistoryStore = defineStore('content-stream-history', () => {
-  const { profile } = storeToRefs(useProfileStore());
+  const { workspace } = storeToRefs(useWorkspaceStore());
   let stack = new Map<string, IContentStreamHistory>();
 
-  watch(profile, resetHistory);
+  watch(workspace, resetHistory);
 
   useContentStore().onContentUpdated('*', (content: ContentModel) => {
     for (const history of stack.values()) {

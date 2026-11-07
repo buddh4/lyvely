@@ -7,7 +7,7 @@ export const userAccountRoutes = [
     path: '/account',
     component: () => import('../layouts/MyAccountLayout.vue'),
     meta: {
-      layout: 'profile',
+      layout: 'workspace',
     },
     children: [
       {
@@ -29,7 +29,7 @@ export const userAccountRoutes = [
     redirect: { name: 'LanguageAndRegionSettings' },
     component: () => import('../layouts/AccountSettingsLayout.vue'),
     meta: {
-      layout: 'profile',
+      layout: 'workspace',
     },
     children: [
       /*{

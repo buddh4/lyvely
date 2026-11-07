@@ -5,7 +5,7 @@ import { useNotificationStore } from '../stores/notifications.store';
 import { useRouter } from 'vue-router';
 import NotificationDrawerEntry from './NotificationDrawerEntry.vue';
 import { IWebNotification } from '@lyvely/legacy-interface';
-import { urlRoute } from '../../profiles';
+import { urlRoute } from '../../workspaces';
 import { isDevelopEnvironment } from '../../core';
 
 const notificationStore = useNotificationStore();

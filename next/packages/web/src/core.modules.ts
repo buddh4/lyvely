@@ -1,4 +1,4 @@
-import { profilesModule } from './profiles';
+import { workspacesModule } from './workspaces';
 import { appConfigModule } from './app-config';
 import { authModule } from './auth';
 import { captchaModule } from './captcha';
@@ -23,7 +23,7 @@ export const registerCoreModules = () => {
     i18nModule(),
     authModule(),
     uiModule(),
-    profilesModule(),
+    workspacesModule(),
     contentModule(),
     tagsModule(),
     messagesModule(),

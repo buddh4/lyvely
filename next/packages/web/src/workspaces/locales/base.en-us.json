@@ -1,0 +1,108 @@
+{
+  "workspaces": {
+    "ui": {
+      "relations": {
+        "picker": {
+          "title": "Users"
+        }
+      }
+    },
+    "titles": {
+      "show-archived": "Show archived workspaces",
+      "add-workspace": "Add Workspace",
+      "add-orga": "Add Organization"
+    },
+    "validation": {
+      "name_regex": "Name must start with a letter or number and can only contain letters, numbers, single underscores and  single hyphens."
+    },
+    "errors": {
+      "loading": "This workspace could not be loaded."
+    },
+    "labels": {
+      "organizations": "Organizations",
+      "workspaces": "Workspaces"
+    },
+    "roles": {
+      "owner": "owner",
+      "member": "member",
+      "moderator": "moderator",
+      "admin": "administrator"
+    },
+    "messages": {
+      "no-organization-relation": "You are not a member of any organization."
+    },
+    "users": {
+      "title": "Workspace Users",
+      "label": "Users"
+    },
+    "settings": {
+      "general": {
+        "label": "General"
+      },
+      "permissions": {
+        "label": "Permissions"
+      },
+      "preferences": {
+        "label": "Preferences"
+      },
+      "membership": {
+        "title": "My membership",
+        "label": "Membership"
+      },
+      "features": {
+        "title": "Feature Settings",
+        "label": "Features",
+        "actions": "actions",
+        "name": "Name",
+        "enable": "Enable",
+        "disable": "Disable"
+      },
+      "title": "Workspace Settings",
+      "name": "Name",
+      "description": "Description",
+      "rename": "Rename",
+      "label": "Settings"
+    },
+    "usage": {
+      "private": "Private",
+      "family": "Family",
+      "business": "Business",
+      "school": "School",
+      "health": "Health",
+      "improvement": "Self-Improvement"
+    },
+    "invite": {
+      "title": "Send invites",
+      "email": "Add emails",
+      "email-invalid": "The given email is not valid.",
+      "email-empty": "Please select at least one email",
+      "email-help": "Add multiple comma seperated emails"
+    },
+    "create": {
+      "title": "Create Workspace",
+      "placeholders": {
+        "usage": "What is the purpose of this workspace?"
+      },
+      "properties": {
+        "name": "Name",
+        "description": "Description",
+        "user": "Just for me",
+        "group": "For me and invited users",
+        "organization": "A new organization"
+      }
+    },
+    "visibility": {
+      "me": "Private",
+      "member": "Workspace Members",
+      "user": "All Users",
+      "organization": "Organization",
+      "visitor": "Users and Guests"
+    },
+    "aria": {
+      "sidebar": "Navigation of workspace {workspace}"
+    },
+    "intro": {
+      "private_first": "Great job! You've  successfully created your first private workspace. In the stream section, you can easily jot down notes, links, and other types of content. When you click on a content entry, you'll be able to view more details and even create sub-entries for more organization and clarity."
+    }
+  }
+}

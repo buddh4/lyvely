@@ -20,6 +20,7 @@ import {
   listUserWorkspaces,
   setMembership,
   toWorkspaceModel,
+  toWorkspaceSettings,
   updateWorkspaceSetting,
 } from './workspaces.service';
 
@@ -80,6 +81,13 @@ export const workspacesRouter = {
 
       await setMembership(context.db, input.wid, user.id, input.role);
     }),
+
+  /** The permissions and features a workspace can configure. */
+  settings: authedProcedure
+    .input(z.object({ wid: zId }))
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requirePermission(WorkspaceSettingsManagePermission))
+    .handler(({ context }) => toWorkspaceSettings(context.platform, context.workspace)),
 
   /** Grants a registered permission to another role, within the permission's min and max. */
   setPermission: authedProcedure

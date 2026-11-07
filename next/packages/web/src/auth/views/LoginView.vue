@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { RouteLocationRaw, useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import { t } from '../../i18n';
+import { t } from '@/i18n';
 import { onUnmounted, ref, watch } from 'vue';
 import { useLoginStore, useSendResetPasswordMailStore, useAuthStore } from '../stores';
 import { isTouchScreen, LyCenteredPanel } from '@lyvely/ui';
@@ -11,8 +11,8 @@ import {
   USER_REGISTRATION_MODULE_ID,
   UserRegistrationMode,
 } from '@lyvely/legacy-interface';
-import { PATH_SIGN_UP } from '../../user-registration/user-registration.constants';
-import { profileRoot } from '../../profiles/routes/profile-route.helper';
+import { PATH_SIGN_UP } from '@/user-registration';
+import { workspaceRoot } from '@/workspaces';
 import { STACK_CENTERED_LAYOUT_LINKS } from '../../ui';
 
 const loginStore = useLoginStore();
@@ -59,7 +59,7 @@ function setResetPassword() {
 
 const isVisitorModeEnabled = useAuthStore().isVisitorModeEnabled();
 const accessAsVisitor = () => {
-  router.push(profileRoot());
+  router.push(workspaceRoot());
 };
 
 onUnmounted(loginStore.reset);

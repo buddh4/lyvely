@@ -3,7 +3,7 @@ import { registerAfterNavigationHooks } from '../lyvely.router';
 import { IModule } from '../core';
 import { showHelpAfterNavigationHook } from './guards';
 import { registerMenuEntries, registerComponentStackEntries } from '@lyvely/ui';
-import { STACK_PROFILE_LAYOUT } from '../profiles';
+import { STACK_WORKSPACE_LAYOUT } from '../workspaces';
 import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useHelpStore, useIntroductionTourStore } from './stores';
@@ -15,7 +15,7 @@ export default () => {
     id: HELP_MODULE_ID,
     init: () => {
       registerAfterNavigationHooks([showHelpAfterNavigationHook]);
-      registerComponentStackEntries(STACK_PROFILE_LAYOUT, [
+      registerComponentStackEntries(STACK_WORKSPACE_LAYOUT, [
         {
           id: 'IntroductionTour',
           component: () => import('./components/IntroductionTour.vue'),

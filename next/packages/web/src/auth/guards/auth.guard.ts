@@ -76,7 +76,7 @@ function handleVisitorAccess(
   } else if (routeVisibility < ProfileVisibilityLevel.Visitor) {
     return next(PATH_403);
   } else {
-    // Let the profile or another guard handle the visitor access.
+    // Let the workspace or another guard handle the visitor access.
     return next();
   }
 }

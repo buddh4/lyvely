@@ -1,6 +1,6 @@
 import AppComponent from './App.vue';
 import { UserAvatar } from './users';
-import { ProfileAvatar } from './profiles';
+import { WorkspaceAvatar } from './workspaces';
 import { setupI18n, translationAdapter } from './i18n';
 import { router } from './lyvely.router';
 import { resetStore, installModules, registerModules, useEventBus, LyvelyAppEmitter } from './core';
@@ -106,7 +106,7 @@ export class LyvelyWebApp implements ILyvelyWebApp {
   private initDirectives() {}
 
   private setGlobalComponents() {
-    this.vueApp.component('LyProfileAvatar', ProfileAvatar);
+    this.vueApp.component('LyWorkspaceAvatar', WorkspaceAvatar);
     this.vueApp.component('LyUserAvatar', UserAvatar);
   }
 }

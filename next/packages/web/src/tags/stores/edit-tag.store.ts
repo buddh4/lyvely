@@ -2,14 +2,14 @@ import { defineStore } from 'pinia';
 import { TagModel, UpdateTagModel, CreateTagModel, useProfileTagsClient } from '@lyvely/legacy-interface';
 import { computed } from 'vue';
 import { useUpsertModel, useArchiveModel } from '../../common';
-import { useProfileStore } from '../../profiles/stores/profile.store';
+import { useWorkspaceStore } from '../../workspaces/stores/workspace.store';
 
 export const useEditTagStore = defineStore('tagEdit', () => {
   const editState = useUpsertModel<TagModel, CreateTagModel, UpdateTagModel>({
     client: useProfileTagsClient(),
     onSubmitSuccess: (tag?: TagModel) => {
       if (tag) {
-        useProfileStore().updateTags([tag]);
+        useWorkspaceStore().updateTags([tag]);
       }
     },
   });
@@ -21,7 +21,7 @@ export const useEditTagStore = defineStore('tagEdit', () => {
   const archiveState = useArchiveModel<TagModel>({
     client: useProfileTagsClient(),
     onSubmitSuccess: (tag) => {
-      useProfileStore().updateTags([tag]);
+      useWorkspaceStore().updateTags([tag]);
     },
   });
 

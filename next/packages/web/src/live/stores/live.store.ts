@@ -3,7 +3,7 @@ import { defineStore } from 'pinia';
 import { useEventBus } from '../../core';
 import { type ILiveEvent, v2RpcUrl } from '@lyvely/legacy-interface';
 import { createLyvelyWsClient, type LyvelyClient } from '@lyvely/core/client';
-import { useProfileStore } from '../../profiles';
+import { useWorkspaceStore } from '../../workspaces';
 import { useAuthStore } from '../../auth';
 import type { LiveSyncTransport } from '../live-sync';
 
@@ -17,25 +17,25 @@ type V2LiveEvent = { kind: string; [key: string]: unknown };
  * `useLiveSyncStore` over the same socket. Global and content topics are not ported yet.
  */
 export const useLiveStore = defineStore('live', () => {
-  const profileStore = useProfileStore();
+  const workspaceStore = useWorkspaceStore();
   const authStore = useAuthStore();
-  const profileSubscriptions = new Map<string, AbortController>();
+  const workspaceSubscriptions = new Map<string, AbortController>();
   let userSubscription: AbortController | undefined;
   let connection: Promise<{ socket: WebSocket; client: LyvelyClient }> | undefined;
   let initialized = false;
 
-  profileStore.onSwitchProfile((newProfile, oldProfile) => {
-    if (oldProfile && oldProfile.id !== newProfile.id) {
-      removeProfileSubscription(oldProfile.id);
+  workspaceStore.onSwitchWorkspace((newWorkspace, oldWorkspace) => {
+    if (oldWorkspace && oldWorkspace.id !== newWorkspace.id) {
+      removeWorkspaceSubscription(oldWorkspace.id);
     }
-    addProfileSubscription(newProfile.id);
+    addWorkspaceSubscription(newWorkspace.id);
   });
 
   // The socket authenticates once, on connect.
   watch(() => [authStore.user?.id, authStore.visitorId], () => { void reconnect(); }, { flush: 'sync' });
 
   onScopeDispose(() => {
-    for (const controller of profileSubscriptions.values()) {
+    for (const controller of workspaceSubscriptions.values()) {
       controller.abort();
     }
     userSubscription?.abort();
@@ -45,8 +45,8 @@ export const useLiveStore = defineStore('live', () => {
   function init() {
     if (initialized) return;
     initialized = true;
-    if (profileStore.profile) {
-      addProfileSubscription(profileStore.profile.id);
+    if (workspaceStore.workspace) {
+      addWorkspaceSubscription(workspaceStore.workspace.id);
     }
     if (authStore.isAuthenticated) {
       addUserSubscription();
@@ -106,19 +106,19 @@ export const useLiveStore = defineStore('live', () => {
     unsubscribe: async (input) => (await liveClient()).core.live.unsubscribe(input),
   };
 
-  function addProfileSubscription(pid: string, _topic?: string) {
-    if (profileSubscriptions.has(pid)) return;
+  function addWorkspaceSubscription(pid: string, _topic?: string) {
+    if (workspaceSubscriptions.has(pid)) return;
     const controller = new AbortController();
-    profileSubscriptions.set(pid, controller);
+    workspaceSubscriptions.set(pid, controller);
     void follow(
       (client, signal) => client.core.live.workspace({ wid: pid }, { signal }) as Promise<AsyncIterable<V2LiveEvent>>,
       controller.signal
     );
   }
 
-  function removeProfileSubscription(pid: string, _topic?: string) {
-    profileSubscriptions.get(pid)?.abort();
-    profileSubscriptions.delete(pid);
+  function removeWorkspaceSubscription(pid: string, _topic?: string) {
+    workspaceSubscriptions.get(pid)?.abort();
+    workspaceSubscriptions.delete(pid);
   }
 
   function addUserSubscription(_topic?: string) {
@@ -186,8 +186,8 @@ export const useLiveStore = defineStore('live', () => {
     removeGlobalSubscription,
     addUserSubscription,
     removeUserSubscription,
-    addProfileSubscription,
-    removeProfileSubscription,
+    addWorkspaceSubscription,
+    removeWorkspaceSubscription,
     addContentSubscription,
     removeContentSubscription,
   };

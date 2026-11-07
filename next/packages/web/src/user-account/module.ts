@@ -3,7 +3,7 @@ import { USER_ACCOUNT_MODULE_ID } from '@lyvely/legacy-interface';
 import { IModule } from '../core';
 import { registerComponentStackEntries, registerMenuEntries } from '@lyvely/ui';
 import { MENU_ACCOUNT_DRAWER, MENU_ACCOUNT_SETTINGS } from './user-account.constants';
-import { STACK_PROFILE_TOP_RIGHT_NAVIGATION } from '../profiles';
+import { STACK_WORKSPACE_TOP_RIGHT_NAVIGATION } from '../workspaces';
 import AccountDrawer from './components/menus/AccountDrawer.vue';
 import { useAuthStore } from '../auth';
 
@@ -17,7 +17,7 @@ export default () => {
     },
     routes: userAccountRoutes,
     init: () => {
-      registerComponentStackEntries(STACK_PROFILE_TOP_RIGHT_NAVIGATION, [
+      registerComponentStackEntries(STACK_WORKSPACE_TOP_RIGHT_NAVIGATION, [
         {
           id: 'account-drawer',
           component: AccountDrawer,

@@ -33,15 +33,15 @@
       }
     },
     "intro": {
-      "profile_combo_button_title": "Profile chooser",
-      "profile_combo_button1": "The profile chooser menu indicates the currently active profile. The dropdown menu can be used to create or choose other profiles and organizations.",
-      "profile_combo_button2": "The dropdown menu can be used to create or choose other profiles and organizations.",
-      "profile_combo_button3": "You can create multiple private, group or organization profiles depending on your permissions",
-      "profile_sidebar_title": "Profile navigation",
-      "profile_sidebar1": "The profile sidebar is used to navigate to various features and settings of the currently active profile.",
-      "profile_sidebar2": "The available features may differ depending on profile settings and user permissions.",
-      "profile_breadcrumb_title": "Active feature",
-      "profile_breadcrumb": "Here you can see which feature is currently active.",
+      "workspace_combo_button_title": "Workspace chooser",
+      "workspace_combo_button1": "The workspace chooser menu indicates the currently active workspace. The dropdown menu can be used to create or choose other workspaces and organizations.",
+      "workspace_combo_button2": "The dropdown menu can be used to create or choose other workspaces and organizations.",
+      "workspace_combo_button3": "You can create multiple private, group or organization workspaces depending on your permissions",
+      "workspace_sidebar_title": "Workspace navigation",
+      "workspace_sidebar1": "The workspace sidebar is used to navigate to various features and settings of the currently active workspace.",
+      "workspace_sidebar2": "The available features may differ depending on workspace settings and user permissions.",
+      "workspace_breadcrumb_title": "Active feature",
+      "workspace_breadcrumb": "Here you can see which feature is currently active.",
       "account_menu_title": "Account menu",
       "account_menu": "The account menu provides access for account specific features as account and security settings as well as your personal notifications."
     }

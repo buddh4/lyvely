@@ -55,11 +55,11 @@ onMounted(async () => {
     <template #body>
       <div v-if="mailInviteInfo">
         <div v-if="mailInviteInfo.pid && isAuthenticated">
-          <i18n-t keypath="invitations.messages.profile_invite" tag="p" class="mb-3 text-sm">
+          <i18n-t keypath="invitations.messages.workspace_invite" tag="p" class="mb-3 text-sm">
             <template #host>
               <b>{{ mailInviteInfo.hostName }}</b>
             </template>
-            <template #profile>
+            <template #workspace>
               <b>{{ mailInviteInfo.profileName }}</b>
             </template>
           </i18n-t>
@@ -82,11 +82,11 @@ onMounted(async () => {
         </div>
 
         <div v-else-if="mailInviteInfo.pid && !isAuthenticated">
-          <i18n-t keypath="invitations.messages.profile_invite" tag="p" class="mb-3 text-sm">
+          <i18n-t keypath="invitations.messages.workspace_invite" tag="p" class="mb-3 text-sm">
             <template #host>
               <b>{{ mailInviteInfo.hostName }}</b>
             </template>
-            <template #profile>
+            <template #workspace>
               <b>{{ mailInviteInfo.profileName }}</b>
             </template>
           </i18n-t>

@@ -1,6 +1,6 @@
 import { USER_INVITATIONS_MODULE_ID } from '@lyvely/legacy-interface';
 import { registerComponentStackEntries, registerMenuEntry } from '@lyvely/ui';
-import { STACK_PROFILE_LAYOUT } from '../profiles';
+import { STACK_WORKSPACE_LAYOUT } from '../workspaces';
 import { MENU_ACCOUNT_DRAWER } from '../user-account';
 import { useSendInviteUsersStore } from './stores';
 import { useAuthStore } from '../auth';
@@ -18,7 +18,7 @@ export default () => {
     },
     routes: userInvitationRoutes,
     init() {
-      registerComponentStackEntries(STACK_PROFILE_LAYOUT, [
+      registerComponentStackEntries(STACK_WORKSPACE_LAYOUT, [
         {
           id: 'InviteUsersModal',
           component: () => import('./components/InviteUsersModal.vue'),

@@ -5,7 +5,7 @@ import { MessageType } from '@lyvely/messages/shared';
 import { createI18nValidator } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
 import { useContentStore } from '../../content/stores/content.store';
-import { useProfileStore } from '../../profiles/stores/profile.store';
+import { useWorkspaceStore } from '../../workspaces/stores/workspace.store';
 
 export const useCreateMessageStore = defineStore('create-message', () => {
   const model = ref({ text: '' });
@@ -21,7 +21,7 @@ export const useCreateMessageStore = defineStore('create-message', () => {
   async function submit(parentId?: string) {
     // TODO: Error handling
     if (!(await validator.value.validate())) return;
-    const wid = useProfileStore().profile!.id;
+    const wid = useWorkspaceStore().workspace!.id;
     const message = await loadingStatus(v2Messages().create({ wid, parentId, data: model.value }), status);
     reset();
     useContentStore().emitPostContentCreateEvent(message.type, message);

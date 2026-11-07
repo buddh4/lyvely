@@ -7,7 +7,7 @@ import {
   getCreateContentTypes,
 } from '../registries';
 import { ICreateContentInitOptions } from '../interfaces';
-import { useProfileFeatureStore } from '../../profiles';
+import { useWorkspaceFeatureStore } from '@/workspaces';
 
 export const useContentCreateStore = defineStore('content-create', () => {
   const contentType = ref<string>();
@@ -93,7 +93,7 @@ export const useContentCreateStore = defineStore('content-create', () => {
     const options = getContentTypeOptions(type);
     if (!options) return false;
 
-    if (options.feature && !useProfileFeatureStore().isFeatureEnabled(options.feature)) {
+    if (options.feature && !useWorkspaceFeatureStore().isFeatureEnabled(options.feature)) {
       return false;
     }
 

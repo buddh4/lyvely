@@ -1,0 +1,75 @@
+{
+  "workspaces": {
+    "labels": {
+      "organizations": "Organizations",
+      "workspaces": "Workspaces"
+    },
+    "roles": {
+      "owner": "owner",
+      "member": "member",
+      "moderator": "moderator",
+      "admin": "administrator",
+      "visitor": "visitor"
+    },
+    "messages": {
+      "no-organization-relation": "You are not a member of any organization."
+    },
+    "users": {
+      "title": "Workspace Users",
+      "label": "Users"
+    },
+    "settings": {
+      "membership": {
+        "title": "My membership",
+        "label": "Membership"
+      },
+      "general": {
+        "title": "General Settings",
+        "name": "Workspace Name",
+        "label": "General"
+      },
+      "features": {
+        "title": "Feature Settings",
+        "label": "Features"
+      },
+      "archive": {
+        "confirm": "Do you really want to archive this workspace?"
+      },
+      "title": "Workspace Settings",
+      "name": "Name",
+      "description": "Description",
+      "rename": "Rename",
+      "label": "Settings"
+    },
+    "usage": {
+      "private": "Private",
+      "family": "Family",
+      "business": "Business",
+      "school": "School",
+      "health": "Health",
+      "improvement": "Self-Improvement"
+    },
+    "invite": {
+      "title": "Invite Users",
+      "email": "Add emails",
+      "email-invalid": "The given email is not valid.",
+      "email-empty": "Please select at least one email",
+      "email-help": "Add multiple comma seperated emails"
+    },
+    "create": {
+      "title": "Create Workspace",
+      "placeholders": {
+        "usage": "What is the purpose of this workspace?"
+      },
+      "properties": {
+        "name": "Name",
+        "description": "Description",
+        "user": "Just for me",
+        "group": "For me and invited users"
+      }
+    },
+    "aria": {
+      "sidebar": "Navigation of workspace {workspace}"
+    }
+  }
+}

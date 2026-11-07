@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ContentModel } from '@lyvely/core/shared';
-import { useProfileMenu } from '../../profiles';
+import { useWorkspaceMenu } from '@/workspaces';
 import { MENU_CONTENT_DROPDOWN } from '../content.constants';
 import { ref, watch } from 'vue';
 
@@ -10,12 +10,12 @@ export interface IProps {
 
 const props = withDefaults(defineProps<IProps>(), {});
 
-let { enabledMenuEntries } = useProfileMenu(MENU_CONTENT_DROPDOWN, props.content);
+let { enabledMenuEntries } = useWorkspaceMenu(MENU_CONTENT_DROPDOWN, props.content);
 
 watch(
   () => props.content,
   () => {
-    enabledMenuEntries = useProfileMenu(MENU_CONTENT_DROPDOWN, props.content).enabledMenuEntries;
+    enabledMenuEntries = useWorkspaceMenu(MENU_CONTENT_DROPDOWN, props.content).enabledMenuEntries;
   }
 );
 </script>

@@ -18,7 +18,7 @@
     "features": {
       "content-stream": {
         "name": "Stream",
-        "description": "If disabled, the main profile stream will be hidden."
+        "description": "If disabled, the main workspace stream will be hidden."
       }
     }
   }

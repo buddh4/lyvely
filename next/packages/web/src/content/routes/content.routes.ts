@@ -1,14 +1,14 @@
-import { translation } from '../../i18n';
-import { profilePath } from '../../profiles/routes/profile-route.helper';
+import { translation } from '@/i18n';
+import { workspacePath } from '@/workspaces';
 import { RouteRecordRaw } from 'vue-router';
 
 export const contentRoutes = [
   {
     name: 'Stream',
-    path: profilePath('/stream'),
+    path: workspacePath('/stream'),
     component: () => import('../views/ContentStreamLayout.vue'),
     meta: {
-      layout: 'profile-full',
+      layout: 'workspace-full',
     },
     children: [
       {
@@ -16,7 +16,7 @@ export const contentRoutes = [
         name: 'stream',
         component: () => import('../views/ContentStreamView.vue'),
         meta: {
-          layout: 'profile-full',
+          layout: 'workspace-full',
           title: translation('stream.title'),
           breadcrumb: [translation('stream.breadcrumb.stream')],
           showMobileFooter: false,
@@ -27,7 +27,7 @@ export const contentRoutes = [
         name: 'content-details',
         component: () => import('../views/ContentDetailsView.vue'),
         meta: {
-          layout: 'profile-full',
+          layout: 'workspace-full',
           title: translation('stream.title'),
           baseName: 'stream',
           showMobileFooter: false,

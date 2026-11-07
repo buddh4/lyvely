@@ -1,7 +1,7 @@
-import { profileIdRoute } from '../../profiles/routes/profile-route.helper';
+import { workspaceIdRoute } from '@/workspaces';
 
 export function contentRoute(wid: string, cid: string) {
-  return profileIdRoute(wid, { path: `/stream/${cid}` });
+  return workspaceIdRoute(wid, { path: `/stream/${cid}` });
 }
 
 export function toContentDetails({ id, wid }: { id: string; wid: string }) {

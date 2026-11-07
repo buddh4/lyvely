@@ -10,24 +10,24 @@ const { active } = storeToRefs(introductionTourStore);
 
 const steps = [
   {
-    element: document.querySelector('[data-id="profile-combo-button"]')!,
-    title: translate('help.intro.profile_combo_button_title'),
-    intro: `<p>${translate('help.intro.profile_combo_button1')}</p>
-            <p>${translate('help.intro.profile_combo_button2')}</p>
-            <p>${translate('help.intro.profile_combo_button3')}</p>`,
+    element: document.querySelector('[data-id="workspace-combo-button"]')!,
+    title: translate('help.intro.workspace_combo_button_title'),
+    intro: `<p>${translate('help.intro.workspace_combo_button1')}</p>
+            <p>${translate('help.intro.workspace_combo_button2')}</p>
+            <p>${translate('help.intro.workspace_combo_button3')}</p>`,
     position: 'bottom',
   },
   {
-    element: document.querySelector('[data-id="profile-drawer"]')!,
-    title: translate('help.intro.profile_sidebar_title'),
-    intro: `<p>${translate('help.intro.profile_sidebar1')}</p>
-            <p>${translate('help.intro.profile_sidebar2')}</p>`,
+    element: document.querySelector('[data-id="workspace-drawer"]')!,
+    title: translate('help.intro.workspace_sidebar_title'),
+    intro: `<p>${translate('help.intro.workspace_sidebar1')}</p>
+            <p>${translate('help.intro.workspace_sidebar2')}</p>`,
     position: 'right',
   },
   {
-    element: document.querySelector("[data-id='profile-breadcrumb']")!,
-    title: translate('help.intro.profile_breadcrumb_title'),
-    intro: `<p>${translate('help.intro.profile_breadcrumb')}</p>`,
+    element: document.querySelector("[data-id='workspace-breadcrumb']")!,
+    title: translate('help.intro.workspace_breadcrumb_title'),
+    intro: `<p>${translate('help.intro.workspace_breadcrumb')}</p>`,
     position: 'bottom',
   },
   {

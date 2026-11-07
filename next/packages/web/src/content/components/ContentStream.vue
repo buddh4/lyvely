@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 import { computed, onMounted, onUnmounted, ref, Ref, watch, WatchStopHandle } from 'vue';
 import type { ContentModel } from '@lyvely/core/shared';
 import { StreamDirection, useContentStreamClient } from '@lyvely/legacy-interface';
-import { useProfileStore } from '@/profiles/stores/profile.store';
+import { useWorkspaceStore } from '@/workspaces/stores/workspace.store';
 import { storeToRefs } from 'pinia';
 import { useContentStreamHistoryStore, useContentStreamFilter, useContentStore } from '../stores';
 import { onBeforeRouteLeave } from 'vue-router';
@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<IProps>(), {
 
 const { filter } = useContentStreamFilter();
 const streamRoot = ref<HTMLElement>() as Ref<HTMLElement>;
-const { profile } = storeToRefs(useProfileStore());
+const { workspace } = storeToRefs(useWorkspaceStore());
 
 const { getHistoryState, removeHistoryState, resetHistory } = useContentStreamHistoryStore();
 const contentClient = useContentStreamClient();
@@ -47,7 +47,7 @@ const stream = useLiveStream(
     subscription: () => ({
       entity: 'content',
       scope: 'workspace',
-      params: { wid: profile.value!.id },
+      params: { wid: workspace.value!.id },
       filter: [{ parentId: filter.value.parentId ?? null }],
     }),
     onChange: () => resetHistory(),

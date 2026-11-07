@@ -1,9 +1,9 @@
 import type { ContentModel } from '@lyvely/core/shared';
 import { ContentManagePermission } from '@lyvely/core/shared';
-import { getGrantedPermissions, MAX_CONTENT_TITLE_LENGTH } from '@lyvely/legacy-interface';
+import { MAX_CONTENT_TITLE_LENGTH } from '@lyvely/legacy-interface';
 import { truncate } from 'lodash-es';
-import { useAuthStore } from '../../auth/stores/auth.store';
-import { useProfileStore } from '../../profiles/stores/profile.store';
+import { useAuthStore } from '@/auth';
+import { useWorkspacePermissionsStore, useWorkspaceStore } from '@/workspaces';
 
 /** The title of the content, or the start of its text for content without one. */
 export function getContentTitle({ content }: ContentModel) {
@@ -15,9 +15,7 @@ export function getContentTitle({ content }: ContentModel) {
  * that overrides the policy may see this offered for content it rejects.
  */
 export function canWriteContent(content: ContentModel) {
-  const profileStore = useProfileStore();
-  const { profile } = profileStore;
-  if (!profile) return false;
-  if (getGrantedPermissions(profile)?.includes(ContentManagePermission.id)) return true;
-  return content.meta.createdBy === useAuthStore().user?.id && profileStore.isMember();
+  const workspaceStore = useWorkspaceStore();
+  if (useWorkspacePermissionsStore().isGranted(ContentManagePermission.id)) return true;
+  return content.meta.createdBy === useAuthStore().user?.id && workspaceStore.isMember();
 }

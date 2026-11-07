@@ -4,7 +4,7 @@
     "headline": "Hey, there!",
     "messages": {
       "success": "Invitations sent!",
-      "profile_invite": "{host} invited you to join {profile}. Please choose an option below.",
+      "workspace_invite": "{host} invited you to join {workspace}. Please choose an option below.",
       "invite_with_auth": "{host} invited you to join {appName}, but you're already logged in as {username}. Please choose an option below.",
       "invite_no_auth": "{host} invited you to join {appName}. Please choose an option below."
     },

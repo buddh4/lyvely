@@ -1,8 +1,8 @@
 import { IContentFilter, TagFilter } from '@lyvely/legacy-interface';
 import { computed, watch } from 'vue';
 import { LocationQuery, Router } from 'vue-router';
-import { useFilterOption } from '../../core';
-import { useProfileStore } from '../../profiles/stores/profile.store';
+import { useFilterOption } from '@/core';
+import { useWorkspaceStore } from '@/workspaces';
 
 export interface IContentFilterComposableOptions<TFilter extends IContentFilter = IContentFilter> {
   router: Router;
@@ -14,10 +14,10 @@ export function useContentFilter<TFilter extends IContentFilter = IContentFilter
 ) {
   let filterPath: string | undefined = undefined;
 
-  const profileStore = useProfileStore();
+  const workspaceStore = useWorkspaceStore();
   const { router, filter, queryHandler } = options;
 
-  const tags = computed(() => new TagFilter({ archived: false }).apply(profileStore.getTags()));
+  const tags = computed(() => new TagFilter({ archived: false }).apply(workspaceStore.getTags()));
   const activeTagId = computed(() => filter.option('tagId'));
 
   const unwatchFilter = watch(filter, () => {

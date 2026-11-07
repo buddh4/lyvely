@@ -4,12 +4,12 @@ import { v2 } from '@lyvely/legacy-interface';
 import type { IFormValidator } from '@lyvely/ui';
 import type { z } from 'zod';
 import { IEditOrCreateModalProps } from '../interfaces/edit-content-modal-props.interface';
-import { useUpsertModel } from '../../common';
-import { useProfileStore } from '../../profiles/stores/profile.store';
+import { useUpsertModel } from '@/common';
+import { useWorkspaceStore } from '@/workspaces';
 import { getContentFormModels, getContentTypeOptions } from '../registries';
-import { StoreStatusPlugin } from '../../core';
+import { StoreStatusPlugin } from '@/core';
 import { useContentStore } from '../stores';
-import { createI18nValidator } from '../../i18n';
+import { createI18nValidator } from '@/i18n';
 
 /** The procedures of `contentCrud` that the modal calls. */
 interface ContentProcedures {
@@ -48,7 +48,7 @@ export function useContentUpsertModal<TDefinition extends ContentTypeDefinition>
     },
   });
 
-  const wid = useProfileStore().profile!.id;
+  const wid = useWorkspaceStore().workspace!.id;
   const client = v2().module(options.moduleId) as unknown as ContentProcedures;
 
   const updateStore = useUpsertModel<ContentModel, TForm, TForm>({

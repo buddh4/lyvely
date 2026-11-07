@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useAuthStore } from '../../auth/stores/auth.store';
-import { useProfileRelationInfosStore } from '../../profiles/stores/profile-relation-infos.store';
+import { useWorkspaceRelationInfosStore } from '../../workspaces/stores/workspace-relation-infos.store';
 import { storeToRefs } from 'pinia';
 import { ref } from 'vue';
 import { AvatarModel, ProfileType, useUserAccountClient } from '@lyvely/legacy-interface';
@@ -9,13 +9,13 @@ import { UpdateAvatarModal } from '../../avatars';
 
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
-const profileRelationInfosStore = useProfileRelationInfosStore();
-const profileRelations = await profileRelationInfosStore.getRelations();
+const workspaceRelationInfosStore = useWorkspaceRelationInfosStore();
+const profileRelations = await workspaceRelationInfosStore.getRelations();
 const orgCount = profileRelations.profiles.filter(
   (p) => p.type === ProfileType.Organization
 ).length;
 const groupCount = profileRelations.profiles.filter((p) => p.type === ProfileType.Group).length;
-const userProfileCount = profileRelations.profiles.filter(
+const userWorkspaceCount = profileRelations.profiles.filter(
   (p) => p.type === ProfileType.User
 ).length;
 
@@ -50,8 +50,8 @@ function onAvatarUpdate(avatar: AvatarModel) {
       <h2 class="text-xl font-bold">{{ user.username }}</h2>
       <div class="flex">
         <div class="mr-2 flex items-center">
-          <span class="mr-1 font-bold">{{ userProfileCount }}</span>
-          <span class="text-sm">Profiles</span>
+          <span class="mr-1 font-bold">{{ userWorkspaceCount }}</span>
+          <span class="text-sm">Workspaces</span>
         </div>
         <div class="mr-2 flex items-center">
           <span class="mr-1 font-bold">{{ groupCount }}</span>

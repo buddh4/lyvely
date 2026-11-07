@@ -16,7 +16,7 @@ export * from './i18n';
 export * from './live';
 export * from './messages';
 export * from './notifications';
-export * from './profiles';
+export * from './workspaces';
 export * from './stream';
 export * from './system-messages';
 export * from './tags';

@@ -8,8 +8,8 @@ import {
 export const CreateUserProfilePermission: IGlobalPermission = {
   id: 'create-private-profile',
   moduleId: PERMISSIONS_MODULE_ID,
-  name: 'profiles.permissions.create-private-profile.name',
-  description: 'profiles.permissions.create-private-profile.description',
+  name: 'workspaces.permissions.create-private-profile.name',
+  description: 'workspaces.permissions.create-private-profile.description',
   type: BasePermissionType.Global,
   min: UserRole.Admin,
   max: UserRole.User,

@@ -1,0 +1,59 @@
+{
+  "workspaces": {
+    "settings": {
+      "general": {
+        "title": "General Settings",
+        "headline": "General Workspace Settings",
+        "name": "Workspace Name",
+        "description": "Workspace Description",
+        "visibility": "Visibility",
+        "archive": {
+          "confirm": "Do you really want to archive this workspace?"
+        },
+        "restore": {
+          "confirm": "Do you really want to restore this workspace?"
+        }
+      },
+      "features": {
+        "headline": "Workspace Features",
+        "info": "In this section, you can toggle specific workspace features. Disabling a feature typically hides it within menus and other areas of the app without erasing its associated data. Should a feature's activation or deactivation have any implications, we'll prompt you for confirmation."
+      },
+      "preferences": {
+        "headline": "Workspace Preferences"
+      },
+      "membership": {
+        "headline": "Your Membership",
+        "displayName": "Your Display Name",
+        "description": "Your Description",
+        "revoke": {
+          "title": "Revoke Membership",
+          "confirm": "Do you really want to revoke your membership?"
+        },
+        "your_role": "You are {role} of this workspace."
+      },
+      "permissions": {
+        "headline": "Workspace Permissions",
+        "search": "Search",
+        "header": {
+          "permission": "Permission",
+          "module": "Module",
+          "level": "Level"
+        },
+        "roles": {
+          "owner": "Owner",
+          "admin": "Administrator",
+          "manager": "Content Manager",
+          "author": "Content Author",
+          "assignee": "Assigned Users",
+          "moderator": "Moderator",
+          "member": "Member",
+          "guest": "Guest Member",
+          "organization": "Organization",
+          "follower": "Follower",
+          "user": "User",
+          "visitor": "Visitor"
+        }
+      }
+    }
+  }
+}

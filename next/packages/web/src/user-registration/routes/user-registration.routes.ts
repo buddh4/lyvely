@@ -28,7 +28,7 @@ export const userRegistrationRoutes = [
     meta: {
       visibility: ProfileVisibilityLevel.Visitor,
       isPublic: true,
-      profileView: false,
+      workspaceView: false,
       layout: LAYOUT_INTRO,
       title: translation('user-registration.verify_email.title'),
       i18n: { load: ['user-registration', 'otp'] },

@@ -16,7 +16,7 @@ watch(emailInput, (value) => {
 <template>
   <ly-modal
     v-model="showModal"
-    title="profiles.invite.title"
+    title="workspaces.invite.title"
     :cancel-button-text="stage === 'success' ? 'common.close' : 'common.cancel'"
     :submit-button="stage !== 'success'"
     @cancel="reset"
@@ -30,7 +30,7 @@ watch(emailInput, (value) => {
           input-class="attachment-r"
           :autocomplete="true"
           :autofocus="true"
-          label="profiles.invite.email-help" />
+          label="workspaces.invite.email-help" />
         <ly-button class="primary w-12 rounded-r" @click="addEmails"> + </ly-button>
       </div>
       <ly-alert type="danger" :text="statusError" />
@@ -43,7 +43,7 @@ watch(emailInput, (value) => {
         </ly-button>
       </div>
     </div>
-    <div v-else-if="stage === 'profile'"></div>
+    <div v-else-if="stage === 'workspace'"></div>
     <div v-else-if="stage === 'loading'">
       <div class="h-12">
         <ly-loader />

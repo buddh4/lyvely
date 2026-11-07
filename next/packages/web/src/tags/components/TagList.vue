@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useProfileStore } from '../../profiles/stores/profile.store';
+import { useWorkspaceStore } from '../../workspaces/stores/workspace.store';
 import TagBadge from './TagBadge.vue';
 import { computed } from 'vue';
 
@@ -16,7 +16,7 @@ function select(tagId: string) {
 }
 
 const tags = computed(() =>
-  useProfileStore()
+  useWorkspaceStore()
     .getTags()
     .filter((tag) => !tag.archived && props.tagIds.includes(tag.id))
 );

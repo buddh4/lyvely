@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { uniqueId } from 'lodash-es';
 import { translation } from '../../i18n';
-import { useProfileStore } from '../../profiles/stores/profile.store';
+import { useWorkspaceStore } from '../../workspaces/stores/workspace.store';
 import { TagModel } from '@lyvely/legacy-interface';
 import { storeToRefs } from 'pinia';
 
@@ -21,11 +21,11 @@ const props = withDefaults(defineProps<IProps>(), {
   label: translation('tags.chooser.label'),
 });
 
-const { profile } = storeToRefs(useProfileStore());
+const { workspace } = storeToRefs(useWorkspaceStore());
 
 const options = computed(
   () =>
-    profile
+    workspace
       .value!.tags?.filter((tag: TagModel) => !tag.archived)
       .map((tag: TagModel) => ({
         key: props.optionKey === 'id' ? tag.id : tag.name,

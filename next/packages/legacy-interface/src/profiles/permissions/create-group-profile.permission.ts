@@ -8,8 +8,8 @@ import {
 export const CreateGroupProfilePermission: IGlobalPermission = {
   id: 'create-group-profile',
   moduleId: PERMISSIONS_MODULE_ID,
-  name: 'profiles.permissions.create-group-profile.name',
-  description: 'profiles.permissions.create-group-profile.description',
+  name: 'workspaces.permissions.create-group-profile.name',
+  description: 'workspaces.permissions.create-group-profile.description',
   type: BasePermissionType.Global,
   min: UserRole.Admin,
   max: UserRole.User,

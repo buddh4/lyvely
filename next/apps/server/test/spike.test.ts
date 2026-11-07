@@ -189,6 +189,20 @@ describe('permissions', () => {
     });
   });
 
+  it('lists what a workspace can configure, for those who may configure it', async () => {
+    const alice = await signUp(server.baseUrl, 'settings-alice');
+    const bob = await signUp(server.baseUrl, 'settings-bob');
+    const wid = alice.workspace.id;
+    await alice.rpc.workspaces.setPermission({ wid, permission: 'messages.create', role: 'guest' });
+
+    const { permissions } = await alice.rpc.workspaces.settings({ wid });
+    const permission = permissions.find(({ id }) => id === 'messages.create');
+    expect(permission).toMatchObject({ moduleId: 'messages', role: 'guest' });
+    expect(permission?.roles).toContain('admin');
+    expect(permission?.roles).not.toContain('owner');
+    await expect(bob.rpc.workspaces.settings({ wid })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
   it('stops admins from changing an owner', async () => {
     const alice = await signUp(server.baseUrl, 'own-alice');
     const bob = await signUp(server.baseUrl, 'own-bob');

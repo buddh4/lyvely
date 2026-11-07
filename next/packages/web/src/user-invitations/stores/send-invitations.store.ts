@@ -4,7 +4,7 @@ import { ref } from 'vue';
 import { isValidEmail } from '@lyvely/legacy-common';
 import { InvitationRequest, MailInvite, useUserInvitationsClient } from '@lyvely/legacy-interface';
 
-type InviteStages = 'users' | 'profile' | 'loading' | 'success';
+type InviteStages = 'users' | 'workspace' | 'loading' | 'success';
 
 export const useSendInviteUsersStore = defineStore('send-invitations', () => {
   const status = useStatus();
@@ -12,7 +12,7 @@ export const useSendInviteUsersStore = defineStore('send-invitations', () => {
   const emails = ref<string[]>([]);
   const emailInput = ref('');
   const stage = ref<InviteStages>('users');
-  const profileId = ref<string | null>(null);
+  const workspaceId = ref<string | null>(null);
   const userInvitationsClient = useUserInvitationsClient();
 
   function addEmails() {
@@ -47,7 +47,7 @@ export const useSendInviteUsersStore = defineStore('send-invitations', () => {
       return submitUserSelection().then(() => {
         stage.value = 'success';
       });
-    } else if (stage.value === 'profile') {
+    } else if (stage.value === 'workspace') {
       // TODO: Implement?
     }
   }
@@ -59,7 +59,7 @@ export const useSendInviteUsersStore = defineStore('send-invitations', () => {
         userInvitationsClient.sendInvitations(
           new InvitationRequest({
             invites: emails.value.map((email) => new MailInvite({ email })),
-            pid: profileId.value || undefined,
+            pid: workspaceId.value || undefined,
           })
         ),
         status
@@ -70,7 +70,7 @@ export const useSendInviteUsersStore = defineStore('send-invitations', () => {
 
   function validateUserSelection() {
     if (!emails.value.length) {
-      status.setError('profile.invite.email-empty');
+      status.setError('workspace.invite.email-empty');
       return false;
     }
     return true;
@@ -82,13 +82,13 @@ export const useSendInviteUsersStore = defineStore('send-invitations', () => {
     stage.value = 'users';
     showModal.value = false;
     status.resetStatus();
-    profileId.value = null;
+    workspaceId.value = null;
   }
 
   function openModal(pid?: string) {
     reset();
     if (pid) {
-      profileId.value = pid;
+      workspaceId.value = pid;
     }
 
     showModal.value = true;

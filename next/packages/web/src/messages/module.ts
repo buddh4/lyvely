@@ -1,13 +1,11 @@
 import { registerContentType, StreamEntryLayout } from '../content';
 import { translation } from '../i18n';
 import { IModule } from '../core';
-import { MessagePermissions } from '@lyvely/legacy-interface';
 import { MESSAGES_MODULE_ID, MessageType } from '@lyvely/messages/shared';
 
 export default () => {
   return {
     id: MESSAGES_MODULE_ID,
-    permissions: MessagePermissions,
     i18n: {
       base: (locale: string) => import(`./locales/base.${locale}.json`),
     },

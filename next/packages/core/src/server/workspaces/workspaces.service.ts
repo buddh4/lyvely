@@ -2,7 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/database';
 import type { LyvelyPlatform } from '../platform/platform';
 import type { SessionUser } from '../rpc/context';
-import { canSee, roleLevel, roleOfLevel, type MembershipRole, type WorkspaceRole } from '@/shared';
+import { WORKSPACE_ROLES, canSee, isGrantable, roleLevel, roleOfLevel, type MembershipRole, type WorkspaceRole } from '@/shared';
 import { users } from '../users/users.tables';
 import { memberships, workspaces, type WorkspaceRow, type WorkspaceType } from './workspaces.tables';
 
@@ -131,6 +131,33 @@ export async function updateWorkspaceSetting(
 }
 
 /** The workspace as the viewer sees it, including what the web app needs for menus and buttons. */
+/** What the settings screens show: every configurable permission and feature with its state in a workspace. */
+export function toWorkspaceSettings(platform: LyvelyPlatform, workspace: WorkspaceRow) {
+  const { settings } = workspace;
+  return {
+    permissions: platform.listPermissions().map((permission) => ({
+      id: permission.id,
+      moduleId: permission.moduleId,
+      name: permission.name,
+      description: permission.description,
+      role: platform.permissionRole(settings, permission),
+      /** Roles the permission can be granted to. */
+      roles: WORKSPACE_ROLES.filter((role) => isGrantable(permission, role)),
+    })),
+    features: platform
+      .listFeatures()
+      .filter((feature) => feature.configurable !== false)
+      .map((feature) => ({
+        id: feature.id,
+        moduleId: feature.moduleId,
+        title: feature.title,
+        description: feature.description,
+        dependencies: feature.dependencies ?? [],
+        enabled: settings.features?.[feature.id] ?? feature.enabledByDefault,
+      })),
+  };
+}
+
 export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceRow, role: WorkspaceRole) {
   return {
     id: workspace.id,

@@ -31,5 +31,5 @@ v1's style until they are reworked; new v2 code follows these rules.
 
 ## Naming
 
-- v1 "profiles" are **workspaces** in v2 (`workspaces` table, `wid`, `WorkspaceRole`, `rpc.workspaces.*`). The ported
-  v1 web code and `legacy-interface` keep v1's "profile" / `pid`; the bridge maps between them.
+- v1 "profiles" are **workspaces** in v2 (`workspaces` table, `wid`, `WorkspaceRole`, `rpc.workspaces.*`). `packages/web` uses workspace;
+  only `legacy-interface` and names imported from it keep v1's "profile", and `pid` is not renamed yet.

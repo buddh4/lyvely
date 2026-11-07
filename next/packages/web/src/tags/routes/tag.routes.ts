@@ -1,15 +1,15 @@
 import { translation } from '../../i18n';
-import { profilePath } from '../../profiles';
+import { workspacePath } from '../../workspaces';
 import { RouteRecordRaw } from 'vue-router';
 
 export default [
   {
-    path: profilePath('/tags'),
+    path: workspacePath('/tags'),
     name: 'Tags',
     meta: {
-      layout: 'profile',
+      layout: 'workspace',
       title: translation('tags.title'),
     },
-    component: () => import('../views/ProfileTagsView.vue'),
+    component: () => import('../views/WorkspaceTagsView.vue'),
   },
 ] as Array<RouteRecordRaw>;

@@ -3,15 +3,14 @@ import ContentStreamFooter from '../components/ContentStreamFooter.vue';
 import ContentStream from '../components/ContentStream.vue';
 import {
   ContentRequestFilter,
-  useMessagePermissions,
   ProfileType,
 } from '@lyvely/legacy-interface';
-import { MessageType } from '@lyvely/messages/shared';
+import { CreateMessagePermission, MessageType } from '@lyvely/messages/shared';
 import { useRouter } from 'vue-router';
 import { useContentCreateStore, useContentStreamFilter } from '../stores';
 import emptyImageUrl from '../../assets/empty.png';
-import { t } from '../../i18n';
-import { useProfileStore, useProfilePermissions } from '../../profiles';
+import { t } from '@/i18n';
+import { useWorkspaceStore, useWorkspacePermissions } from '@/workspaces';
 import { noop } from 'lodash-es';
 
 const { filter } = useContentStreamFilter();
@@ -19,11 +18,11 @@ filter.value = new ContentRequestFilter();
 filter.value.fromQuery(useRouter().currentRoute.value.query);
 
 const addButtonText =
-  useProfileStore().profile!.type === ProfileType.User
+  useWorkspaceStore().workspace!.type === ProfileType.User
     ? 'stream.editor.placeholder_single_user'
     : 'stream.editor.placeholder_multi_user';
 
-const { isAllowed: canCreateMessage } = useProfilePermissions(useMessagePermissions().Create);
+const { isAllowed: canCreateMessage } = useWorkspacePermissions(CreateMessagePermission);
 
 async function openCreateContentModal() {
   return useContentCreateStore().createContentType(MessageType.type);

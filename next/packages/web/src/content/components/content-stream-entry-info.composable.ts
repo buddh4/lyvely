@@ -2,8 +2,8 @@ import type { ContentModel } from '@lyvely/core/shared';
 import { getContentTypeIcon, getContentTypeOptions, getStreamEntryLayout } from '../registries';
 import { IDefaultStreamEntryOptions, StreamEntryLayout } from '../interfaces';
 import { computed } from 'vue';
-import { useUserInfo } from '../../profiles';
-import { translate } from '../../i18n';
+import { useUserInfo } from '@/workspaces';
+import { translate } from '@/i18n';
 
 interface UseStreamEntryInfoOptions {
   model: ContentModel;

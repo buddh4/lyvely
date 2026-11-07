@@ -1,17 +1,17 @@
 <script lang="ts" setup>
 import ContentStreamFilterNavigation from './ContentStreamFilterNavigation.vue';
 import type { ContentModel } from '@lyvely/core/shared';
-import { ProfileType, useMessagePermissions } from '@lyvely/legacy-interface';
-import { useCreateMessageStore } from '../../messages/stores/message.store';
+import { ProfileType } from '@lyvely/legacy-interface';
+import { useCreateMessageStore } from '@/messages/stores/message.store';
+import { CreateMessagePermission } from '@lyvely/messages/shared';
 import { storeToRefs } from 'pinia';
-import { useProfileStore } from '../../profiles/stores/profile.store';
+import { useWorkspaceStore, useWorkspacePermissions } from '@/workspaces';
 import { onMounted, ref } from 'vue';
 import { useContentStreamFilter, useContentCreateStore } from '../stores';
 import { focusIfNotTouchScreen } from '@lyvely/ui';
-import { useProfilePermissions } from '../../profiles';
-import { t } from '../../i18n';
+import { t } from '@/i18n';
 import { useSwipe } from '@vueuse/core';
-import { usePageStore } from '../../ui';
+import { usePageStore } from '@/ui';
 
 export interface IProps {
   parent?: ContentModel;
@@ -29,7 +29,7 @@ const root = ref<HTMLElement>();
 const createMessageStore = useCreateMessageStore();
 const { model } = storeToRefs(createMessageStore);
 
-const { isAllowed: canCreateMessage } = useProfilePermissions(useMessagePermissions().Create);
+const { isAllowed: canCreateMessage } = useWorkspacePermissions(CreateMessagePermission);
 
 async function submitMessage(evt: KeyboardEvent) {
   if (!evt?.shiftKey) {
@@ -40,7 +40,7 @@ async function submitMessage(evt: KeyboardEvent) {
 }
 
 async function openCreateContentModal() {
-  const tagNames = useProfileStore().tagIdsToNames(filter.value.tagIds);
+  const tagNames = useWorkspaceStore().tagIdsToNames(filter.value.tagIds);
   useContentCreateStore().createAnyContent({
     title: model.value.text,
     tagNames,
@@ -49,9 +49,9 @@ async function openCreateContentModal() {
   model.value.text = '';
 }
 
-const profileStore = useProfileStore();
+const workspaceStore = useWorkspaceStore();
 const placeholderKey =
-  profileStore.profile!.type === ProfileType.User
+  workspaceStore.workspace!.type === ProfileType.User
     ? 'stream.editor.placeholder_single_user'
     : 'stream.editor.placeholder_multi_user';
 
