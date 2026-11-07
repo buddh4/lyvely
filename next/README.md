@@ -13,6 +13,7 @@ pnpm db:up         # PostgreSQL 17 in Docker
 pnpm dev:server           # server on :8080
 pnpm dev:web       # web app on http://localhost:3000, proxies /rpc and /ws to :8080
 pnpm dev:docs      # docs on http://localhost:3001, needs nothing else running
+pnpm dev:server:static    # server on :8080 that also serves the built web app, run `pnpm --filter @lyvely/web-app build` first
 ```
 
 ```bash

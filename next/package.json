@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev:server": "pnpm --filter @lyvely/server dev",
+    "dev:server:static": "LYVELY_STATIC_ROOT=../web/dist LYVELY_ALLOWED_ORIGINS=http://localhost:8080 pnpm dev:server",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.legacy.json && tsc -p packages/legacy-common/tsconfig.json --noEmit && tsc -p packages/legacy-interface/tsconfig.json --noEmit && pnpm --filter @lyvely/ui --filter @lyvely/web --filter @lyvely/web-app typecheck",
     "db:generate": "pnpm --filter @lyvely/core db:generate",

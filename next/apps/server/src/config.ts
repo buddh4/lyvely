@@ -3,6 +3,7 @@ import type { LyvelyConfig } from '@lyvely/core/server';
 export interface ServerEnv {
   databaseUrl?: string;
   port: number;
+  staticRoot?: string;
   lyvely: LyvelyConfig;
 }
 
@@ -14,6 +15,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerEnv {
   return {
     databaseUrl: env.DATABASE_URL,
     port: Number(env.PORT ?? 8080),
+    staticRoot: env.LYVELY_STATIC_ROOT,
     lyvely: {
       registrationMode: registrationMode(env.LYVELY_REGISTRATION_MODE ?? (production ? 'none' : 'public')),
       auth: { jwtSecret, cookieSecure: production },

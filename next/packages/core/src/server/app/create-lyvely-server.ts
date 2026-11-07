@@ -17,6 +17,8 @@ export interface LyvelyServerOptions<TModules extends readonly AnyLyvelyModule[]
   database: string | Database;
   /** Replacements for registered policies. */
   policies?: PolicyOverride[];
+  /** Folder of a built web app to serve next to the API. */
+  staticRoot?: string;
 }
 
 export type LyvelyRouter<TModules extends readonly AnyLyvelyModule[]> = typeof coreRouter & ModuleRouters<TModules>;
@@ -48,11 +50,11 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
             await database.migrate(module.migrations, { table: migrationsTable(module.id) });
           }
         }
-        stopWatching = await watchEntityChanges(database, platform.live);
+        stopWatching = await watchEntityChanges(database, platform.liveSync);
         for (const module of modules) {
           await module.setup?.(platform);
         }
-        server = createRpcServer({ router, db: database.db, platform });
+        server = createRpcServer({ router, db: database.db, platform, staticRoot: options.staticRoot });
         return {
           address: await server.listen(port, host),
           platform,

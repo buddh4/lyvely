@@ -45,6 +45,7 @@ The values above are placeholders. In a real project, load the secret and the da
 | `config`   | The server configuration, see [Configuration](#configuration).                        |
 | `database` | A PostgreSQL connection URL, or an existing `Database` instance.                      |
 | `policies` | Optional replacements for registered policies, created with `overridePolicy`.         |
+| `staticRoot` | Folder of a built web app to serve, see [Serving the web app](#serving-the-web-app). |
 
 The `start` function accepts an optional `port` (default: `8080`) and `host`. It runs the following steps in order:
 
@@ -65,9 +66,42 @@ The server provides the following endpoints:
 | `GET /health` | A health check, which responds with `{ "ok": true }`. |
 
 :::info
-The server does not send CORS headers and does not serve the web app. Serve the web app, `/rpc` and `/ws` from the same
-origin, for example through a reverse proxy. The development server in `apps/web` does this by proxying both paths.
+The server does not send CORS headers, so the web app, `/rpc` and `/ws` must share the same origin. Either let the
+server [serve the web app](#serving-the-web-app) or use a reverse proxy. The development server in `apps/web` proxies
+both paths.
 :::
+
+### Serving the web app
+
+To serve the web app and the API from one server, build the web app and set `staticRoot` to the output folder:
+
+```bash
+pnpm --filter @lyvely/web-app build
+```
+
+```typescript
+const lyvely = createLyvelyServer({
+  // ...
+  staticRoot: '/path/to/apps/web/dist',
+});
+```
+
+Files in the folder are served as they are, and any other path responds with `index.html`, so that the web app can
+handle its own routes. Dotfiles (except for `.well-known`) and symlinks leading out of the folder are not served. Paths
+below `/rpc`, `/ws`, `/health` and `/assets` that do not exist respond with a 404 instead. Files in
+`assets` are cached permanently, as their names contain a hash, while all other files are revalidated by the browser.
+
+A relative `staticRoot` is resolved against the working directory, and the server fails to start if the folder does not
+contain an `index.html` file.
+
+:::info
+Browsers send an `Origin` header when opening a WebSocket, so `allowedOrigins` must also contain the public origin of
+the server. Files are served without compression, so use a reverse proxy if you need it.
+:::
+
+All responses include common security headers, such as `X-Content-Type-Options` and `X-Frame-Options`, and the app
+cannot be embedded in a frame. The server does not set `Strict-Transport-Security` or a Content Security Policy for
+scripts, so configure these on your HTTPS reverse proxy.
 
 ### Configuration
 
@@ -98,6 +132,7 @@ The default distribution in `apps/server` reads its configuration from the follo
 | `LYVELY_JWT_SECRET`        | Sets `auth.jwtSecret`. Required in production.                                      |
 | `LYVELY_REGISTRATION_MODE` | Sets `registrationMode`. (default: `none` in production, otherwise `public`)        |
 | `LYVELY_ALLOWED_ORIGINS`   | Comma-separated list for `allowedOrigins`. (default: `http://localhost:3000`)       |
+| `LYVELY_STATIC_ROOT`       | Sets `staticRoot`. By default, the web app is not served.                           |
 
 Setting `NODE_ENV` to `production` also enables `auth.cookieSecure`.
 
