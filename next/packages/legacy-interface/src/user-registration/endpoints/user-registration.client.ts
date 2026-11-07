@@ -2,24 +2,23 @@ import { IUserRegistrationClient } from './user-registration.endpoint';
 import { once } from 'lodash-es';
 import { OtpInfo, ResendOtp } from '../../otp';
 import { VerifyEmailDto } from '../../user-account';
-import { notPorted, v2 } from '../../bridge/v2.bridge';
+import { v2 } from '../../bridge/v2.bridge';
+import { toUserModel } from '../../bridge/v2.mappers';
 
-/**
- * v2 has no email verification yet: `register` creates the user and signs them in, and returns `null` instead of
- * the one-time password info v1 needed for the verification step.
- */
+/** `register` returns `null` if the user was signed in right away, as no verification is required. */
 export class UserRegistrationClient implements IUserRegistrationClient {
   async register(input: { email: string; password: string; displayName: string }): Promise<OtpInfo> {
-    await v2().core.auth.register(input);
-    return null as unknown as OtpInfo;
+    const { otp } = await v2().core.auth.register(input);
+    return (otp && new OtpInfo(otp)) as OtpInfo;
   }
 
-  async verifyEmail(_verifyEmail: VerifyEmailDto) {
-    return notPorted('Email verification');
+  async verifyEmail({ emailOrUsername, otp }: VerifyEmailDto) {
+    const user = await v2().core.auth.verifyEmail({ email: emailOrUsername, code: otp });
+    return { user: toUserModel(user), vid: user.id, token_expiration: Number.MAX_SAFE_INTEGER };
   }
 
-  async resendVerifyEmail(_dto: ResendOtp): Promise<OtpInfo> {
-    return notPorted('Email verification');
+  async resendVerifyEmail({ emailOrUsername }: ResendOtp): Promise<OtpInfo> {
+    return new OtpInfo(await v2().core.auth.resendVerification({ email: emailOrUsername }));
   }
 
   /** Taken emails are reported when registering. */

@@ -18,6 +18,8 @@ const configSchema = z.object({
     cookieSecure: z.boolean().default(false),
     /** `SameSite` of the session cookie. A web app on another site needs `none`, which requires `cookieSecure`. */
     cookieSameSite: z.enum(['lax', 'strict', 'none']).default('lax'),
+    /** Whether new users confirm their email with a mailed code before they can sign in. */
+    verifyEmail: z.boolean().default(true),
     sessionTtlSeconds: z.number().int().positive().default(60 * 60 * 24 * 30),
   }).refine((auth) => auth.cookieSameSite !== 'none' || auth.cookieSecure, {
     path: ['cookieSameSite'],
@@ -55,7 +57,7 @@ export type LyvelyEnv = Record<string, string | undefined>;
 /** Convenience outside of production. The defaults of the schema are the safe ones. */
 const developmentDefaults: LyvelyConfig = {
   registrationMode: 'public',
-  auth: { jwtSecret: 'dev-secret-change-me' },
+  auth: { jwtSecret: 'dev-secret-change-me', verifyEmail: false },
   allowedOrigins: ['http://localhost:3000'],
   mail: { url: 'console' },
 };

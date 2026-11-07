@@ -8,7 +8,6 @@ import { useAuthStore } from './auth.store';
 import {
   UnauthorizedServiceException,
   useAuthClient,
-  UserStatus,
 } from '@lyvely/legacy-interface';
 import { useVerifyRegistrationEmailStore } from '../../user-registration/stores';
 
@@ -43,12 +42,7 @@ export const useLoginStore = defineStore('user-login', () => {
       return false;
     }
 
-    if (err.data?.userStatus === UserStatus.Disabled) {
-      status.setError('auth.login.errors.disabled');
-      return false;
-    }
-
-    if (err.data?.userStatus !== UserStatus.EmailVerification) {
+    if (err.data?.reason !== 'email_not_verified') {
       status.setError('auth.login.errors.invalid_input');
       return false;
     }

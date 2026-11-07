@@ -64,6 +64,13 @@
       "when": 1794074299932,
       "tag": "0008_content-child-count",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794082685126,
+      "tag": "0009_email-verification",
+      "breakpoints": true
     }
   ]
 }
