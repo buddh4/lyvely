@@ -42,7 +42,7 @@ The values above are placeholders. In a real project, load the secret and the da
 | Option     | Description                                                                          |
 |------------|--------------------------------------------------------------------------------------|
 | `modules`  | The feature modules of the application, in dependency order. Core is always included. |
-| `config`   | The server configuration, see [Configuration](#configuration).                        |
+| `config`   | The server configuration.                                                            |
 | `database` | A PostgreSQL connection URL, or an existing `Database` instance.                      |
 | `policies` | Optional replacements for registered policies, created with `overridePolicy`.         |
 | `staticRoot` | Folder of a built web app to serve, see [Serving the web app](#serving-the-web-app). |
@@ -66,9 +66,20 @@ The server provides the following endpoints:
 | `GET /health` | A health check, which responds with `{ "ok": true }`. |
 
 :::info
-The server does not send CORS headers, so the web app, `/rpc` and `/ws` must share the same origin. Either let the
-server [serve the web app](#serving-the-web-app) or use a reverse proxy. The development server in `apps/web` proxies
-both paths.
+By default, the web app, `/rpc` and `/ws` must share the same origin. Either let the server
+[serve the web app](#serving-the-web-app) or use a reverse proxy. The development server in `apps/web` proxies both
+paths. To host the web app on another origin, enable CORS with the `cors` configuration:
+
+```typescript
+config: {
+  cors: { origin: ['https://app.example.com'] },
+  // Only required if the web app is on another site, not just another subdomain.
+  auth: { jwtSecret, cookieSecure: true, cookieSameSite: 'none' },
+}
+```
+
+Origins in `cors.origin` must match exactly and are also allowed to open a WebSocket. Browsers send the session cookie
+unless `cors.credentials` is set to `false`. Set `VITE_APP_API_URL` to the URL of `/rpc` when building the web app.
 :::
 
 ### Serving the web app
@@ -103,38 +114,9 @@ All responses include common security headers, such as `X-Content-Type-Options` 
 cannot be embedded in a frame. The server does not set `Strict-Transport-Security` or a Content Security Policy for
 scripts, so configure these on your HTTPS reverse proxy.
 
-### Configuration
-
-The configuration is a plain object passed to `createLyvelyServer`, so a project decides where its values come from.
-It is validated when the server is created, and invalid values throw an error.
-
-| Option                   | Description                                                                                       |
-|--------------------------|---------------------------------------------------------------------------------------------------|
-| `appName`                | The name of the application. (default: `Lyvely`)                                                  |
-| `docUrl`                 | Link to the documentation. (default: `https://lyvelyjs.com`)                                      |
-| `registrationMode`       | Who may sign up: `public` or `none`. `invite` is accepted but behaves like `none`. (default: `none`) |
-| `auth.jwtSecret`         | Required secret for signing session tokens, with at least 16 characters.                          |
-| `auth.cookieName`        | The name of the session cookie. (default: `lyvely_session`)                                       |
-| `auth.cookieSecure`      | Sets the `Secure` flag on the session cookie. Enable this behind HTTPS. (default: `false`)         |
-| `auth.sessionTtlSeconds` | The lifetime of a session in seconds. (default: 30 days)                                          |
-| `allowedOrigins`         | Origins allowed to open a WebSocket connection. (default: `[]`)                                   |
-| `modules`                | Configuration per module id, validated against the `config` schema of each module. (default: `{}`) |
-
-Requests to `/ws` without an `Origin` header, such as those from non-browser clients, are not restricted by
-`allowedOrigins`.
-
-The default distribution in `apps/server` reads its configuration from the following environment variables:
-
-| Variable                   | Description                                                                         |
-|----------------------------|-------------------------------------------------------------------------------------|
-| `DATABASE_URL`             | Required PostgreSQL connection URL.                                                 |
-| `PORT`                     | The port of the server. (default: `8080`)                                           |
-| `LYVELY_JWT_SECRET`        | Sets `auth.jwtSecret`. Required in production.                                      |
-| `LYVELY_REGISTRATION_MODE` | Sets `registrationMode`. (default: `none` in production, otherwise `public`)        |
-| `LYVELY_ALLOWED_ORIGINS`   | Comma-separated list for `allowedOrigins`. (default: `http://localhost:3000`)       |
-| `LYVELY_STATIC_ROOT`       | Sets `staticRoot`. By default, the web app is not served.                           |
-
-Setting `NODE_ENV` to `production` also enables `auth.cookieSecure`.
+:::info
+For a complete list of configuration options, refer to the [Server Configuration Guide](../../admin/intro/server-configuration.md).
+:::
 
 ## Web
 

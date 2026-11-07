@@ -9,6 +9,7 @@ import { RPCHandler as FetchRPCHandler } from '@orpc/server/fetch';
 import { ResponseHeadersPlugin, SimpleCsrfProtectionHandlerPlugin } from '@orpc/server/plugins';
 import { RPCHandler as WsRPCHandler } from '@orpc/server/ws';
 import { Hono, type Context } from 'hono';
+import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Db } from '../db/database';
@@ -50,6 +51,19 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
     })
   );
   app.get('/health', (c) => c.json({ ok: true }));
+  const corsConfig = platform.config.cors;
+  if (corsConfig) {
+    app.use(
+      '/rpc/*',
+      cors({
+        origin: corsConfig.origin,
+        credentials: corsConfig.credentials,
+        allowMethods: ['GET', 'POST'],
+        allowHeaders: ['content-type', 'x-csrf-token', ...corsConfig.allowedHeaders],
+        exposeHeaders: corsConfig.exposedHeaders,
+      })
+    );
+  }
   app.use('/rpc/*', async (c, next) => {
     const { matched, response } = await httpHandler.handle(c.req.raw, {
       prefix: '/rpc',
@@ -65,11 +79,12 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
   const server = createAdaptorServer({ fetch: app.fetch }) as Server;
   const wss = new WebSocketServer({ noServer: true });
   const alive = new WeakSet<WebSocket>();
+  const wsOrigins = [...platform.config.allowedOrigins, ...(corsConfig?.origin ?? [])];
 
   server.on('upgrade', (req, socket, head) => {
     const { pathname } = new URL(req.url ?? '/', 'http://localhost');
     const origin = req.headers.origin;
-    if (pathname !== '/ws' || (origin != null && !platform.config.allowedOrigins.includes(origin))) {
+    if (pathname !== '/ws' || (origin != null && !wsOrigins.includes(origin))) {
       socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
       return;
     }

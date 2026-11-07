@@ -18,10 +18,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerEnv {
     staticRoot: env.LYVELY_STATIC_ROOT,
     lyvely: {
       registrationMode: registrationMode(env.LYVELY_REGISTRATION_MODE ?? (production ? 'none' : 'public')),
-      auth: { jwtSecret, cookieSecure: production },
+      auth: { jwtSecret, cookieSecure: production, cookieSameSite: cookieSameSite(env.LYVELY_COOKIE_SAME_SITE ?? 'lax') },
       allowedOrigins: (env.LYVELY_ALLOWED_ORIGINS ?? 'http://localhost:3000').split(','),
+      cors: env.LYVELY_CORS_ORIGINS ? { origin: env.LYVELY_CORS_ORIGINS.split(',') } : undefined,
     },
   };
+}
+
+function cookieSameSite(value: string): 'lax' | 'strict' | 'none' {
+  if (value === 'lax' || value === 'strict' || value === 'none') return value;
+  throw new Error(`LYVELY_COOKIE_SAME_SITE must be lax, strict or none, got "${value}"`);
 }
 
 function registrationMode(value: string): 'public' | 'invite' | 'none' {

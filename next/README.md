@@ -125,8 +125,10 @@ const lyvely = createLyvelyServer({
 await lyvely.start({ port: 8080 });
 ```
 
-Set `staticRoot` to a built web app to serve it from the same server (`LYVELY_STATIC_ROOT` in `apps/server`). The server
-has no CORS, so the web app has to share its origin, either this way or through a reverse proxy.
+Set `staticRoot` to a built web app to serve it from the same server (`LYVELY_STATIC_ROOT` in `apps/server`). By default
+the web app has to share the server's origin, either this way or through a reverse proxy. For a web app on another
+origin, set `config.cors` (`LYVELY_CORS_ORIGINS`), build it with `VITE_APP_API_URL`, and on another site also set
+`auth.cookieSameSite: 'none'`.
 
 `examples/polls-project` does exactly this against the built packages:
 

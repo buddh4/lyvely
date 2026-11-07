@@ -15,10 +15,26 @@ const configSchema = z.object({
     cookieName: z.string().default('lyvely_session'),
     /** Set the `Secure` flag on the session cookie. Enable behind HTTPS. */
     cookieSecure: z.boolean().default(false),
+    /** `SameSite` of the session cookie. A web app on another site needs `none`, which requires `cookieSecure`. */
+    cookieSameSite: z.enum(['lax', 'strict', 'none']).default('lax'),
     sessionTtlSeconds: z.number().int().positive().default(60 * 60 * 24 * 30),
+  }).refine((auth) => auth.cookieSameSite !== 'none' || auth.cookieSecure, {
+    path: ['cookieSameSite'],
+    message: 'none requires cookieSecure',
   }),
   /** Origins allowed to open a WebSocket. Requests without an `Origin` header (non-browser clients) pass. */
   allowedOrigins: z.array(z.string()).default([]),
+  /** Lets a web app on another origin call the API. Without it, the web app has to share the origin of the server. */
+  cors: z.object({
+    /** Exact origins allowed to call `/rpc`, e.g. `https://app.example.com`. They may also open a WebSocket. */
+    origin: z.array(z.url()).min(1),
+    /** Whether browsers may send the session cookie. */
+    credentials: z.boolean().default(true),
+    /** Allowed request headers, in addition to the ones the Lyvely client sends. */
+    allowedHeaders: z.array(z.string()).default([]),
+    /** Response headers readable by the web app. */
+    exposedHeaders: z.array(z.string()).default([]),
+  }).optional(),
   /** Configuration per module id, validated against each module's `config` schema. */
   modules: z.record(z.string(), z.unknown()).default({}),
 });

@@ -9,19 +9,24 @@ export async function createSessionToken(context: BaseContext, uid: string): Pro
 }
 
 export function setSessionCookie(context: BaseContext, token: string) {
-  const { cookieName, cookieSecure, sessionTtlSeconds } = context.platform.config.auth;
-  const secure = cookieSecure ? '; Secure' : '';
+  const { cookieName, sessionTtlSeconds } = context.platform.config.auth;
   context.resHeaders?.append(
     'Set-Cookie',
-    `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${sessionTtlSeconds}${secure}`
+    `${cookieName}=${token}; ${cookieAttributes(context)}; Max-Age=${sessionTtlSeconds}`
   );
 }
 
 export function clearSessionCookie(context: BaseContext) {
   context.resHeaders?.append(
     'Set-Cookie',
-    `${context.platform.config.auth.cookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
+    `${context.platform.config.auth.cookieName}=; ${cookieAttributes(context)}; Max-Age=0`
   );
+}
+
+/** Clearing needs the same attributes, as browsers reject a cross-site `Set-Cookie` without `SameSite=none`. */
+function cookieAttributes(context: BaseContext) {
+  const { cookieSameSite, cookieSecure } = context.platform.config.auth;
+  return `Path=/; HttpOnly; SameSite=${cookieSameSite}${cookieSecure ? '; Secure' : ''}`;
 }
 
 /** Resolves the user from the session cookie, or `null` for guests and invalid sessions. */
