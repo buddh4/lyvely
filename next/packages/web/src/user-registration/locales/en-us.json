@@ -14,7 +14,7 @@
       "email_unique": "asdf"
     },
     "fields": {
-      "username": "Username",
+      "displayName": "Name",
       "password": "Password",
       "passwordRepeat": "Repeat password",
       "email": "Email",

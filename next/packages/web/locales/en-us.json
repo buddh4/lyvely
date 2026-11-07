@@ -150,6 +150,7 @@
     "label": "Please enter the code below"
   },
   "validation": {
+    "passwordMismatch": "Passwords do not match",
     "invalid": "Invalid value",
     "isString": "{property} is required",
     "sameAs": "{property} must equal {c1}",

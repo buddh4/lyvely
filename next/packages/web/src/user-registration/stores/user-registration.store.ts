@@ -1,29 +1,41 @@
 import { defineStore } from 'pinia';
-import { I18nModelValidator, useI18nStore } from '../../i18n';
+import { RegistrationInput } from '@lyvely/core/shared';
+import { createI18nValidator } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
-import { UserRegistration, useAuthClient, useUserRegistrationClient } from '@lyvely/legacy-interface';
+import { useAuthClient, useUserRegistrationClient } from '@lyvely/legacy-interface';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { reactive, ref } from 'vue';
 import { useVerifyRegistrationEmailStore } from './verify-email.store';
+
+const RegistrationForm = RegistrationInput.extend({ passwordRepeat: RegistrationInput.shape.password }).refine(
+  ({ password, passwordRepeat }) => password === passwordRepeat,
+  { path: ['passwordRepeat'], message: 'validation.passwordMismatch' }
+);
+
+const emptyRegistration = () => ({
+  displayName: '',
+  email: '',
+  password: '',
+  passwordRepeat: '',
+  remember: false,
+  inviteToken: undefined as string | undefined,
+});
 
 export const useUserRegistrationStore = defineStore('user-registration', () => {
   const status = useStatus();
   const userRegistrationClient = useUserRegistrationClient();
   const verifyEmailStore = useVerifyRegistrationEmailStore();
-  const model = ref(new UserRegistration());
-  const validator = reactive(new I18nModelValidator<UserRegistration>(model.value));
+  const model = ref(emptyRegistration());
+  const validator = reactive(createI18nValidator(RegistrationForm, model.value));
 
   /** @returns `verify` if the email must be verified next, `signed-in` if the user is signed in, `false` on errors. */
   async function register(): Promise<'verify' | 'signed-in' | false> {
-    model.value.locale = useI18nStore().locale;
-    model.value.timezone = useI18nStore().timezone;
-
-    if (!(await this.validator.validate())) return false;
+    if (!(await validator.validate())) return false;
 
     return loadingStatus(
-      userRegistrationClient.register(model.value),
+      userRegistrationClient.register(RegistrationInput.parse(model.value)),
       status,
-      validator as I18nModelValidator<UserRegistration>
+      validator as any
     )
       .then(async (otp) => {
         if (otp) {
@@ -38,23 +50,9 @@ export const useUserRegistrationStore = defineStore('user-registration', () => {
       .catch(() => false as const);
   }
 
-  async function validateUsername() {
-    const isValid = await validator.validateField('username');
-    if (!isValid) return;
-    await userRegistrationClient.checkUsername({ value: model.value.username });
-    validator.deleteError('username');
-  }
-
-  async function validateEmail() {
-    const isValid = await validator.validateField('email');
-    if (!isValid) return;
-    await userRegistrationClient.checkUserEmail({ value: model.value.email });
-    validator.deleteError('email');
-  }
-
   function reset() {
     status.resetStatus();
-    model.value = new UserRegistration();
+    model.value = emptyRegistration();
     validator.setModel(model.value);
   }
 
@@ -64,7 +62,5 @@ export const useUserRegistrationStore = defineStore('user-registration', () => {
     validator,
     register,
     reset,
-    validateUsername,
-    validateEmail,
   };
 });

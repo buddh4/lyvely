@@ -1,4 +1,5 @@
 export * from './roles';
+export * from './auth';
 export * from './permissions';
 export * from './features';
 export * from './content';

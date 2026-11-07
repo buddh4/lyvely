@@ -7,12 +7,10 @@ import { useRouter } from 'vue-router';
 import { PATH_VERIFY_EMAIL } from '../user-registration.constants';
 import { isTouchScreen, LyCenteredPanel } from '@lyvely/ui';
 import { useAppConfigStore } from '@/app-config';
-import { useDebounceFn } from '@vueuse/core';
 import {
   IUserRegistrationAppConfig,
   USER_REGISTRATION_MODULE_ID,
   UserRegistrationMode,
-  FieldValidationException,
 } from '@lyvely/legacy-interface';
 import { STACK_CENTERED_LAYOUT_LINKS } from '../../ui';
 
@@ -25,7 +23,7 @@ const registrationMode = useAppConfigStore().getModuleConfig<
 const router = useRouter();
 const { model, validator } = storeToRefs(userRegistrationStore);
 model.value.inviteToken = router.currentRoute.value.query?.invite as string;
-model.value.email = router.currentRoute.value.query?.email as string;
+model.value.email = (router.currentRoute.value.query?.email as string) ?? '';
 const { status } = userRegistrationStore;
 const showRememberInfo = ref(false);
 const repeatPasswordType = ref('password');
@@ -47,48 +45,6 @@ async function register() {
 
 onUnmounted(userRegistrationStore.reset);
 
-const usernameLoading = ref(false);
-const validateUserName = () => {
-  usernameLoading.value = true;
-  validateUserDebounced();
-};
-
-const validateUserDebounced = useDebounceFn(() => {
-  usernameLoading.value = true;
-  userRegistrationStore
-    .validateUsername()
-    .catch((err) => {
-      if (err instanceof FieldValidationException) {
-        validator.value.setError(
-          'username',
-          err.getFirstError() || 'user-registration.username.invalid'
-        );
-      } else {
-        validator.value.setError('username', 'user-registration.username.invalid');
-      }
-    })
-    .finally(() => (usernameLoading.value = false));
-}, 800);
-
-const emailLoading = ref(false);
-const validateEmail = () => {
-  emailLoading.value = true;
-  validateEmailDebounced();
-};
-
-const validateEmailDebounced = useDebounceFn(() => {
-  userRegistrationStore
-    .validateEmail()
-    .catch((err) => {
-      if (err instanceof FieldValidationException) {
-        validator.value.setError('email', err.getFirstError() || 'user-registration.email.invalid');
-      } else {
-        validator.value.setError('email', 'user-registration.email.invalid');
-      }
-    })
-    .finally(() => (emailLoading.value = false));
-}, 800);
-
 const hidePassword = ref(true);
 </script>
 
@@ -104,23 +60,17 @@ const hidePassword = ref(true);
         <fieldset>
           <ly-text-field
             autocomplete="username"
-            property="username"
+            property="displayName"
             :auto-validation="false"
             :required="true"
-            :autofocus="!isTouchScreen()"
-            :loading="usernameLoading"
-            @input="validateUserName"
-            @focusout="validateUserName" />
+            :autofocus="!isTouchScreen()" />
 
           <ly-text-field
             autocomplete="email"
             :auto-validation="false"
             property="email"
             type="email"
-            :required="true"
-            :loading="emailLoading"
-            @input="validateEmail"
-            @focusout="validateEmail" />
+            :required="true" />
         </fieldset>
 
         <fieldset>

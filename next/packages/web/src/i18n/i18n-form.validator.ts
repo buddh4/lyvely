@@ -2,7 +2,8 @@ import { ZodFormValidator, type ValidationIssue, type ZodFormValidatorOptions } 
 import type { z } from 'zod';
 import { translate } from './i18n';
 
-function validationKey({ code, minimum }: ValidationIssue) {
+function validationKey({ code, message, minimum }: ValidationIssue) {
+  if (code === 'custom') return message;
   if (code === 'too_small' && minimum === 1) return 'validation.isNotEmpty';
   if (code === 'too_big') return 'validation.maxLength';
   return 'validation.invalid';

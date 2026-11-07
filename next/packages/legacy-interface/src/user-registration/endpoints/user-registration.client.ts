@@ -1,9 +1,7 @@
 import { IUserRegistrationClient } from './user-registration.endpoint';
-import { UserRegistration } from '../models';
 import { once } from 'lodash-es';
 import { OtpInfo, ResendOtp } from '../../otp';
 import { VerifyEmailDto } from '../../user-account';
-import { FieldValidationException } from '../../exceptions';
 import { notPorted, v2 } from '../../bridge/v2.bridge';
 
 /**
@@ -11,17 +9,8 @@ import { notPorted, v2 } from '../../bridge/v2.bridge';
  * the one-time password info v1 needed for the verification step.
  */
 export class UserRegistrationClient implements IUserRegistrationClient {
-  async register(model: UserRegistration): Promise<OtpInfo> {
-    await v2()
-      .core.auth.register({ email: model.email, password: model.password, displayName: model.username })
-      .catch((error) => {
-        if (!(error instanceof FieldValidationException)) throw error;
-        // The form has no `displayName` field; v1's username is v2's display name.
-        const fields = error
-          .getFields()
-          .map((field) => (field.property === 'displayName' ? { ...field, property: 'username' } : field));
-        throw new FieldValidationException(fields);
-      });
+  async register(input: { email: string; password: string; displayName: string }): Promise<OtpInfo> {
+    await v2().core.auth.register(input);
     return null as unknown as OtpInfo;
   }
 

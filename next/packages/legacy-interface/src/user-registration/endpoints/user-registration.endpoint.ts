@@ -1,5 +1,4 @@
 import { StrictEndpoint } from '../../endpoints';
-import { UserRegistration } from '../models';
 import { ResendOtp, OtpInfo } from '../../otp';
 import { VerifyEmailDto } from '../../user-account';
 import { ILoginResponse } from '../../auth';
@@ -10,7 +9,7 @@ export interface IUserRegistrationClient {
    * @throws FieldValidationException
    * @param model
    */
-  register(model: UserRegistration): Promise<OtpInfo>;
+  register(input: { email: string; password: string; displayName: string }): Promise<OtpInfo>;
   verifyEmail(otp: VerifyEmailDto): Promise<ILoginResponse>;
   resendVerifyEmail(model: ResendOtp): Promise<OtpInfo>;
   checkUserEmail(model: StringFieldValidityRequest): Promise<void>;

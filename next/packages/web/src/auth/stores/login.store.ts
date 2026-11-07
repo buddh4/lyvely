@@ -1,39 +1,39 @@
 import { defineStore } from 'pinia';
-import { I18nModelValidator } from '../../i18n';
+import { LoginInput } from '@lyvely/core/shared';
+import { createI18nValidator } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
 import { reactive, ref } from 'vue';
 import { RouteLocationRaw } from 'vue-router';
 import { useAuthStore } from './auth.store';
 import {
   UnauthorizedServiceException,
-  LoginModel,
   useAuthClient,
   UserStatus,
 } from '@lyvely/legacy-interface';
 import { useVerifyRegistrationEmailStore } from '../../user-registration/stores';
 
+const emptyLogin = () => ({ email: '', password: '', remember: false });
+
 export const useLoginStore = defineStore('user-login', () => {
   const status = useStatus();
   const authStore = useAuthStore();
   const authClient = useAuthClient();
-  const loginModel = ref(new LoginModel());
-  const stage = ref<'usernameOrEmail' | 'password'>('usernameOrEmail');
-  const validator = reactive(new I18nModelValidator(loginModel.value));
+  const loginModel = ref(emptyLogin());
+  const stage = ref<'email' | 'password'>('email');
+  const validator = reactive(createI18nValidator(LoginInput, loginModel.value));
 
   async function login(): Promise<RouteLocationRaw | false> {
-    return loadingStatus(
-      () => authClient.login(loginModel.value),
-      status,
-      validator as I18nModelValidator<LoginModel>
-    )
+    if (!(await validator.validate())) return false;
+
+    return loadingStatus(authClient.login(LoginInput.parse(loginModel.value)), status, validator as any)
       .then(authStore.handleLogin)
       .then(() => ({ path: '/' }))
       .catch(handleLoginError);
   }
 
   function reset() {
-    loginModel.value = new LoginModel();
-    stage.value = 'usernameOrEmail';
+    loginModel.value = emptyLogin();
+    stage.value = 'email';
     validator.setModel(loginModel.value);
     status.resetStatus();
   }
@@ -54,7 +54,7 @@ export const useLoginStore = defineStore('user-login', () => {
     }
 
     // This may happen if the user intercepts the registration process
-    useVerifyRegistrationEmailStore().startVerificationOf(loginModel.value.usernameOrEmail);
+    useVerifyRegistrationEmailStore().startVerificationOf(loginModel.value.email);
 
     return { name: 'VerifyEmail' };
   };

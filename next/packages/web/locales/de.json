@@ -169,6 +169,7 @@
     "label": "Please enter the code below"
   },
   "validation": {
+    "passwordMismatch": "Die Passwörter stimmen nicht überein",
     "isNotEmpty": "{property} can not be empty",
     "isEnum": "Invalid selection",
     "maxLength": "{property} must be at least {c1} characters of fewer",

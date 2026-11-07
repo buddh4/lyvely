@@ -32,7 +32,7 @@ watch(stage, () => {
 });
 
 async function next() {
-  if (stage.value === 'usernameOrEmail') {
+  if (stage.value === 'email') {
     return toPasswordStage();
   } else {
     return submit();
@@ -48,13 +48,13 @@ async function submit() {
 }
 
 async function toPasswordStage() {
-  if (await validator.value.validateField('usernameOrEmail')) {
+  if (await validator.value.validateField('email')) {
     stage.value = 'password';
   }
 }
 
 function setResetPassword() {
-  useSendResetPasswordMailStore().setUsernameOrEmail(loginModel.value.usernameOrEmail);
+  useSendResetPasswordMailStore().setUsernameOrEmail(loginModel.value.email);
 }
 
 const isVisitorModeEnabled = useAuthStore().isVisitorModeEnabled();
@@ -81,9 +81,9 @@ onUnmounted(loginStore.reset);
         :show-alert="false"
         label-key="auth.login.fields"
         @keydown.enter="next">
-        <div v-if="stage === 'usernameOrEmail'">
+        <div v-if="stage === 'email'">
           <ly-text-field
-            property="usernameOrEmail"
+            property="email"
             autocomplete="username"
             :autofocus="!isTouchScreen()"
             :required="true" />
@@ -94,9 +94,9 @@ onUnmounted(loginStore.reset);
           <div class="mb-5 flex items-center justify-center">
             <div
               class="flex cursor-pointer items-center rounded-full border border-divide px-2 py-1 text-sm font-bold"
-              @click="stage = 'usernameOrEmail'">
+              @click="stage = 'email'">
               <ly-icon name="user" class="mr-1" />
-              <span>{{ loginModel.usernameOrEmail }}</span>
+              <span>{{ loginModel.email }}</span>
             </div>
           </div>
 
@@ -104,7 +104,7 @@ onUnmounted(loginStore.reset);
             autocomplete="username"
             wrapper-class="hidden"
             aria-hidden="true"
-            property="usernameOrEmail"
+            property="email"
             :required="true" />
 
           <ly-text-field
@@ -151,7 +151,7 @@ onUnmounted(loginStore.reset);
     </template>
 
     <template #footer>
-      <div v-if="stage === 'usernameOrEmail'">
+      <div v-if="stage === 'email'">
         <ly-button data-id="btn-to-password" class="primary w-full" @click="toPasswordStage">
           {{ t('common.next') }}
         </ly-button>

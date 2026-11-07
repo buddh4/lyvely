@@ -15,7 +15,7 @@ export interface ILoginResponse extends ILoadUserResponse {
 }
 
 export interface IAuthClient {
-  login(loginModel: LoginModel): Promise<ILoginResponse>;
+  login(credentials: { email: string; password: string }): Promise<ILoginResponse>;
   logout(vid?: string): void;
   loadUser(): Promise<ILoadUserResponse>;
   refresh(vid: string): Promise<IRefreshTokenResponse>;

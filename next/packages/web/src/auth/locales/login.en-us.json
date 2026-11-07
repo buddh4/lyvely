@@ -10,7 +10,7 @@
       "visitor": "Just visiting",
       "fields": {
         "password": "Password",
-        "usernameOrEmail": "Username or Email",
+        "email": "Email",
         "remember": "Keep me signed in."
       },
       "errors": {
