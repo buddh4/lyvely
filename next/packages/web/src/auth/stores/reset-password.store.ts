@@ -1,41 +1,47 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { I18nModelValidator } from '../../i18n';
+import { ResetPasswordInput } from '@lyvely/core/shared';
+import { v2 } from '@lyvely/legacy-interface';
+import { createI18nValidator } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
-import { ResetPassword, useResetPasswordClient } from '@lyvely/legacy-interface';
 import { PATH_LOGIN } from '../auth.constants';
 
 type ResetPasswordStage = 'init' | 'sent' | 'reset';
 
+const ResetPasswordForm = ResetPasswordInput.extend({ passwordRepeat: ResetPasswordInput.shape.password }).refine(
+  ({ password, passwordRepeat }) => password === passwordRepeat,
+  { path: ['passwordRepeat'], message: 'validation.passwordMismatch' }
+);
+
+const emptyForm = () => ({ token: '', password: '', passwordRepeat: '' });
+
 export const useResetPasswordStore = defineStore('reset-password', () => {
   const status = useStatus();
   const stage = ref<ResetPasswordStage>('init');
-  const resetPasswordClient = useResetPasswordClient();
 
-  const model = ref(new ResetPassword());
+  const model = ref(emptyForm());
   const validator = ref(
-    new I18nModelValidator<ResetPassword>(model.value, {
-      labelKey: 'auth.reset_password.fields',
-    })
+    createI18nValidator(ResetPasswordForm, model.value, { labelKey: 'auth.reset_password.fields' })
   );
 
   function reset() {
     setStage('init');
     status.resetStatus();
-    model.value = new ResetPassword();
+    model.value = emptyForm();
     validator.value.setModel(model.value);
   }
 
   async function resetPassword() {
     if (!(await validator.value.validate())) return;
 
-    return loadingStatus(
-      resetPasswordClient.resetPassword(model.value),
-      status,
-      validator.value as I18nModelValidator<ResetPassword>
-    ).then(() => ({ path: PATH_LOGIN }));
-
-    // loadingStatus(resetPasswordService.sendMail);
+    const { token, password } = model.value;
+    return loadingStatus(v2().core.auth.resetPassword({ token, password }), status)
+      .then(() => ({ path: PATH_LOGIN }))
+      .catch((e) => {
+        if (e?.data?.reason !== 'invalid_token') throw e;
+        status.setError('auth.reset_password.invalid_link');
+        return undefined;
+      });
   }
 
   function setStage(s: ResetPasswordStage) {

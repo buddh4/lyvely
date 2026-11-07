@@ -72,3 +72,30 @@ it('does not keep a registration whose mail failed', async () => {
     await expect(rpc.auth.register(input)).rejects.toMatchObject({ code: 'INTERNAL_SERVER_ERROR' });
   } finally { await failing.stop(); }
 });
+
+it('resets a password with the mailed link, once', async () => {
+  const { rpc } = createClient(baseUrl);
+  const email = 'reset@lyvely.test';
+  await rpc.auth.register({ email, password, displayName: 'Reset' });
+  await rpc.auth.verifyEmail({ email, code: codeOf(email) });
+
+  await rpc.auth.sendPasswordReset({ email });
+  const token = new URL(mails.findLast((mail) => mail.to === email)!.text.match(/http\S+/)![0]).searchParams.get('t')!;
+  await rpc.auth.resetPassword({ token, password: 'a-new-password' });
+
+  await expect(rpc.auth.login({ email, password })).rejects.toMatchObject({ data: { reason: 'invalid_credentials' } });
+  await expect(rpc.auth.login({ email, password: 'a-new-password' })).resolves.toMatchObject({ email });
+  await expect(rpc.auth.resetPassword({ token, password: 'another-password' })).rejects.toMatchObject({
+    data: { reason: 'invalid_token' },
+  });
+});
+
+it('accepts reset requests for unknown emails and rejects malformed links', async () => {
+  const { rpc } = createClient(baseUrl);
+  const sent = mails.length;
+  await expect(rpc.auth.sendPasswordReset({ email: 'nobody@lyvely.test' })).resolves.toBeUndefined();
+  expect(mails.length).toBe(sent);
+  await expect(rpc.auth.resetPassword({ token: 'nonsense', password: 'a-new-password' })).rejects.toMatchObject({
+    data: { reason: 'invalid_token' },
+  });
+});

@@ -1,49 +1,36 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { I18nModelValidator } from '../../i18n';
+import { SendPasswordResetInput } from '@lyvely/core/shared';
+import { v2 } from '@lyvely/legacy-interface';
+import { createI18nValidator } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
-import { SendResetPasswordMail, useResetPasswordClient } from '@lyvely/legacy-interface';
-import { useCaptchaStore } from '../../captcha/captcha.store';
 import { useResetPasswordStore } from './reset-password.store';
 
 export const useSendResetPasswordMailStore = defineStore('send-reset-password-mail', () => {
   const status = useStatus();
-  const resetPasswordClient = useResetPasswordClient();
   const resetPasswordStore = useResetPasswordStore();
-  const captchaStore = useCaptchaStore();
 
-  const model = ref(new SendResetPasswordMail());
-
+  const model = ref({ email: '' });
   const validator = ref(
-    new I18nModelValidator<SendResetPasswordMail>(model.value, {
-      labelKey: 'auth.reset_password.fields',
-    })
+    createI18nValidator(SendPasswordResetInput, model.value, { labelKey: 'auth.reset_password.fields' })
   );
 
-  function setUsernameOrEmail(usernameOrEmail: string) {
-    model.value.usernameOrEmail = usernameOrEmail;
+  function setEmail(email: string) {
+    model.value.email = email;
   }
 
   function reset() {
     status.resetStatus();
     resetPasswordStore.reset();
-    model.value = new SendResetPasswordMail();
+    model.value = { email: '' };
     validator.value.setModel(model.value);
   }
 
   async function sendResetPasswordMail() {
-    if (!(await validate())) return;
-    return loadingStatus(
-      () => resetPasswordClient.sendMail(model.value),
-      status,
-      validator.value as I18nModelValidator<SendResetPasswordMail>
-    )
+    if (!(await validator.value.validate())) return;
+    return loadingStatus(v2().core.auth.sendPasswordReset(SendPasswordResetInput.parse(model.value)), status)
       .then(() => resetPasswordStore.setStage('sent'))
       .catch((e) => console.log(e));
-  }
-
-  async function validate() {
-    return (await validator.value.validate()) && (await captchaStore.validate());
   }
 
   return {
@@ -51,7 +38,7 @@ export const useSendResetPasswordMailStore = defineStore('send-reset-password-ma
     model,
     validator,
     reset,
-    setUsernameOrEmail,
+    setEmail,
     sendResetPasswordMail,
   };
 });

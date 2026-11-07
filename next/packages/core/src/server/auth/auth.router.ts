@@ -1,7 +1,21 @@
-import { LoginInput, RegistrationInput, ResendVerificationInput, VerifyEmailInput } from '@/shared';
+import {
+  LoginInput,
+  RegistrationInput,
+  ResendVerificationInput,
+  ResetPasswordInput,
+  SendPasswordResetInput,
+  VerifyEmailInput,
+} from '@/shared';
 import { unwrapOrThrow } from '../rpc/errors';
 import { publicProcedure } from '../rpc/procedures';
-import { authenticate, registerUser, resendVerification, verifyUserEmail } from './auth.service';
+import {
+  authenticate,
+  registerUser,
+  resendVerification,
+  resetPassword,
+  sendPasswordReset,
+  verifyUserEmail,
+} from './auth.service';
 import { clearSessionCookie, createSessionToken, setSessionCookie } from './session';
 
 export const authRouter = {
@@ -30,6 +44,16 @@ export const authRouter = {
   resendVerification: publicProcedure
     .input(ResendVerificationInput)
     .handler(({ context, input }) => resendVerification(context.db, context.platform, input.email)),
+
+  sendPasswordReset: publicProcedure
+    .input(SendPasswordResetInput)
+    .handler(({ context, input }) => sendPasswordReset(context.db, context.platform, input.email)),
+
+  resetPassword: publicProcedure.input(ResetPasswordInput).handler(async ({ context, input }) => {
+    unwrapOrThrow(await resetPassword(context.db, input.token, input.password), {
+      invalid_token: { code: 'BAD_REQUEST', message: 'Invalid or expired link' },
+    });
+  }),
 
   login: publicProcedure.input(LoginInput).handler(async ({ context, input }) => {
     const user = unwrapOrThrow(await authenticate(context.db, input.email, input.password), {

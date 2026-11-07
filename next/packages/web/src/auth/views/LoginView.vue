@@ -54,7 +54,7 @@ async function toPasswordStage() {
 }
 
 function setResetPassword() {
-  useSendResetPasswordMailStore().setUsernameOrEmail(loginModel.value.email);
+  useSendResetPasswordMailStore().setEmail(loginModel.value.email);
 }
 
 const isVisitorModeEnabled = useAuthStore().isVisitorModeEnabled();

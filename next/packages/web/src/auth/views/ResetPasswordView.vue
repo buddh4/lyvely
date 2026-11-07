@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import CaptchaInput from '../../captcha/components/CaptchaInput.vue';
 import { LyCenteredPanel, isTouchScreen } from '@lyvely/ui';
 import { useSendResetPasswordMailStore, useResetPasswordStore } from '../stores';
 import { storeToRefs } from 'pinia';
@@ -49,11 +48,10 @@ onUnmounted(() => sendResetPasswordMailStore.reset());
         label-key="auth.reset_password.fields"
         @keydown.enter="sendMail">
         <ly-text-field
-          property="usernameOrEmail"
+          property="email"
           autocomplete="email"
           :required="true"
           :autofocus="!isTouchScreen()" />
-        <captcha-input id="reset-password-captcha" />
       </ly-form-model>
     </template>
 
@@ -115,7 +113,6 @@ onUnmounted(() => sendResetPasswordMailStore.reset());
             :required="true" />
         </fieldset>
 
-        <ly-checkbox property="resetSessions" />
       </ly-form-model>
     </template>
 

@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 const configSchema = z.object({
   appName: z.string().default('Lyvely'),
+  /** Public URL of the web app, for links in mails. */
+  appUrl: z.url().optional(),
   /** Link to the documentation, shown in the help menu. */
   docUrl: z.string().default('https://lyvelyjs.com'),
   /**
@@ -60,6 +62,7 @@ const developmentDefaults: LyvelyConfig = {
   auth: { jwtSecret: 'dev-secret-change-me', verifyEmail: false },
   allowedOrigins: ['http://localhost:3000'],
   mail: { url: 'console' },
+  appUrl: 'http://localhost:3000',
 };
 
 const productionDefaults: LyvelyConfig = {
@@ -72,7 +75,8 @@ function configFromEnv(env: LyvelyEnv): LyvelyConfig {
     registrationMode: env.LYVELY_REGISTRATION_MODE as LyvelyConfig['registrationMode'],
     auth: { jwtSecret: env.LYVELY_JWT_SECRET },
     allowedOrigins: env.LYVELY_ALLOWED_ORIGINS?.split(','),
-    mail: { from: env.LYVELY_MAIL_FROM, url: env.LYVELY_SMTP_URL },
+    mail: { url: env.LYVELY_SMTP_URL },
+    appUrl: env.LYVELY_APP_URL,
     cors: env.LYVELY_CORS_ORIGINS ? { origin: env.LYVELY_CORS_ORIGINS.split(',') } : undefined,
   };
 }

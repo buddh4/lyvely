@@ -11,9 +11,17 @@ export const VerifyEmailInput = z.object({ email, code: z.string().regex(/^\d{6}
 /** Input of `auth.resendVerification`. */
 export const ResendVerificationInput = z.object({ email });
 
+/** Input of `auth.sendPasswordReset`. */
+export const SendPasswordResetInput = z.object({ email });
+
+const password = z.string().min(8).max(200);
+
+/** Input of `auth.resetPassword`. */
+export const ResetPasswordInput = z.object({ token: z.string().min(1).max(200), password });
+
 /** Input of `auth.register`. */
 export const RegistrationInput = z.object({
   email,
-  password: z.string().min(8).max(200),
+  password,
   displayName: z.string().trim().min(1).max(100),
 });

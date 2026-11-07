@@ -5,7 +5,9 @@ import type { SessionUser } from '../rpc/context';
 import type { LyvelyPlatform } from '../platform/platform';
 import { findUserByEmail, toSessionUser } from '../users/users.service';
 import { users } from '../users/users.tables';
+import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
+import { z } from 'zod';
 import { consumeOtp, issueOtp, otpInfo, type OtpInfo } from './otp.service';
 import { hashPassword, verifyPassword } from './password';
 
@@ -82,6 +84,49 @@ export async function resendVerification(db: Db, platform: LyvelyPlatform, email
     await sendVerificationCode(platform, user.email, code);
   }
   return info;
+}
+
+/**
+ * Mails a link to reset the password. Answers the same for any email, so that it doesn't reveal who has an account;
+ * for the same reason a failed mail is only logged.
+ */
+export async function sendPasswordReset(db: Db, platform: LyvelyPlatform, email: string): Promise<void> {
+  const { appName, appUrl } = platform.config;
+  if (!appUrl) throw new Error('Set LYVELY_APP_URL or appUrl to reset passwords');
+  const user = await findUserByEmail(db, email);
+  if (!user) return;
+
+  const { code } = await issueOtp(db, user.id, 'reset-password', () => randomBytes(32).toString('hex'));
+  if (!code) return;
+  const link = new URL('/reset-password', appUrl);
+  link.searchParams.set('t', `${user.id}.${code}`);
+  await platform.mail
+    .send({
+      to: user.email,
+      subject: `Reset your ${appName} password`,
+      text: `Open this link to choose a new password. It expires in 15 minutes.\n\n${link}`,
+    })
+    .catch((error) => console.error(error));
+}
+
+/** Sets a new password. Receiving the link also proves the user owns the email. */
+export async function resetPassword(
+  db: Db,
+  token: string,
+  password: string
+): Promise<Result<void, 'invalid_token'>> {
+  const [uid = '', code = ''] = token.split('.');
+  if (!z.uuid().safeParse(uid).success) return fail('invalid_token');
+
+  const result = await consumeOtp(db, uid, 'reset-password', code);
+  if (!result.ok) return fail('invalid_token');
+
+  const [user] = await db.select().from(users).where(eq(users.id, uid)).limit(1);
+  await db
+    .update(users)
+    .set({ passwordHash: await hashPassword(password), emailVerifiedAt: user?.emailVerifiedAt ?? new Date() })
+    .where(eq(users.id, uid));
+  return ok(undefined);
 }
 
 type LoginFailure = 'invalid_credentials' | 'email_not_verified';

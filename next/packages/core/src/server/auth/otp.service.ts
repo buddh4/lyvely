@@ -9,7 +9,7 @@ const OTP_TTL_MS = 15 * 60 * 1000;
 /** A code younger than this is kept instead of replaced, which limits the mails a client can trigger. */
 const OTP_RESEND_MS = 30 * 1000;
 
-export type OtpPurpose = 'verify-email';
+export type OtpPurpose = 'verify-email' | 'reset-password';
 
 /** What clients need to show a code's state, in the shape of v1's `OtpInfo`. */
 export interface OtpInfo {
@@ -27,8 +27,12 @@ function hashCode(uid: string, code: string) {
   return createHash('sha256').update(`${uid}:${code}`).digest();
 }
 
+function createNumericCode() {
+  return String(randomInt(0, 1_000_000)).padStart(6, '0');
+}
+
 /** Creates a code, or returns `code: null` if one was issued moments ago. */
-export async function issueOtp(db: Db, uid: string, purpose: OtpPurpose) {
+export async function issueOtp(db: Db, uid: string, purpose: OtpPurpose, createCode = createNumericCode) {
   const [current] = await db
     .select()
     .from(userOtps)
@@ -38,7 +42,7 @@ export async function issueOtp(db: Db, uid: string, purpose: OtpPurpose) {
     return { code: null, info: otpInfo(current.updatedAt) };
   }
 
-  const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const code = createCode();
   const values = {
     codeHash: hashCode(uid, code).toString('hex'),
     attempts: 0,
