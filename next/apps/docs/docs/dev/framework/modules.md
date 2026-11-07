@@ -90,7 +90,6 @@ The `server` part implements the backend logic of the module and exports its def
 | Option         | Description                                                                                  |
 |----------------|----------------------------------------------------------------------------------------------|
 | `id`           | A unique module identifier, which is also the namespace of its procedures: `/rpc/<id>/*`.    |
-| `name`         | An optional display name for the module.                                                     |
 | `router`       | The procedures of the module.                                                                |
 | `contentTypes` | An array of content types. Their permissions and features are registered automatically.      |
 | `permissions`  | An array of additional permission definitions.                                               |

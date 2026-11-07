@@ -14,7 +14,6 @@ export interface LyvelyModule<
 > {
   /** Unique id. Also the namespace of the module's procedures: `/rpc/<id>/*`. */
   id: TId;
-  name?: string;
   router?: TRouter;
   /** Content types; their permissions and features are registered automatically. */
   contentTypes?: ContentTypeDefinition[];
