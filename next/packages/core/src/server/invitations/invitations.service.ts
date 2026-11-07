@@ -10,6 +10,7 @@ import { users } from '../users/users.tables';
 import { setMembership } from '../workspaces/workspaces.service';
 import { workspaces } from '../workspaces/workspaces.tables';
 import { invitations, type InvitationRow } from './invitations.tables';
+import { notify } from '../notifications/notifications.service';
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -44,6 +45,18 @@ export async function sendInvitations(
         expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
       })
       .returning();
+
+    // People with an account also see workspace invitations in the app.
+    const invitee = input.workspace ? await findUserByEmail(db, email) : undefined;
+    if (invitee && input.workspace) {
+      await notify(db, platform.live, {
+        uids: [invitee.id],
+        type: 'workspaces.invited',
+        params: { inviter: inviter.displayName, workspace: input.workspace.name },
+        route: { path: '/accept-invitation', query: { pid: input.workspace.id } },
+        actorId: inviter.id,
+      });
+    }
 
     const link = new URL('/mail-invitation', appUrl);
     link.searchParams.set('t', `${row!.id}.${secret}`);

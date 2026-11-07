@@ -6,7 +6,6 @@ import { useRouter } from 'vue-router';
 import NotificationDrawerEntry from './NotificationDrawerEntry.vue';
 import { IWebNotification } from '@lyvely/legacy-interface';
 import { urlRoute } from '../../workspaces';
-import { isDevelopEnvironment } from '../../core';
 
 const notificationStore = useNotificationStore();
 const { showNotificationDrawer, hasUpdates } = storeToRefs(notificationStore);
@@ -34,9 +33,6 @@ const notificationDrawerButtonClass = computed(() => {
   ];
 });
 
-function test() {
-  notificationStore.test();
-}
 </script>
 
 <template>
@@ -61,9 +57,6 @@ function test() {
           @click="notificationClick(item)" />
       </div>
 
-      <template v-if="isDevelopEnvironment()" #footer>
-        <ly-button class="primary" @click="test">Test</ly-button>
-      </template>
     </ly-drawer>
   </div>
 </template>

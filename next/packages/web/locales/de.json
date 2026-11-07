@@ -218,7 +218,15 @@
   },
   "notifications": {
     "drawer": {
-      "title": "Notifications"
+      "title": "Benachrichtigungen"
+    },
+    "types": {
+      "content": {
+        "replied": "<b>{author}</b> hat geantwortet: {text}"
+      },
+      "workspaces": {
+        "invited": "<b>{inviter}</b> hat dich zu <b>{workspace}</b> eingeladen"
+      }
     }
   },
   "content": {

@@ -1,4 +1,7 @@
 import { findMigrations } from '../db/migrations';
+import { ContentCreatedEvent } from '../content/content.events';
+import { findContent } from '../content/content.service';
+import { notify } from '../notifications/notifications.service';
 import { ContentWritePolicy } from '../content/content.middleware';
 import { contentLive } from '../content/content.live';
 import { usersLive } from '../users/users.live';
@@ -13,4 +16,21 @@ export const coreModule = defineModule({
   policies: [ContentWritePolicy],
   liveEntities: [contentLive, workspacesLive, usersLive],
   migrations: findMigrations(import.meta.url),
+
+  setup(platform) {
+    // Tells authors about replies by others.
+    platform.events.on(ContentCreatedEvent, async ({ db, model, actor }) => {
+      if (!model.meta.parentId) return;
+      const parent = await findContent(db, model.wid, model.meta.parentId);
+      if (!parent) return;
+      await notify(db, platform.live, {
+        uids: [parent.createdBy],
+        type: 'content.replied',
+        params: { author: actor.displayName, text: (model.content.title || model.content.text || '').slice(0, 100) },
+        route: { path: `/stream/${parent.id}`, wid: model.wid },
+        wid: model.wid,
+        actorId: actor.id,
+      });
+    });
+  },
 });

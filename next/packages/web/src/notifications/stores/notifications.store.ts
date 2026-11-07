@@ -5,14 +5,14 @@ import {
   NotificationUpdateStateLiveEvent,
   NotificationSeenStateLiveEvent,
   StreamDirection,
-  useNotificationClient,
 } from '@lyvely/legacy-interface';
 import { useStream } from '../../stream/stream.composable';
+import { notificationsClient } from '../notifications.client';
 import { useLiveStore } from '../../live/stores/live.store';
 
 export const useNotificationStore = defineStore('notifications', () => {
   const live = useLiveStore();
-  const notificationClient = useNotificationClient();
+  const notificationClient = notificationsClient;
   const showNotificationDrawer = ref(false);
   const hasUpdates = ref(false);
   const moduleId = 'notifications';
@@ -78,10 +78,6 @@ export const useNotificationStore = defineStore('notifications', () => {
 
   const notifications = ref<IWebNotification[]>([]);
 
-  async function test() {
-    const result = notificationClient.test();
-    console.log(result);
-  }
 
   return {
     stream,
@@ -89,7 +85,6 @@ export const useNotificationStore = defineStore('notifications', () => {
     notifications,
     markAsSeen,
     hasUpdates,
-    test,
     loadTail,
     loadEntry,
   };

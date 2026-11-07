@@ -204,6 +204,14 @@
   "notifications": {
     "drawer": {
       "title": "Notifications"
+    },
+    "types": {
+      "content": {
+        "replied": "<b>{author}</b> replied: {text}"
+      },
+      "workspaces": {
+        "invited": "<b>{inviter}</b> invited you to <b>{workspace}</b>"
+      }
     }
   },
   "content": {

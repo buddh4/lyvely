@@ -3,6 +3,7 @@ import { appRouter } from './app.router';
 import { contentRouter } from '../content/content.router';
 import { invitationsRouter } from '../invitations/invitations.router';
 import { tagsRouter } from '../tags/tags.router';
+import { notificationsRouter } from '../notifications/notifications.router';
 import { liveRouter } from '../live/live.router';
 import { workspacesRouter } from '../workspaces/workspaces.router';
 
@@ -13,6 +14,7 @@ export const coreRouter = {
   content: contentRouter,
   invitations: invitationsRouter,
   tags: tagsRouter,
+  notifications: notificationsRouter,
   live: liveRouter,
 };
 
