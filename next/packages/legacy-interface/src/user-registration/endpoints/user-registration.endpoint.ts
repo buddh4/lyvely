@@ -9,7 +9,7 @@ export interface IUserRegistrationClient {
    * @throws FieldValidationException
    * @param model
    */
-  register(input: { email: string; password: string; displayName: string }): Promise<OtpInfo>;
+  register(input: { email: string; password: string; displayName: string; inviteToken?: string }): Promise<OtpInfo>;
   verifyEmail(otp: VerifyEmailDto): Promise<ILoginResponse>;
   resendVerifyEmail(model: ResendOtp): Promise<OtpInfo>;
   checkUserEmail(model: StringFieldValidityRequest): Promise<void>;

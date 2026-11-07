@@ -24,4 +24,6 @@ export const RegistrationInput = z.object({
   email,
   password,
   displayName: z.string().trim().min(1).max(100),
+  /** Token of a mailed invitation. It allows registering in `invite` mode and verifies the email. */
+  inviteToken: z.string().max(200).optional(),
 });

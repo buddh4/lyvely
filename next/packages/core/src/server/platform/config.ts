@@ -8,8 +8,7 @@ const configSchema = z.object({
   /** Link to the documentation, shown in the help menu. */
   docUrl: z.string().default('https://lyvelyjs.com'),
   /**
-   * Who may sign up: `public` lets anyone register, `none` disables registration.
-   * v1's `invite` mode is accepted but not ported yet, so it behaves like `none`.
+   * Who may sign up: `public` lets anyone register, `invite` only people with an invitation, and `none` nobody.
    */
   registrationMode: z.enum(['public', 'invite', 'none']).default('none'),
   auth: z.object({

@@ -7,7 +7,7 @@ import { toUserModel } from '../../bridge/v2.mappers';
 
 /** `register` returns `null` if the user was signed in right away, as no verification is required. */
 export class UserRegistrationClient implements IUserRegistrationClient {
-  async register(input: { email: string; password: string; displayName: string }): Promise<OtpInfo> {
+  async register(input: { email: string; password: string; displayName: string; inviteToken?: string }): Promise<OtpInfo> {
     const { otp } = await v2().core.auth.register(input);
     return (otp && new OtpInfo(otp)) as OtpInfo;
   }

@@ -6,6 +6,8 @@ export * from './users/users.service';
 export * from './auth/auth.service';
 export * from './workspaces/workspaces.tables';
 export * from './workspaces/workspaces.service';
+export * from './invitations/invitations.tables';
+export * from './invitations/invitations.service';
 export * from './content/content.tables';
 export * from './content/content.events';
 export * from './content/content.service';

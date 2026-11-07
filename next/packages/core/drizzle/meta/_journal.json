@@ -71,6 +71,13 @@
       "when": 1794082685126,
       "tag": "0009_email-verification",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794085533193,
+      "tag": "0010_invitations",
+      "breakpoints": true
     }
   ]
 }

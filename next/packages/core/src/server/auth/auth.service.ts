@@ -3,6 +3,7 @@ import type { Db } from '../db/database';
 import { createWorkspace } from '../workspaces/workspaces.service';
 import type { SessionUser } from '../rpc/context';
 import type { LyvelyPlatform } from '../platform/platform';
+import { acceptInvitation, findInvitationByToken } from '../invitations/invitations.service';
 import { findUserByEmail, toSessionUser } from '../users/users.service';
 import { users } from '../users/users.tables';
 import { randomBytes } from 'node:crypto';
@@ -29,10 +30,14 @@ async function sendVerificationCode(platform: LyvelyPlatform, email: string, cod
 export async function registerUser(
   db: Db,
   platform: LyvelyPlatform,
-  input: { email: string; password: string; displayName: string }
+  input: { email: string; password: string; displayName: string; inviteToken?: string }
 ): Promise<Result<{ user: SessionUser; otp: OtpInfo | null }, RegisterFailure>> {
-  if (platform.config.registrationMode !== 'public') return fail('registration_closed');
-  const { verifyEmail } = platform.config.auth;
+  const { registrationMode } = platform.config;
+  const found = input.inviteToken ? await findInvitationByToken(db, input.inviteToken) : undefined;
+  // An invitation only counts for the email it was sent to.
+  const invitation = found?.email === input.email.toLowerCase() ? found : undefined;
+  if (registrationMode === 'none' || (registrationMode === 'invite' && !invitation)) return fail('registration_closed');
+  const verifyEmail = platform.config.auth.verifyEmail && !invitation;
   const passwordHash = await hashPassword(input.password);
 
   return db.transaction(async (tx) => {
@@ -51,6 +56,9 @@ export async function registerUser(
 
     const user = toSessionUser(row);
     await createWorkspace(tx, user, { name: user.displayName, handle: `u-${user.id}`, type: 'user', visibility: 'member' });
+    if (invitation) {
+      await acceptInvitation(tx, invitation, user.id);
+    }
     if (!verifyEmail) return ok({ user, otp: null });
 
     const { code, info } = await issueOtp(tx, user.id, 'verify-email');

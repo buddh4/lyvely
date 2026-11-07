@@ -3,3 +3,4 @@ export { users } from '../users/users.tables';
 export { userOtps } from '../auth/otp.tables';
 export { workspaces, memberships } from '../workspaces/workspaces.tables';
 export { content } from '../content/content.tables';
+export { invitations } from '../invitations/invitations.tables';
