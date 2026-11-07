@@ -52,6 +52,8 @@ Other v1 clients still call the old REST API and fail with 404; they are bridged
 
 - A ported client keeps its v1 signature and maps v2 results to v1 models (`legacy-interface/src/**/*.client.ts`,
   helpers in `src/bridge`). Stores and components stay unchanged.
+- Failed v2 calls reach stores as v1 exceptions (`legacy-interface/src/bridge/v2.errors.ts`), so their `instanceof`
+  checks keep working. A reason that belongs to a form field is mapped there too, e.g. `email_taken`.
 - The live store subscribes over the v2 WebSocket and emits v1 events (`content` / `contentUpdateStateEvent`).
 - Ported packages compile with v1's TypeScript settings (`tsconfig.legacy.json`), to be tightened one by one.
 - `tools/rewrite-alias.mjs` rewrites v1 `@/…` imports and package names when copying more v1 code.

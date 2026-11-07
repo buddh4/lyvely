@@ -241,6 +241,9 @@ importers:
       '@lyvely/messages':
         specifier: workspace:*
         version: link:../messages
+      '@orpc/client':
+        specifier: ~1.16.1
+        version: 1.16.1
       axios:
         specifier: ^1.7
         version: 1.21.0

@@ -1,5 +1,6 @@
 import { createLyvelyClient, type LyvelyClient } from '@lyvely/core/client';
 import type { messagesModule } from '@lyvely/messages/server';
+import { translateErrors } from './v2.errors';
 
 /**
  * Connects v1 clients to the v2 API while the web app is ported. v1 stores and components keep calling their
@@ -14,7 +15,11 @@ let currentProfileId: () => string | undefined = () => undefined;
 /** Called by `initApiRepository`; `apiUrl` is the v2 RPC endpoint, e.g. `https://lyvely.app/rpc`. */
 export function initV2Bridge(url: string) {
   rpcUrl = url;
-  client = createLyvelyClient({ url, fetch: (request, init) => fetch(request, { ...init, credentials: 'include' }) });
+  client = createLyvelyClient({
+    url,
+    fetch: (request, init) => fetch(request, { ...init, credentials: 'include' }),
+    interceptors: [translateErrors],
+  });
 }
 
 export function v2(): LyvelyClient {

@@ -3,6 +3,7 @@ import {
   FieldValidationException,
   isFieldValidationError,
   throwServiceException,
+  NetworkException,
 } from '@lyvely/legacy-interface';
 import { ModelValidator } from '@lyvely/legacy-common';
 
@@ -172,7 +173,7 @@ export function handleError(err: any, status?: StoreStatusPlugin, validator?: Mo
 }
 
 export function getErrorMessage(err: any) {
-  if (err?.isAxiosError && !err.response) {
+  if ((err?.isAxiosError && !err.response) || err instanceof NetworkException) {
     return 'error.network.message';
   }
 

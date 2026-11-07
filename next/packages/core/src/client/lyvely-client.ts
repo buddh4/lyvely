@@ -1,5 +1,5 @@
-import { createORPCClient } from '@orpc/client';
-import { RPCLink as HttpLink } from '@orpc/client/fetch';
+import { createORPCClient, type ClientContext } from '@orpc/client';
+import { RPCLink as HttpLink, type RPCLinkOptions } from '@orpc/client/fetch';
 import { SimpleCsrfProtectionLinkPlugin } from '@orpc/client/plugins';
 import { RPCLink as WsLink } from '@orpc/client/websocket';
 import type { AnyRouter, RouterClient } from '@orpc/server';
@@ -10,6 +10,8 @@ export interface HttpClientOptions {
   url: string;
   /** Custom fetch, e.g. to attach cookies outside the browser. */
   fetch?: (request: Request, init?: RequestInit) => Promise<Response>;
+  /** Run around every call, e.g. to translate errors. */
+  interceptors?: RPCLinkOptions<ClientContext>['interceptors'];
 }
 
 type WebSocketLike = ConstructorParameters<typeof WsLink>[0]['websocket'];
@@ -34,7 +36,12 @@ export interface LyvelyClient {
 export function createLyvelyClient(options: HttpClientOptions): LyvelyClient {
   return wrap(
     createORPCClient(
-      new HttpLink({ url: options.url, fetch: options.fetch, plugins: [new SimpleCsrfProtectionLinkPlugin()] })
+      new HttpLink({
+        url: options.url,
+        fetch: options.fetch,
+        interceptors: options.interceptors,
+        plugins: [new SimpleCsrfProtectionLinkPlugin()],
+      })
     )
   );
 }
