@@ -1,0 +1,2 @@
+- Connect other change event collections as users + profiles
+- get rid of legacy class model in frontend

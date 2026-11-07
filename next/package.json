@@ -9,6 +9,7 @@
     "db:generate": "pnpm --filter @lyvely/core db:generate",
     "db:up": "pnpm --filter @lyvely/server db:up",
     "dev:web": "pnpm --filter @lyvely/web-app dev",
+    "dev:docs": "pnpm --filter @lyvely/docs start",
     "build": "pnpm --filter \"./packages/*\" build",
     "pack:local": "pnpm --filter @lyvely/core --filter @lyvely/messages build && mkdir -p .packs && pnpm --filter @lyvely/core --filter @lyvely/messages exec pnpm pack --pack-destination ../../.packs"
   },
