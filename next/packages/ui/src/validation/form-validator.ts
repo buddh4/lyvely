@@ -15,6 +15,10 @@ export interface IFormValidator<T extends object = any> {
 export interface ValidationIssue {
   path: PropertyKey[];
   message: string;
+  /** Zod's issue code and limits, for translating the issue. */
+  code?: string;
+  minimum?: unknown;
+  maximum?: unknown;
 }
 
 export interface ZodFormValidatorOptions<T> {
@@ -32,12 +36,15 @@ export class ZodFormValidator<T extends object> implements IFormValidator<T> {
   private errors: Partial<Record<keyof T, string>> = {};
   private labelKey: string | null;
   private readonly propertyLabels: Partial<Record<keyof T, string>>;
+  // A closure, since `reactive()` would wrap a schema stored on the instance, and Zod can't run behind a proxy.
+  private readonly parse: (model: T) => ReturnType<z.ZodType<any>['safeParseAsync']>;
 
   constructor(
-    private readonly schema: z.ZodType<any>,
+    schema: z.ZodType<any>,
     private model: T,
     private readonly options: ZodFormValidatorOptions<T> = {}
   ) {
+    this.parse = (model) => schema.safeParseAsync(model);
     this.labelKey = options.labelKey ?? null;
     this.propertyLabels = { ...options.propertyLabels };
   }
@@ -88,16 +95,21 @@ export class ZodFormValidator<T extends object> implements IFormValidator<T> {
     for (const issue of issues) this.applyIssue(issue);
   }
 
+  /** Shows the field errors of a failed request; `loadingStatus` calls this. */
+  setErrors(fields: readonly { property: string; errors?: string[] }[]) {
+    this.setIssues(fields.map(({ property, errors }) => ({ path: [property], message: errors?.[0] ?? '' })));
+  }
+
   async validate() {
     this.reset();
-    const result = await this.schema.safeParseAsync(this.model);
+    const result = await this.parse(this.model);
     if (!result.success) this.setIssues(result.error.issues);
     return result.success;
   }
 
   async validateField(property: keyof T) {
     delete this.errors[property];
-    const result = await this.schema.safeParseAsync(this.model);
+    const result = await this.parse(this.model);
     const issue = result.success ? undefined : result.error.issues.find((i) => i.path[0] === property);
     if (issue) this.applyIssue(issue);
     return !issue;

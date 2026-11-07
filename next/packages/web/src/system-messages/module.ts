@@ -12,11 +12,9 @@ export default () => {
     },
     init: () => {
       registerContentType({
-        type: SystemMessageModel.contentType,
+        definition: { type: SystemMessageModel.contentType },
         moduleId: SYSTEM_MESSAGES_MODULE_ID,
         name: translation('system-messages.content.name'),
-        feature: 'system-messages',
-        modelClass: SystemMessageModel,
         interfaces: {
           upsert: false,
           stream: {

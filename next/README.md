@@ -54,6 +54,8 @@ Other v1 clients still call the old REST API and fail with 404; they are bridged
   helpers in `src/bridge`). Stores and components stay unchanged.
 - Failed v2 calls reach stores as v1 exceptions (`legacy-interface/src/bridge/v2.errors.ts`), so their `instanceof`
   checks keep working. A reason that belongs to a form field is mapped there too, e.g. `email_taken`.
+- Content is plain `ContentModel` objects. `registerContentType` takes a type's shared definition, and forms validate
+  against its schemas (`createI18nValidator`). Messages are fully converted; use them as the template for other types.
 - The live store subscribes over the v2 WebSocket and emits v1 events (`content` / `contentUpdateStateEvent`).
 - Ported packages compile with v1's TypeScript settings (`tsconfig.legacy.json`), to be tightened one by one.
 - `tools/rewrite-alias.mjs` rewrites v1 `@/…` imports and package names when copying more v1 code.

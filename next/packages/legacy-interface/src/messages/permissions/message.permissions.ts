@@ -1,10 +1,9 @@
 import { ProfileRelationRole } from '../../profiles';
 import { MESSAGES_MODULE_ID } from '../messages.constants';
 import { createContentPermissions } from '../../content';
-import { MessageModel } from '../models';
 
 const Permissions = createContentPermissions(
-  MessageModel.contentType,
+  'Message',
   MESSAGES_MODULE_ID,
   undefined,
   {

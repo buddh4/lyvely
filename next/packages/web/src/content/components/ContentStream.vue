@@ -1,13 +1,9 @@
 <script lang="ts" setup>
 import { getContentStreamEntryComponent } from '../registries';
 import { t } from '@/i18n';
-import { computed, onMounted, onUnmounted, ref, Ref, toRaw, watch, WatchStopHandle } from 'vue';
-import { cloneDeep } from 'lodash-es';
-import {
-  ContentModel,
-  StreamDirection,
-  useContentStreamClient,
-} from '@lyvely/legacy-interface';
+import { computed, onMounted, onUnmounted, ref, Ref, watch, WatchStopHandle } from 'vue';
+import type { ContentModel } from '@lyvely/core/shared';
+import { StreamDirection, useContentStreamClient } from '@lyvely/legacy-interface';
 import { useProfileStore } from '@/profiles/stores/profile.store';
 import { storeToRefs } from 'pinia';
 import { useContentStreamHistoryStore, useContentStreamFilter, useContentStore } from '../stores';
@@ -54,7 +50,6 @@ const stream = useLiveStream(
       params: { wid: profile.value!.id },
       filter: [{ parentId: filter.value.parentId ?? null }],
     }),
-    fromLive: (model) => contentClient.createModel(cloneDeep(toRaw(model)) as any),
     onChange: () => resetHistory(),
     onError: (e) => {
       error.value = 'content.stream.initError';

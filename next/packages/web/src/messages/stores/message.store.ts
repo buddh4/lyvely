@@ -1,18 +1,19 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { CreateMessageModel, MessageModel, useMessageClient } from '@lyvely/legacy-interface';
-import { I18nModelValidator } from '../../i18n';
+import { v2Messages } from '@lyvely/legacy-interface';
+import { MessageType } from '@lyvely/messages/shared';
+import { createI18nValidator } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
 import { useContentStore } from '../../content/stores/content.store';
+import { useProfileStore } from '../../profiles/stores/profile.store';
 
 export const useCreateMessageStore = defineStore('create-message', () => {
-  const model = ref(new CreateMessageModel({ text: '' }));
-  const validator = ref(new I18nModelValidator(model.value));
-  const messageClient = useMessageClient();
+  const model = ref({ text: '' });
+  const validator = ref(createI18nValidator(MessageType.create, model.value));
   const status = useStatus();
 
   function reset() {
-    model.value = new CreateMessageModel({ text: '' });
+    model.value = { text: '' };
     validator.value.setModel(model.value);
     status.resetStatus();
   }
@@ -20,14 +21,11 @@ export const useCreateMessageStore = defineStore('create-message', () => {
   async function submit(parentId?: string) {
     // TODO: Error handling
     if (!(await validator.value.validate())) return;
-    const message = new CreateMessageModel({
-      text: model.value.text,
-      parentId: parentId,
-    });
-    const response = await loadingStatus(messageClient.create(message), status);
+    const wid = useProfileStore().profile!.id;
+    const message = await loadingStatus(v2Messages().create({ wid, parentId, data: model.value }), status);
     reset();
-    useContentStore().emitPostContentEvent(MessageModel.contentType, 'created', response.model);
-    return response.model;
+    useContentStore().emitPostContentCreateEvent(message.type, message);
+    return message;
   }
 
   return {

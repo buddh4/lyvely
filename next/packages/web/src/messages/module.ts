@@ -1,12 +1,8 @@
 import { registerContentType, StreamEntryLayout } from '../content';
 import { translation } from '../i18n';
 import { IModule } from '../core';
-import {
-  CreateMessageModel,
-  MessageModel,
-  MESSAGES_MODULE_ID,
-  MessagePermissions,
-} from '@lyvely/legacy-interface';
+import { MessagePermissions } from '@lyvely/legacy-interface';
+import { MESSAGES_MODULE_ID, MessageType } from '@lyvely/messages/shared';
 
 export default () => {
   return {
@@ -17,17 +13,18 @@ export default () => {
     },
     init: () => {
       registerContentType({
-        type: MessageModel.contentType,
+        definition: MessageType,
         moduleId: MESSAGES_MODULE_ID,
         name: translation('messages.content.name'),
         icon: 'stream',
         meta: {
           isCollaborative: false,
         },
-        modelClass: MessageModel,
         interfaces: {
           upsert: {
-            createModel: CreateMessageModel,
+            // Text entered in the stream's input arrives as the title of the new content.
+            createModel: (init) => ({ text: init?.text ?? init?.title ?? '' }),
+            editModel: (message) => ({ text: message.content.text ?? '' }),
             component: () => import('./components/UpsertMessageModal.vue'),
           },
           stream: {

@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia';
-import { ContentModel, ContentUpdateResponse, IContent, useContentClient } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
+import { useContentClient } from '@lyvely/legacy-interface';
 import { useGlobalDialogStore, useEventBus } from '../../core';
-import { useProfileStore } from '../../profiles/stores/profile.store';
 import type { TaskListClickEvent } from '@lyvely/ui';
 
-type ContentEventType = 'archived' | 'restored' | 'created' | 'updated' | 'set-milestone';
+type ContentEventType = 'archived' | 'restored' | 'created' | 'updated';
 
 export const useContentStore = defineStore('content', () => {
   const contentClient = useContentClient();
@@ -12,18 +12,6 @@ export const useContentStore = defineStore('content', () => {
 
   async function toggleArchive(content: ContentModel) {
     return content.meta.archived ? restore(content) : archive(content);
-  }
-
-  async function setMilestone(content: ContentModel, mid: string) {
-    if (content.meta.mid === mid) return;
-    return contentClient
-      .setMilestone(content.id, mid)
-      .then(() => {
-        content.meta.mid = mid;
-        emitPostContentEvent(content.type, 'set-milestone', content);
-        emitPostContentUpdateEvent(content.type, content);
-      })
-      .catch(globalDialog.showUnknownError);
   }
 
   async function archive(content: ContentModel) {
@@ -44,7 +32,7 @@ export const useContentStore = defineStore('content', () => {
         version: content.meta.updatedAt,
       })
       .then((updated) => {
-        content.content.text = updated.content.text;
+        content.content.text = updated.content.text ?? null;
         content.meta.updatedAt = updated.meta.updatedAt;
         emitPostContentUpdateEvent(content.type, content);
       })
@@ -134,28 +122,24 @@ export const useContentStore = defineStore('content', () => {
     return offContentEvent(type, 'archived', handler);
   }
 
-  function emitPostContentEvent(type: string, event: ContentEventType, content: IContent) {
+  function emitPostContentEvent(type: string, event: ContentEventType, content: ContentModel) {
     useEventBus<any>().emit(`content.${type.toLowerCase()}.${event}.post`, content);
   }
 
-  function emitPostContentUpdateEvent(type: string, content: IContent) {
+  function emitPostContentUpdateEvent(type: string, content: ContentModel) {
     emitPostContentEvent(type, 'updated', content);
   }
 
-  function emitPostContentCreateEvent(type: string, content: IContent) {
+  function emitPostContentCreateEvent(type: string, content: ContentModel) {
     emitPostContentEvent(type, 'created', content);
   }
 
-  function handleCreateContent(response?: ContentUpdateResponse<any>) {
-    if (!response) return;
-    useProfileStore().updateTags(response.tags);
-    emitPostContentCreateEvent(response.model.type, response.model);
+  function handleCreateContent(content?: ContentModel) {
+    if (content) emitPostContentCreateEvent(content.type, content);
   }
 
-  function handleUpdateContent(response?: ContentUpdateResponse<any>) {
-    if (!response) return;
-    useProfileStore().updateTags(response.tags);
-    emitPostContentUpdateEvent(response.model.type, response.model);
+  function handleUpdateContent(content?: ContentModel) {
+    if (content) emitPostContentUpdateEvent(content.type, content);
   }
 
   return {
@@ -171,7 +155,6 @@ export const useContentStore = defineStore('content', () => {
     onContentCreated,
     offContentCreated,
     onContentUpdated,
-    setMilestone,
     offContentUpdated,
     onContentArchived,
     offContentArchived,

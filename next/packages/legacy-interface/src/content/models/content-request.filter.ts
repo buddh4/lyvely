@@ -3,7 +3,7 @@ import { BaseModel, type PropertiesOf } from '@lyvely/legacy-common';
 import { intersection } from 'lodash-es';
 import { IsBoolean, IsMongoId, IsOptional, IsString } from 'class-validator';
 import { IStreamFilter } from '../../streams';
-import { ContentModel } from './content.model';
+import type { ContentModel } from '@lyvely/core/shared';
 
 /**
  * Represents a filter for content streams.
@@ -171,7 +171,7 @@ export class ContentRequestFilter implements IStreamFilter<ContentModel> {
     if (!this.archived && item.meta.archived) return false;
     if (
       this.query?.length &&
-      !(item.getText()?.indexOf(this.query) || item.getText()?.indexOf(this.query))
+      !item.content.text?.indexOf(this.query)
     ) {
       return false;
     }

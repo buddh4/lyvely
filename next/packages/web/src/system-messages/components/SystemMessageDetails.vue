@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { SystemMessageModel } from '@lyvely/legacy-interface';
+import type { SystemMessageModel } from '../system-message.model';
 import { useAppConfigStore } from '../../app-config';
-import { ContentDetails } from '../../content';
+import { ContentDetails, getContentTitle } from '../../content';
 import { RelativeTime } from '../../calendar';
 import { LyMarkdownView } from '@lyvely/ui';
 import { t } from '../../i18n';
@@ -25,7 +25,7 @@ const appName = useAppConfigStore().get('appName');
     <template #title>
       <slot name="title">
         <span class="font-bold">{{
-          model.getTitle() ? t(model.getTitle(), model.content.params || {}) : appName
+          getContentTitle(model) ? t(getContentTitle(model), model.content.params || {}) : appName
         }}</span>
         <relative-time :ts="model.meta.createdAt.getTime()"></relative-time>
       </slot>

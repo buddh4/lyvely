@@ -1,5 +1,6 @@
 <script lang="ts" setup>
-import { SystemMessageModel, ContentModel } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
+import type { SystemMessageModel } from '../system-message.model';
 import { ContentStreamEntry, StreamEntryLayout } from '../../content';
 import { t } from '../../i18n';
 import { IStream } from '../../stream/stream.composable';

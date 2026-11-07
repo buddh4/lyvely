@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import ContentStreamFilterNavigation from './ContentStreamFilterNavigation.vue';
-import { ProfileType, ContentModel, useMessagePermissions } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
+import { ProfileType, useMessagePermissions } from '@lyvely/legacy-interface';
 import { useCreateMessageStore } from '../../messages/stores/message.store';
 import { storeToRefs } from 'pinia';
 import { useProfileStore } from '../../profiles/stores/profile.store';

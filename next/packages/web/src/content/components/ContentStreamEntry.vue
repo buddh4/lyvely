@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { formatDate, formatDateWithTime, isToday } from '@lyvely/dates';
-import { ContentModel } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
 import { computed } from 'vue';
 import RelativeTime from '../../calendar/components/RelativeTime.vue';
 import { useRouter } from 'vue-router';
@@ -163,7 +163,6 @@ const maxWidth = true;
                       v-if="model.meta.archived"
                       name="archive"
                       class="ml-auto w-3 text-warning" />
-                    <ly-icon v-if="model.meta.locked" name="locked" class="ml-auto w-3" />
                   </template>
                 </tag-list>
               </div>

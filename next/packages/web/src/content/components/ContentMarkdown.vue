@@ -1,8 +1,9 @@
 <script lang="ts" setup>
-import { ContentModel } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
 import { LyMarkdownView } from '@lyvely/ui';
 import type { TaskListClickEvent } from '@lyvely/ui';
 import { useContentStore } from '../stores';
+import { canWriteContent } from '../helpers';
 
 export interface IProps {
   model: ContentModel;
@@ -17,9 +18,9 @@ const updateTaskListItem = (evt: TaskListClickEvent) => {
 
 <template>
   <ly-markdown-view
-    :md="model.content.text"
+    :md="model.content.text ?? undefined"
     :max-width="false"
-    :editable="model.policies.canWrite"
+    :editable="canWriteContent(model)"
     @update-task-list-item="updateTaskListItem" />
 </template>
 

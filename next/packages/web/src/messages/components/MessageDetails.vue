@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MessageModel } from '@lyvely/legacy-interface';
+import type { MessageModel } from '@lyvely/messages/shared';
 import { ContentDetails } from '../../content';
 
 export interface IProps {

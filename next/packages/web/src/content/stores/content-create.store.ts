@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import { MessageType } from '@lyvely/messages/shared';
 import { computed, nextTick, ref, watch } from 'vue';
 import {
   getContentTypeOptions,
@@ -80,10 +81,10 @@ export const useContentCreateStore = defineStore('content-create', () => {
 
     for (const contentTypeOptions of getCreateContentTypes()) {
       const type = contentTypeOptions.type;
-      if (type !== 'Message' && checkContentType(type)) return type;
+      if (type !== MessageType.type && checkContentType(type)) return type;
     }
 
-    return 'Message';
+    return MessageType.type;
   }
 
   function checkContentType(type: string | undefined): type is string {

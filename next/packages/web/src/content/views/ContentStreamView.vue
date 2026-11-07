@@ -4,9 +4,9 @@ import ContentStream from '../components/ContentStream.vue';
 import {
   ContentRequestFilter,
   useMessagePermissions,
-  MessageModel,
   ProfileType,
 } from '@lyvely/legacy-interface';
+import { MessageType } from '@lyvely/messages/shared';
 import { useRouter } from 'vue-router';
 import { useContentCreateStore, useContentStreamFilter } from '../stores';
 import emptyImageUrl from '../../assets/empty.png';
@@ -26,7 +26,7 @@ const addButtonText =
 const { isAllowed: canCreateMessage } = useProfilePermissions(useMessagePermissions().Create);
 
 async function openCreateContentModal() {
-  return useContentCreateStore().createContentType(MessageModel.contentType);
+  return useContentCreateStore().createContentType(MessageType.type);
 }
 </script>
 

@@ -1,4 +1,4 @@
-import { ContentModel } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
 
 export interface IContentDetailsProps {
   model: ContentModel;

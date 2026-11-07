@@ -1,8 +1,8 @@
 import { IStreamEntryProps } from './stream-entry-props.interface';
 import { IContentDetailsProps } from './content-details-props.interface';
-import { type IEditOrCreateModalProps } from './edit-content-modal-props.interface';
-import { Type } from '@lyvely/legacy-common';
-import { ContentModel, CreateBaseContentModel, IContentTypeMeta } from '@lyvely/legacy-interface';
+import { type ICreateContentInitOptions, type IEditOrCreateModalProps } from './edit-content-modal-props.interface';
+import type { ContentModel, ContentTypeDefinition } from '@lyvely/core/shared';
+import { IContentTypeMeta } from '@lyvely/legacy-interface';
 import { RouteLocationRaw } from 'vue-router';
 import { ComponentRegistration, Translatable } from '@lyvely/ui';
 
@@ -52,11 +52,14 @@ export enum StreamEntryLayout {
 }
 
 /**
- * Represents the options used to create a content type.
+ * Creates the plain form models of a content type. They are validated against the `create` and `update` schemas of
+ * its definition and sent as the procedures' `data`.
  */
-export interface IContentTypeCreateModalOptions {
-  createModel: Type<CreateBaseContentModel>;
-  createComponent: ComponentRegistration<IEditOrCreateModalProps>;
+export interface IContentFormModels<TForm extends object = any> {
+  /** The form of new content, e.g. with text the user already entered in the stream. **/
+  createModel: (initOptions?: ICreateContentInitOptions) => TForm;
+  /** The form of existing content. **/
+  editModel: (content: ContentModel<any, any, any>) => TForm;
 }
 
 /**
@@ -70,8 +73,7 @@ export interface IContentTypeUpsertRouteOptions {
 /**
  * Interface representing options for editing a content type.
  */
-export interface IContentTypeModalOptions {
-  createModel: Type<CreateBaseContentModel>;
+export interface IContentTypeModalOptions extends IContentFormModels {
   createComponent: ComponentRegistration<IEditOrCreateModalProps>;
   editComponent: ComponentRegistration<IEditOrCreateModalProps>;
 }
@@ -81,8 +83,7 @@ export interface IContentTypeModalOptions {
  *
  * @interface
  */
-export interface IContentTypeUpsertModalOptions {
-  createModel: Type<CreateBaseContentModel>;
+export interface IContentTypeUpsertModalOptions extends IContentFormModels {
   component: ComponentRegistration<IEditOrCreateModalProps>;
 }
 
@@ -91,20 +92,20 @@ export interface IContentTypeUpsertModalOptions {
  * how to display a content type and provides basic information about a content type.
  */
 export interface IContentTypeOptions {
-  /** The content type discriminator. **/
+  /** The content type discriminator, taken from the definition. **/
   type: string;
+  /** The shared content type, which provides the type, its feature and the form schemas. **/
+  definition: ContentTypeRef;
   /** The related module id. **/
   moduleId: string;
   /** A translatable name of the content used in the ui. **/
   name: Translatable;
-  /** The related main feature of the content. **/
+  /** The id of the related main feature, taken from the definition. **/
   feature?: string;
   /** An optional icon, used for example for stream entries with non message layout, if not defined, the module icon will be used. **/
   icon?: string;
   /** The home route of this content type, if any. **/
   route?: RouteLocationRaw;
-  /** The content model class, used e.g. for auto transformation of stream responses. **/
-  modelClass: Type<ContentModel>;
   /** The content type metadata, holds general content type related information and potential restrictions. **/
   meta?: IContentTypeMeta;
   /**
@@ -122,3 +123,9 @@ export interface IContentTypeOptions {
       | false;
   } & Record<string, unknown>;
 }
+
+/** A content type that has no definition yet only needs its discriminator. */
+export type ContentTypeRef = Pick<ContentTypeDefinition, 'type'> & Partial<ContentTypeDefinition>;
+
+/** What a module passes to `registerContentType`. */
+export type IContentTypeRegistration = Omit<IContentTypeOptions, 'type' | 'feature'>;

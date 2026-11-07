@@ -238,6 +238,8 @@ A frontend module consists of the following properties:
 | init         | An initializer function for manual installation logic.  |
 | install      | Can be used to install vue app extensions and plugins.  |
 
+Content types are registered in `init` with `registerContentType`, which takes the content type of the `shared` part.
+Its `definition` provides the type, the feature and the form schemas, so the web part only adds how the type is shown.
 The following example shows the web module of the messages module:
 
 ```typescript
@@ -250,17 +252,17 @@ export default () => {
     },
     init: () => {
       registerContentType({
-        type: MessageModel.contentType,
+        definition: MessageType,
         moduleId: MESSAGES_MODULE_ID,
         name: translation('messages.content.name'),
         icon: 'stream',
         meta: {
           isCollaborative: false,
         },
-        modelClass: MessageModel,
         interfaces: {
           upsert: {
-            createModel: CreateMessageModel,
+            createModel: (init) => ({ text: init?.text ?? init?.title ?? '' }),
+            editModel: (message) => ({ text: message.content.text ?? '' }),
             component: () => import('./components/UpsertMessageModal.vue'),
           },
           stream: {
@@ -276,10 +278,19 @@ export default () => {
 };
 ```
 
+Content is a plain object of the type `ContentModel`, or `ModelOf<typeof PollType>` for a specific type. `createModel`
+and `editModel` return the plain form of new and existing content. The form is validated against the `create` or
+`update` schema of the definition and sent as the `data` of the module's procedures, which `useContentUpsertModal`
+handles for the modal component:
+
+```typescript
+const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<typeof PollType>(props, emit);
+```
+
 :::info
-The web app is still being moved to the new API. Web modules therefore use the model classes and the `IFeature` and
-`IPermission` definitions re-exported by `@lyvely/web`, not the definitions of the `shared` part. To call the procedures
-of a module, use `v2().module<typeof pollsModule>('polls')`, which is also exported by `@lyvely/web`.
+The web app is still being moved to the new API. Web modules therefore still use the `IFeature` and `IPermission`
+definitions re-exported by `@lyvely/web`, not the definitions of the `shared` part. To call other procedures of a
+module, use `v2().module<typeof pollsModule>('polls')`, which is also exported by `@lyvely/web`.
 :::
 
 #### Module `init`

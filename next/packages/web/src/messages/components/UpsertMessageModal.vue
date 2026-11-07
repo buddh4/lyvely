@@ -1,13 +1,7 @@
 <script lang="ts" setup>
-import {
-  CreateMessageModel,
-  MessageModel,
-  UpdateMessageModel,
-  useMessageClient,
-} from '@lyvely/legacy-interface';
+import type { MessageModel, MessageType } from '@lyvely/messages/shared';
 import { computed } from 'vue';
 import { ContentEditModalEmits, useContentUpsertModal, ICreateContentInitOptions } from '../../content';
-import { TagPicker } from '../../tags';
 import { isTouchScreen, LyModal, LyFormModel } from '@lyvely/ui';
 
 export interface IProps {
@@ -20,13 +14,7 @@ export interface IProps {
 const props = defineProps<IProps>();
 const emit = defineEmits(ContentEditModalEmits);
 
-const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<
-  MessageModel,
-  CreateMessageModel,
-  UpdateMessageModel
->(props, emit, {
-  client: useMessageClient(),
-});
+const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<typeof MessageType>(props, emit);
 
 const modalTitle = computed(() => {
   return isCreate.value ? `messages.create.title` : `messages.update.title`;
@@ -48,10 +36,6 @@ const modalTitle = computed(() => {
           :required="true"
           :autofocus="isCreate || !isTouchScreen()"
           :auto-validation="false" />
-      </fieldset>
-
-      <fieldset>
-        <tag-picker id="edit-message-tag-picker" v-model="model.tagNames" option-key="name" />
       </fieldset>
     </ly-form-model>
   </ly-modal>

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ContentModel } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
 import { computed, ref, watch } from 'vue';
 import { getEditContentModalComponent } from '../registries';
 

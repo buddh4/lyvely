@@ -5,14 +5,16 @@ import { loadingStatus, useStatus, useEventBus } from '../../core';
 import { useProfileStore } from '../../profiles/stores/profile.store';
 import { watchDebounced } from '@vueuse/core';
 import { I18nModelValidator } from '../../i18n';
+import type { IFormValidator } from '@lyvely/ui';
+import type { IFieldValidationResult } from '@lyvely/legacy-common';
 
 /**
  * Defines options used when creating an update model store.
  */
 export interface IUpdateModelStoreOptions<
   TModel,
-  TCreateModel,
-  TUpdateModel = Partial<TCreateModel>,
+  TCreateModel extends object,
+  TUpdateModel extends object = Partial<TCreateModel>,
   TResponse = TModel,
   TID = string,
 > {
@@ -58,6 +60,20 @@ export interface IUpdateModelStoreOptions<
    * Used for the validator field translations.
    */
   labelKey?: string;
+
+  /**
+   * Validates the model. Defaults to validating the decorators of its class.
+   */
+  validator?: IUpsertModelValidator<TCreateModel | TUpdateModel>;
+}
+
+/**
+ * What the composable needs from a validator, on top of what forms need.
+ */
+export interface IUpsertModelValidator<T extends object> extends IFormValidator<T> {
+  setModel(model: T): void;
+  reset(): void;
+  setErrors(errors: IFieldValidationResult[]): void;
 }
 
 /**
@@ -96,7 +112,7 @@ export function useUpsertModel<
   let original: TEditModel | undefined = undefined;
   const modelId = ref<TID>();
   const validator = reactive(
-    new I18nModelValidator<TEditModel>()
+    options.validator ?? new I18nModelValidator<TEditModel>()
   ) as I18nModelValidator<TEditModel>;
   const isActive = ref(false);
   const isCreate = ref(false);

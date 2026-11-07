@@ -394,6 +394,9 @@ importers:
       '@lyvely/legacy-interface':
         specifier: workspace:*
         version: link:../legacy-interface
+      '@lyvely/messages':
+        specifier: workspace:*
+        version: link:../messages
       '@lyvely/ui':
         specifier: workspace:*
         version: link:../ui
@@ -454,6 +457,9 @@ importers:
       vue-router:
         specifier: ^4.3
         version: 4.6.4(vue@3.5.44(typescript@6.0.3))
+      zod:
+        specifier: ~4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/intro.js':
         specifier: ^5.1.5

@@ -1,7 +1,9 @@
 import { Component } from 'vue';
-import { ContentModel, registerContentModelType, CreateBaseContentModel } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
 import {
+  IContentFormModels,
   IContentTypeOptions,
+  IContentTypeRegistration,
   IStreamEntryProps,
   IContentDetailsProps,
   ICreateContentModalProps,
@@ -11,7 +13,6 @@ import {
   IDefaultStreamEntryOptions,
 } from '../interfaces';
 import { resolveComponentRegistration, ComponentRegistration } from '@lyvely/ui';
-import type { Type } from '@lyvely/legacy-common';
 import { getModule } from '../../core';
 
 const streamEntryRegistry = new Map<string, Component<IStreamEntryProps>>();
@@ -21,24 +22,15 @@ const editContentModalRegistry = new Map<string, Component<IEditOrCreateModalPro
 const contentTypeOptionsRegistry = new Map<string, IContentTypeOptions>();
 
 /**
- * Registers a content type with the provided options.
+ * Registers the user interface of a content type.
  *
- * @param {IContentTypeOptions} options - The options for registering the content type.
- * @param {string} options.type - The type of the content type.
- * @param {string[]} options.interfaces - The interfaces to register with the content type.
- * @param {Function} [options.modelClass] - The model class to register with the content type.
- * @param {any} [options.additionalOptions] - Additional options to register with the content type.
+ * @param {IContentTypeRegistration} options - The shared definition and the interfaces of the content type.
  */
-export function registerContentType(options: IContentTypeOptions) {
-  const { interfaces } = options;
+export function registerContentType(options: IContentTypeRegistration) {
+  const { type, feature } = options.definition;
 
-  _registerInterfaces(options.type, interfaces);
-
-  if (options.modelClass) {
-    registerContentModelType(options.type, options.modelClass);
-  }
-
-  _registerContentTypeOptions(options.type, options);
+  _registerInterfaces(type, options.interfaces);
+  _registerContentTypeOptions(type, { ...options, type, feature: feature?.id });
 }
 
 /**
@@ -116,18 +108,16 @@ export function getStreamEntryLayout(contentOrType: string | ContentModel): Stre
 }
 
 /**
- * Returns the create model for a specified content type.
+ * Returns the form models of a content type, if it is created and edited by modal.
  *
+ * @param {string | ContentModel} contentOrType - The content type or content model object.
  *
- * @return {Type<CreateBaseContentModel> | undefined} - The create model for the specified content type, or undefined if it is not found.
- * @param contentOrType
+ * @return {IContentFormModels | undefined} - The form models, or undefined if there are none.
  */
-export function getContentCreateModel(
-  contentOrType: string | ContentModel
-): Type<CreateBaseContentModel> | undefined {
+export function getContentFormModels(contentOrType: string | ContentModel): IContentFormModels | undefined {
   const upsertOptions = getContentTypeOptions(contentOrType)?.interfaces?.upsert;
   if (!upsertOptions || !('createModel' in upsertOptions)) return undefined;
-  return upsertOptions.createModel;
+  return upsertOptions;
 }
 
 /**

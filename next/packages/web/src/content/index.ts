@@ -6,4 +6,5 @@ export * from './routes/content-route.helper';
 export * from './components';
 export * from './content.constants';
 export * from './registries';
+export * from './helpers';
 export { default as contentModule } from './module';

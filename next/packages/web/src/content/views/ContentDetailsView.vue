@@ -5,7 +5,8 @@ import {
   ContentDetails,
   ContentDetailsHeader,
 } from '../components';
-import { ContentModel, ContentRequestFilter, useContentStreamClient } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
+import { ContentRequestFilter, useContentStreamClient } from '@lyvely/legacy-interface';
 import { getContentDetailsComponent } from '../registries';
 import { useRouter } from 'vue-router';
 import { computed, ref, watch } from 'vue';
@@ -58,7 +59,7 @@ const backButtonText = computed(() => {
 
 function backToStream() {
   if (content.value?.meta.parentId) {
-    router.push(contentRoute(content.value.pid, content.value.meta.parentId));
+    router.push(contentRoute(content.value.wid, content.value.meta.parentId));
   } else {
     router.push({ name: 'stream' });
   }

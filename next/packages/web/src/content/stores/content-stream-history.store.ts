@@ -1,7 +1,8 @@
 import { defineStore, storeToRefs } from 'pinia';
 import { useProfileStore } from '../../profiles/stores/profile.store';
 import { watch } from 'vue';
-import { ContentModel, ContentRequestFilter, IStreamHistory } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
+import { ContentRequestFilter, IStreamHistory } from '@lyvely/legacy-interface';
 import { IStream } from '../../stream/stream.composable';
 import { useContentStore } from './content.store';
 import { findAndRemove, findAndReplace } from '@lyvely/legacy-common';

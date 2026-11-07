@@ -1,6 +1,7 @@
 import { IStreamClient } from '../../streams';
 import { Endpoint, profileApiPrefix } from '../../endpoints';
-import { ContentModel, ContentRequestFilter } from '../models';
+import type { ContentModel } from '@lyvely/core/shared';
+import { ContentRequestFilter } from '../models';
 
 export interface IContentStreamClient extends IStreamClient<ContentModel, ContentRequestFilter> {}
 

@@ -1,33 +1,44 @@
 import { computed, ref, Ref } from 'vue';
-import {
-  IEditableModel,
-  ContentModel,
-  CreateBaseContentModel,
-  ContentUpdateResponse,
-} from '@lyvely/legacy-interface';
+import type { ContentModel, ContentTypeDefinition } from '@lyvely/core/shared';
+import { v2 } from '@lyvely/legacy-interface';
+import type { IFormValidator } from '@lyvely/ui';
+import type { z } from 'zod';
 import { IEditOrCreateModalProps } from '../interfaces/edit-content-modal-props.interface';
-import { IUpdateModelStoreOptions, useUpsertModel } from '../../common';
+import { useUpsertModel } from '../../common';
 import { useProfileStore } from '../../profiles/stores/profile.store';
-import { getContentCreateModel } from '../registries';
+import { getContentFormModels, getContentTypeOptions } from '../registries';
 import { StoreStatusPlugin } from '../../core';
 import { useContentStore } from '../stores';
-import { I18nModelValidator } from '../../i18n';
+import { createI18nValidator } from '../../i18n';
+
+/** The procedures of `contentCrud` that the modal calls. */
+interface ContentProcedures {
+  create(input: { wid: string; parentId?: string; data: object }): Promise<ContentModel>;
+  update(input: { wid: string; cid: string; data: object }): Promise<ContentModel>;
+}
 
 export const ContentEditModalEmits = ['update:modelValue', 'success', 'cancel'];
 type TContentEditModalEmits = 'update:modelValue' | 'success';
 
-export function useContentUpsertModal<
-  TModel extends ContentModel & IEditableModel<TUpdateModel>,
-  TCreateModel extends CreateBaseContentModel,
-  TUpdateModel extends Partial<TCreateModel> = Partial<TCreateModel>,
-  TResponse extends ContentUpdateResponse<TModel> = ContentUpdateResponse<TModel>,
->(
-  props: IEditOrCreateModalProps<TModel>,
-  emit: (emit: TContentEditModalEmits, val?: any) => void,
-  options: IUpdateModelStoreOptions<TModel, TCreateModel, TUpdateModel, TResponse>
+/**
+ * Creates or edits content of a registered type through its module's `create` and `update` procedures. The form is
+ * a plain object, validated against the schemas of the type's definition.
+ */
+export function useContentUpsertModal<TDefinition extends ContentTypeDefinition>(
+  props: IEditOrCreateModalProps<any>,
+  emit: (emit: TContentEditModalEmits, val?: any) => void
 ) {
+  type TForm = z.input<TDefinition['create']> & object;
+
   const { content, initOptions, modelValue, type } = props;
   const contentStore = useContentStore();
+  const options = getContentTypeOptions(type);
+  const formModels = getContentFormModels(type);
+  const schema = content ? options?.definition.update : options?.definition.create;
+
+  if (!options || !formModels || !schema) {
+    throw new Error(`Content type ${type} is missing a form definition`);
+  }
 
   const showModal = computed({
     get: () => modelValue,
@@ -37,37 +48,36 @@ export function useContentUpsertModal<
     },
   });
 
-  const originalOnSubmitSuccess = options.onSubmitSuccess;
-  options.onSubmitSuccess = (response?: TResponse) => {
-    if (isCreate.value) {
-      contentStore.handleCreateContent(response);
-    } else {
-      contentStore.handleUpdateContent(response);
-    }
+  const wid = useProfileStore().profile!.id;
+  const client = v2().module(options.moduleId) as unknown as ContentProcedures;
 
-    // This needs to be called before we hide the modal, otherwise dependent stores may be reset or handlers are rejected
-    emit('success', response);
+  const updateStore = useUpsertModel<ContentModel, TForm, TForm>({
+    // The update schema covers the whole form.
+    partialUpdate: false,
+    persistId: type,
+    validator: createI18nValidator<TForm>(schema, {} as TForm),
+    client: {
+      create: (data) => client.create({ wid, parentId: initOptions?.parentId, data }),
+      update: (cid, data) => client.update({ wid, cid, data }),
+    },
+    onSubmitSuccess: (response) => {
+      if (isCreate.value) {
+        contentStore.handleCreateContent(response);
+      } else {
+        contentStore.handleUpdateContent(response);
+      }
 
-    showModal.value = false;
+      // This needs to be called before we hide the modal, otherwise dependent stores may be reset or handlers are rejected
+      emit('success', response);
 
-    if (originalOnSubmitSuccess) originalOnSubmitSuccess(response);
-  };
-
-  const updateStore = useUpsertModel<TResponse, TCreateModel, TUpdateModel>(options);
+      showModal.value = false;
+    },
+  });
 
   if (content) {
-    const editModel = content.toEditModel();
-    editModel.tagNames = useProfileStore().tagIdsToNames(content.tagIds);
-    updateStore.setUpdateModel(content.id, editModel);
+    updateStore.setUpdateModel(content.id, formModels.editModel(content));
   } else {
-    const CreateType = getContentCreateModel(type);
-
-    if (!CreateType) {
-      throw new Error(`Content type ${type} is missing a create model class definition`);
-    }
-
-    const createModel = new CreateType(initOptions) as TCreateModel;
-    updateStore.setCreateModel(createModel);
+    updateStore.setCreateModel(formModels.createModel(initOptions));
   }
 
   const {
@@ -76,26 +86,18 @@ export function useContentUpsertModal<
     status,
     isCreate,
   }: {
-    model: Ref<TCreateModel | TUpdateModel>;
-    validator: I18nModelValidator<TCreateModel | TUpdateModel>;
+    model: Ref<TForm>;
+    validator: IFormValidator<TForm>;
     status: StoreStatusPlugin;
     isCreate: Ref<boolean>;
   } = updateStore;
   const { submit, reset } = updateStore;
-
-  function addTag(newTag: string) {
-    if (model.value) {
-      model.value.tagNames ||= [];
-      model.value.tagNames.push(newTag);
-    }
-  }
 
   return {
     showModal,
     model,
     isCreate,
     validator,
-    addTag,
     status: ref(status),
     submit,
     reset,

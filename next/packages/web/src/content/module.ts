@@ -6,11 +6,12 @@ import {
   STACK_PROFILE_LAYOUT,
 } from '../profiles/profile.constants';
 import { CONTENT_MODULE_ID, ContentStreamFeature } from '@lyvely/legacy-interface';
-import type { ContentModel } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
 import { IModule } from '../core';
 import { MENU_CONTENT_DROPDOWN } from './content.constants';
 import { useContentEditStore } from './stores';
 import { getContentTypeOptions } from './registries';
+import { canWriteContent } from './helpers';
 import { useContentArchive } from './composables';
 import { useConfirm } from '../ui';
 
@@ -42,8 +43,7 @@ export default () => {
         id: 'content-edit',
         moduleId: CONTENT_MODULE_ID,
         click: () => useContentEditStore().editContent(content),
-        condition:
-          content.policies.canWrite && !!getContentTypeOptions(content.type)?.interfaces?.upsert,
+        condition: canWriteContent(content) && !!getContentTypeOptions(content.type)?.interfaces?.upsert,
         sortOrder: 1000,
         icon: 'edit',
         text: 'common.edit',
@@ -57,7 +57,8 @@ export default () => {
               ? 'content.actions.confirm.restore'
               : 'content.actions.confirm.archive',
           }),
-        condition: content.policies.canDelete,
+        // Archiving is not ported yet.
+        condition: false,
         sortOrder: 1000,
         icon: content.meta.archived ? 'restore' : 'archive',
         text: content.meta.archived ? 'content.actions.restore' : 'content.actions.archive',

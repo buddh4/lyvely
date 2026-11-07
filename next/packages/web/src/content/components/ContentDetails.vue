@@ -1,12 +1,13 @@
 <script lang="ts" setup>
 import RelativeTime from '../../calendar/components/RelativeTime.vue';
-import { ContentModel } from '@lyvely/legacy-interface';
+import type { ContentModel } from '@lyvely/core/shared';
 import ContentDropdown from './ContentDropdown.vue';
 import TagList from '../../tags/components/TagList.vue';
 import { useRouter } from 'vue-router';
 import ContentMarkdown from './ContentMarkdown.vue';
 import { LyIcon } from '@lyvely/ui';
 import { useContentStreamEntryInfo } from './content-stream-entry-info.composable';
+import { getContentTitle } from '../helpers';
 
 export interface IProps {
   model: ContentModel;
@@ -46,7 +47,7 @@ function selectTag(tagId: string) {
         </slot>
         <div class="flex flex-col text-sm">
           <slot name="title">
-            <ly-truncate class="font-bold" :max="130" :text="model.getTitle()" />
+            <ly-truncate class="font-bold" :max="130" :text="getContentTitle(model)" />
             <relative-time :ts="model.meta.createdAt.getTime()"></relative-time>
           </slot>
         </div>
