@@ -1,5 +1,5 @@
-import { IDateTime } from './date-time.interface';
-import { CalendarDate, CalendarDateTime, ICalendarPreferences } from './calendar.interface';
+import { type IDateTime } from './date-time.interface';
+import { type CalendarDate, type CalendarDateTime, type ICalendarPreferences } from './calendar.interface';
 
 export type DateTimeFactory = (
   date?: CalendarDate,
@@ -37,10 +37,11 @@ export function dateTime(
  */
 export function getFullDayDate(date: CalendarDate): Date {
   if (typeof date === 'string') {
-    const dateNoTime = date.split('T')[0];
+    const dateNoTime = date.split('T')[0]!;
     if (/^([0-9]{4}-[0-9]{2}-[0-9]{2})$/.test(dateNoTime)) {
       const splitDate = dateNoTime.split('-');
-      date = new Date(parseInt(splitDate[0]), parseInt(splitDate[1]) - 1, parseInt(splitDate[2]));
+      const [year = '', month = '', day = ''] = splitDate;
+      date = new Date(parseInt(year), parseInt(month) - 1, parseInt(day));
     } else {
       date = new Date(date);
     }

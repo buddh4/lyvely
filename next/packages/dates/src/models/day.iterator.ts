@@ -1,4 +1,4 @@
-import { CalendarDate, getFullDayDate } from '../interfaces';
+import { type CalendarDate, getFullDayDate } from '../interfaces';
 import { addDays } from '../utils/date-calculation.util';
 
 export class DayIterator implements Iterable<Date> {

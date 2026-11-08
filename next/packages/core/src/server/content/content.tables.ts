@@ -18,6 +18,8 @@ export const content = pgTable(
     parentId: uuid('parent_id'),
     /** Replies that are not deleted. Stored so that a reply changes this row, which updates live clients. */
     childCount: integer('child_count').notNull().default(0),
+    /** Position within lists sorted by hand, e.g. a calendar plan interval. Unsorted content has none. */
+    sortOrder: integer('sort_order'),
     tagIds: uuid('tag_ids').array().notNull().default(sql`'{}'::uuid[]`),
     title: text('title'),
     text: text('text'),

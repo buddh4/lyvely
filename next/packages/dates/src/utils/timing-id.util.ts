@@ -1,10 +1,10 @@
 import { CalendarInterval } from '../models';
 import {
   dateTime,
-  CalendarDateTime,
-  ICalendarPreferences,
-  IDateTime,
-  ITiming,
+  type CalendarDateTime,
+  type ICalendarPreferences,
+  type IDateTime,
+  type ITiming,
 } from '../interfaces';
 
 /**
@@ -130,7 +130,7 @@ export function getWeekOfYear(
 export function parseTimingId(tid: string): ITiming {
   return tid.split(';').reduce(
     (timing, part) => {
-      const tidKey = part[0];
+      const tidKey = part[0] ?? '';
       const value = +part.substring(2, part.length);
       switch (tidKey.toUpperCase()) {
         case 'Y':

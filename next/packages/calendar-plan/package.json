@@ -1,0 +1,18 @@
+{
+  "name": "@lyvely/calendar-plan",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "Content sorted into calendar intervals, e.g. daily or weekly milestones and tasks.",
+  "exports": {
+    "./shared": "./src/shared/index.ts",
+    "./server": "./src/server/index.ts"
+  },
+  "dependencies": {
+    "@lyvely/core": "workspace:*",
+    "@lyvely/dates": "workspace:*",
+    "@orpc/server": "~1.16.1",
+    "drizzle-orm": "~0.45.4",
+    "zod": "~4.6.7"
+  }
+}

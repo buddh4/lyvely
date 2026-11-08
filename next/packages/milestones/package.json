@@ -1,0 +1,17 @@
+{
+  "name": "@lyvely/milestones",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "Milestones planned in daily, weekly, monthly, quarterly or yearly intervals.",
+  "exports": {
+    "./shared": "./src/shared/index.ts",
+    "./server": "./src/server/index.ts"
+  },
+  "dependencies": {
+    "@lyvely/calendar-plan": "workspace:*",
+    "@lyvely/core": "workspace:*",
+    "@lyvely/dates": "workspace:*",
+    "zod": "~4.6.7"
+  }
+}

@@ -8,12 +8,12 @@ import quarterOfYear from 'dayjs/plugin/quarterOfYear';
 import localeData from 'dayjs/plugin/localeData';
 import isoWeek from 'dayjs/plugin/isoWeek';
 import {
-  CalendarDate,
-  IDateTime,
+  type CalendarDate,
+  type IDateTime,
   setDateTimeFactory,
   setLocaleManager,
-  CalendarUnitType,
-  ICalendarPreferences,
+  type CalendarUnitType,
+  type ICalendarPreferences,
 } from '../../interfaces';
 import { useDayJsLocaleManager } from './dayjs-locale.manager';
 

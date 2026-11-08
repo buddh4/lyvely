@@ -1,4 +1,4 @@
-import { ICalendarPreferences } from './calendar.interface';
+import { type ICalendarPreferences } from './calendar.interface';
 
 /**
  * This interface is used by an adapter to manage and load locales. Note that the locale format used by the adapter may differ

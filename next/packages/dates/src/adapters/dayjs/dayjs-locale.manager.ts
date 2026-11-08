@@ -1,4 +1,4 @@
-import { ICalendarPreferences, ILocaleManager } from '../../interfaces';
+import { type ICalendarPreferences, type ILocaleManager } from '../../interfaces';
 import dayjs from 'dayjs';
 
 export interface IDayJsLocale {
@@ -218,7 +218,7 @@ class DayjsLocaleManager implements ILocaleManager<IDayJsLocale> {
    */
   private resolveLocaleString(locale: string) {
     locale = locale.toLowerCase();
-    const localeCode = supportedLocales.includes(locale) ? locale : locale.split('-')[0];
+    const localeCode = supportedLocales.includes(locale) ? locale : (locale.split('-')[0] ?? locale);
     if (!supportedLocales.includes(localeCode)) return null;
     return localeCode;
   }
@@ -249,9 +249,7 @@ class DayjsLocaleManager implements ILocaleManager<IDayJsLocale> {
 
     const { weekStart, yearStart } = preferences;
 
-    const customLocale = { ...dayjs.Ls.en };
-
-    customLocale.name = localeName;
+    const customLocale = { ...dayjs.Ls.en, name: localeName } as IDayJsLocale & ILocale;
 
     if (typeof weekStart !== 'undefined') {
       customLocale.weekStart = weekStart;

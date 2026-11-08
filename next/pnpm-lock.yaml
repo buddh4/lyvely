@@ -87,12 +87,18 @@ importers:
       '@lyvely/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@lyvely/dates':
+        specifier: workspace:*
+        version: link:../../packages/dates
       '@lyvely/legal':
         specifier: workspace:*
         version: link:../../packages/legal
       '@lyvely/messages':
         specifier: workspace:*
         version: link:../../packages/messages
+      '@lyvely/milestones':
+        specifier: workspace:*
+        version: link:../../packages/milestones
       hono:
         specifier: ~4.13.14
         version: 4.13.14
@@ -149,6 +155,24 @@ importers:
       vue-tsc:
         specifier: ~3.3.14
         version: 3.3.14(typescript@6.0.3)
+
+  packages/calendar-plan:
+    dependencies:
+      '@lyvely/core':
+        specifier: workspace:*
+        version: link:../core
+      '@lyvely/dates':
+        specifier: workspace:*
+        version: link:../dates
+      '@orpc/server':
+        specifier: ~1.16.1
+        version: 1.16.1(ws@8.22.1)
+      drizzle-orm:
+        specifier: ~0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.5.14)(@types/pg@8.23.1)(pg@8.23.1)
+      zod:
+        specifier: ~4.6.7
+        version: 4.6.7
 
   packages/core:
     dependencies:
@@ -314,6 +338,21 @@ importers:
       '@orpc/server':
         specifier: ~1.16.1
         version: 1.16.1(ws@8.22.1)
+      zod:
+        specifier: ~4.6.7
+        version: 4.6.7
+
+  packages/milestones:
+    dependencies:
+      '@lyvely/calendar-plan':
+        specifier: workspace:*
+        version: link:../calendar-plan
+      '@lyvely/core':
+        specifier: workspace:*
+        version: link:../core
+      '@lyvely/dates':
+        specifier: workspace:*
+        version: link:../dates
       zod:
         specifier: ~4.6.7
         version: 4.6.7

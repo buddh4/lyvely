@@ -1,7 +1,7 @@
-import { Days, Months, dateTime, CalendarDateTime } from '../interfaces';
+import { Days, Months, dateTime, type CalendarDateTime } from '../interfaces';
 
 export function getMonthNameByIndex(id: number, short = false) {
-  return short ? Months[id] : Months[id].substring(0, 3);
+  return short ? Months[id] : Months[id]?.substring(0, 3);
 }
 
 export function getLocalizedDays(

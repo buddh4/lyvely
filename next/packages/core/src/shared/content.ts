@@ -20,6 +20,8 @@ export interface ContentMeta {
   archived: boolean;
   /** Number of replies, including replies the viewer can't see. */
   childCount: number;
+  /** Position within lists sorted by hand, e.g. a calendar plan interval. */
+  sortOrder: number | null;
 }
 
 /**

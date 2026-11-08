@@ -1,4 +1,4 @@
-import { CalendarDate, dateTime } from '../interfaces';
+import { type CalendarDate, dateTime } from '../interfaces';
 import { CalendarTimeInterval } from '../models/calendar-interval.enum';
 
 export function subtractByInterval(

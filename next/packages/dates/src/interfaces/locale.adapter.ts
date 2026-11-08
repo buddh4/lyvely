@@ -1,5 +1,5 @@
-import { ILocaleManager } from './locale-manager.interface';
-import { ICalendarPreferences } from './calendar.interface';
+import { type ILocaleManager } from './locale-manager.interface';
+import { type ICalendarPreferences } from './calendar.interface';
 
 let localeManager: ILocaleManager;
 

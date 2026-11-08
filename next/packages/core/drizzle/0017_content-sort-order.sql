@@ -1,0 +1,1 @@
+ALTER TABLE "content" ADD COLUMN "sort_order" integer;

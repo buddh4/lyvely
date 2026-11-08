@@ -1,4 +1,4 @@
-import { CalendarDate, dateTime } from '../interfaces';
+import { type CalendarDate, dateTime } from '../interfaces';
 
 export function getSecondsSinceStartOfDay(d: CalendarDate): number {
   const date = d instanceof Date ? d : dateTime(d).toDate();
