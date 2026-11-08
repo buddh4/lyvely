@@ -41,7 +41,7 @@ export const workspacesRouter = {
 
   byHandle: publicProcedure.input(z.object({ handle: z.string().max(100) })).handler(async ({ context, input }) => {
     const wid = await findWorkspaceIdByHandle(context.db, input.handle);
-    const access = wid ? await getWorkspaceAccess(context.db, wid, context.user) : null;
+    const access = wid ? await getWorkspaceAccess(context.db, wid, context.user, context.platform.config.visitors) : null;
     if (!access) throw new ORPCError('NOT_FOUND', { message: 'Workspace not found' });
     return toWorkspaceModel(context.platform, access.workspace, access.role);
   }),

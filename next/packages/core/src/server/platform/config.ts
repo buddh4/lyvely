@@ -26,6 +26,14 @@ const configSchema = z.object({
     path: ['cookieSameSite'],
     message: 'none requires cookieSecure',
   }),
+  /**
+   * Whether people who are not signed in may open workspaces whose visibility is `visitor`. With `handles`, only
+   * the workspaces with these handles.
+   */
+  visitors: z.object({
+    enabled: z.boolean().default(false),
+    handles: z.array(z.string()).optional(),
+  }).prefault({}),
   /** Origins allowed to open a WebSocket. Requests without an `Origin` header (non-browser clients) pass. */
   allowedOrigins: z.array(z.string()).default([]),
   /** Lets a web app on another origin call the API. Without it, the web app has to share the origin of the server. */

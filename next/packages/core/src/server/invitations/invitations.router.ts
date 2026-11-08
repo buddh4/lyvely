@@ -27,7 +27,7 @@ export const invitationsRouter = {
     .handler(async ({ context, input }) => {
       let workspace: { id: string; name: string } | undefined;
       if (input.wid) {
-        const access = await getWorkspaceAccess(context.db, input.wid, context.user);
+        const access = await getWorkspaceAccess(context.db, input.wid, context.user, context.platform.config.visitors);
         if (!access) throw new ORPCError('NOT_FOUND', { message: 'Workspace not found' });
         const workspaceContext = { ...context, workspace: access.workspace, role: access.role };
         if (!can(workspaceContext, WorkspaceMembersManagePermission) || !hasRole(access.role, input.role)) {

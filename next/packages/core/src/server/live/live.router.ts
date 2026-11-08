@@ -57,7 +57,7 @@ export const liveRouter = {
       yield { kind: 'live.ready' };
 
       for await (const event of events) {
-        const access = await getWorkspaceAccess(context.db, input.wid, context.user);
+        const access = await getWorkspaceAccess(context.db, input.wid, context.user, context.platform.config.visitors);
         if (!access) return;
         if (!('visibility' in event) || canSee(access.role, event.visibility)) {
           yield event;

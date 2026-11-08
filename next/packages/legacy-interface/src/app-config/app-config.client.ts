@@ -6,13 +6,17 @@ import { VisitorMode } from '../permissions';
 
 export class AppConfigClient implements IAppConfigClient {
   async getConfig(): Promise<IAppConfig> {
-    const { appName, docUrl, registrationMode } = await v2().core.app.config();
-    // Visitor access is not ported yet; features and permissions are decided by the server.
+    const { appName, docUrl, registrationMode, visitors } = await v2().core.app.config();
+    // Features and permissions are decided by the server.
     return {
       appName,
       docUrl,
       modules: {
-        permissions: { visitorStrategy: { mode: VisitorMode.Disabled } },
+        permissions: {
+          visitorStrategy: visitors.enabled
+            ? { mode: VisitorMode.Enabled, handles: visitors.handles ?? [] }
+            : { mode: VisitorMode.Disabled },
+        },
         features: {},
         'user-registration': { registrationMode },
       },

@@ -36,7 +36,7 @@ export const authedProcedure = publicProcedure.use(({ context, next }) => {
  */
 export const requireWorkspace = (required: WorkspaceRole = 'visitor') =>
   os.$context<SessionContext>().middleware(async ({ context, next }, wid: string) => {
-    const access = await getWorkspaceAccess(context.db, wid, context.user);
+    const access = await getWorkspaceAccess(context.db, wid, context.user, context.platform.config.visitors);
     if (!access) throw new ORPCError('NOT_FOUND', { message: 'Workspace not found' });
     if (!hasRole(access.role, required)) throw new ORPCError('FORBIDDEN');
     return next({ context: { workspace: access.workspace, role: access.role } });

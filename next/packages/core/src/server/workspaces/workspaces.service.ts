@@ -17,10 +17,17 @@ export interface WorkspaceAccess {
  *
  * Returns `null` if the workspace does not exist or the viewer may not see it, so callers can't tell the two apart.
  */
+/** Who may open public workspaces without signing in, see `config.visitors`. */
+export interface VisitorAccess {
+  enabled: boolean;
+  handles?: string[];
+}
+
 export async function getWorkspaceAccess(
   db: Db,
   wid: string,
-  user: SessionUser | null
+  user: SessionUser | null,
+  visitors: VisitorAccess
 ): Promise<WorkspaceAccess | null> {
   const membershipJoin = user
     ? and(eq(memberships.wid, workspaces.id), eq(memberships.uid, user.id))
@@ -37,6 +44,9 @@ export async function getWorkspaceAccess(
 
   const role: WorkspaceRole = row.membershipRole ?? (user ? 'user' : 'visitor');
   if (!canSee(role, roleOfLevel(row.workspace.visibility))) return null;
+  if (role === 'visitor' && !(visitors.enabled && (visitors.handles?.includes(row.workspace.handle) ?? true))) {
+    return null;
+  }
 
   return { workspace: row.workspace, role };
 }

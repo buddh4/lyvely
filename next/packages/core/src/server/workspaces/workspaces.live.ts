@@ -21,8 +21,8 @@ export function affectsWorkspaceAccess(change: LiveChange, wid: string, viewer: 
 /** Access to one workspace, as a scope of the workspace itself or of rows belonging to it. */
 export const workspaceAccessScope = {
   params: z.object({ wid: zId }),
-  async authorize({ db, user }: LiveViewer, { wid }: { wid: string }): Promise<WorkspaceRole | null> {
-    return (await getWorkspaceAccess(db, wid, user))?.role ?? null;
+  async authorize({ db, user, platform }: LiveViewer, { wid }: { wid: string }): Promise<WorkspaceRole | null> {
+    return (await getWorkspaceAccess(db, wid, user, platform.config.visitors))?.role ?? null;
   },
   partition: ({ wid }: { wid: string }) => wid,
   revalidate: {
