@@ -4,6 +4,7 @@ import type { LyvelyPlatform } from '../platform/platform';
 import type { SessionUser } from '../rpc/context';
 import { WORKSPACE_ROLES, canSee, isGrantable, roleLevel, roleOfLevel, type MembershipRole, type WorkspaceRole } from '@/shared';
 import { users } from '../users/users.tables';
+import { toAvatarModel } from '../avatars/avatars.service';
 import { memberships, workspaces, type WorkspaceRow, type WorkspaceType } from './workspaces.tables';
 
 export interface WorkspaceAccess {
@@ -181,5 +182,6 @@ export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceR
       .map((permission) => permission.id),
     /** Calendar rules of the workspace, which override those of the locale. */
     calendar: workspace.settings.calendar ?? {},
+    avatar: toAvatarModel(workspace.id, workspace.avatarUpdatedAt),
   };
 }

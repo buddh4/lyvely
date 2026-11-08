@@ -6,6 +6,7 @@ import type { WorkspaceSettings } from '../workspaces/workspaces.tables';
 import { hasRole, isGrantable, type Feature, type Permission, type WorkspaceRole } from '@/shared';
 import type { ResolvedConfig } from './config';
 import { Mailer, type MailTransport } from '../mail/mailer';
+import { LocalFileStorage, type FileStorage } from '../storage/file-storage';
 import { EventBus } from './events';
 import type { Policy, PolicyOverride } from './policies';
 
@@ -18,6 +19,7 @@ export class LyvelyPlatform {
   /** Entity subscriptions of connected clients. */
   readonly liveSync = new LiveSync();
   readonly mail: Mailer;
+  readonly storage: FileStorage;
   readonly modules: readonly AnyLyvelyModule[];
 
   private readonly permissions = new Map<string, Permission>();
@@ -29,9 +31,11 @@ export class LyvelyPlatform {
     readonly config: ResolvedConfig,
     modules: readonly AnyLyvelyModule[],
     policyOverrides: readonly PolicyOverride[] = [],
-    mailTransport?: MailTransport
+    mailTransport?: MailTransport,
+    storage?: FileStorage
   ) {
     this.mail = new Mailer(config.mail, mailTransport);
+    this.storage = storage ?? new LocalFileStorage(config.storage.dir);
     this.modules = modules;
     const errors: string[] = [];
 

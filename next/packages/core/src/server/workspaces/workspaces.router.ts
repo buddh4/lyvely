@@ -2,6 +2,8 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { authedProcedure, publicProcedure, requirePermission, requireWorkspace } from '../rpc/procedures';
 import { findUserByEmail } from '../users/users.service';
+import { AvatarInput, setAvatar } from '../avatars/avatars.service';
+import { unwrapOrThrow } from '../rpc/errors';
 import {
   MEMBERSHIP_ROLES,
   WORKSPACE_ROLES,
@@ -82,6 +84,16 @@ export const workspacesRouter = {
 
       await setMembership(context.db, input.wid, user.id, input.role);
     }),
+
+  setAvatar: authedProcedure
+    .input(z.object({ wid: zId, file: AvatarInput }))
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requirePermission(WorkspaceSettingsManagePermission))
+    .handler(async ({ context, input }) =>
+      unwrapOrThrow(await setAvatar(context.db, context.platform.storage, { kind: 'workspace', id: input.wid }, input.file), {
+        invalid_image: { code: 'BAD_REQUEST', message: 'Only JPEG, PNG and WebP images are supported' },
+      })
+    ),
 
   /** Changes the calendar preferences of a workspace; omitted fields stay as they are. */
   setCalendarPreferences: authedProcedure

@@ -45,6 +45,10 @@ const configSchema = z.object({
     /** SMTP connection URL, or `console` to print mails. Sending fails without it. */
     url: z.string().optional(),
   }).prefault({}),
+  storage: z.object({
+    /** Folder for uploaded files such as avatars. */
+    dir: z.string().default('.data/files'),
+  }).prefault({}),
   /** Configuration per module id, validated against each module's `config` schema. */
   modules: z.record(z.string(), z.unknown()).default({}),
 });

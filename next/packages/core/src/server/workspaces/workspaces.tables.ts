@@ -1,4 +1,4 @@
-import { index, jsonb, pgTable, smallint, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { index, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { baseColumns } from '../db/columns';
 import { users } from '../users/users.tables';
 import type { CalendarPreferences, MembershipRole, WorkspaceRole } from '@/shared';
@@ -22,6 +22,9 @@ export const workspaces = pgTable(
     /** Role level that may see the workspace, see `roleLevel()`. */
     visibility: smallint('visibility').notNull(),
     settings: jsonb('settings').$type<WorkspaceSettings>().notNull().default({}),
+    /** Type of the uploaded avatar image, see `setAvatar`. */
+    avatarType: text('avatar_type'),
+    avatarUpdatedAt: timestamp('avatar_updated_at', { withTimezone: true }),
     ownerId: uuid('owner_id')
       .notNull()
       .references(() => users.id),

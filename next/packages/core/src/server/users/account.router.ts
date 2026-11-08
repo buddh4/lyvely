@@ -1,5 +1,8 @@
 import { ORPCError } from '@orpc/server';
+import { z } from 'zod';
 import { AccountUpdateInput } from '@/shared';
+import { AvatarInput, setAvatar } from '../avatars/avatars.service';
+import { unwrapOrThrow } from '../rpc/errors';
 import { authedProcedure } from '../rpc/procedures';
 import { findAccount, updateAccount } from './users.service';
 
@@ -10,6 +13,12 @@ export const accountRouter = {
     if (!account) throw new ORPCError('UNAUTHORIZED');
     return account;
   }),
+
+  setAvatar: authedProcedure.input(z.object({ file: AvatarInput })).handler(async ({ context, input }) =>
+    unwrapOrThrow(await setAvatar(context.db, context.platform.storage, { kind: 'user', id: context.user.id }, input.file), {
+      invalid_image: { code: 'BAD_REQUEST', message: 'Only JPEG, PNG and WebP images are supported' },
+    })
+  ),
 
   update: authedProcedure.input(AccountUpdateInput).handler(async ({ context, input }) => {
     const account = await updateAccount(context.db, context.user.id, input);

@@ -32,6 +32,7 @@ export function toUserModel(user: V2Account): UserModel {
     locale: user.locale ?? (navigator.language || DEFAULT_LOCALE),
     timezone: user.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     settings: user.settings,
+    avatar: user.avatar ?? undefined,
     emails: [],
     permissions: [],
     groups: [],
@@ -94,6 +95,7 @@ export function toProfileWithRelations(
     locale: DEFAULT_LOCALE,
     usage: [],
     settings: { calendar: profile.calendar },
+    avatar: profile.avatar ?? undefined,
     // The server decides which features are enabled and which permissions the viewer has.
     enabledFeatures: profile.features,
     disabledFeatures: [],

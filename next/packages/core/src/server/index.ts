@@ -25,6 +25,8 @@ export * from './content/content.live';
 export * from './workspaces/workspaces.live';
 export * from './users/users.live';
 export * from './mail/mailer';
+export * from './storage/file-storage';
+export * from './avatars/avatars.service';
 export * from './platform/config';
 export * from './platform/events';
 export * from './platform/policies';

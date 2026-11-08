@@ -6,6 +6,7 @@ import { once } from 'lodash-es';
 import { userAccountRepository } from './user-account.repository';
 import { unwrapAndTransformResponse, unwrapResponse } from '../../endpoints';
 import { SettingsUpdateResponse } from '../../settings';
+import { AvatarModel } from '../../avatars';
 import { v2 } from '../../bridge/v2.bridge';
 
 export class UserAccountClient implements IUserAccountClient {
@@ -21,12 +22,8 @@ export class UserAccountClient implements IUserAccountClient {
     return unwrapAndTransformResponse(userAccountRepository.resendOtp(dto), OtpInfo);
   }
 
-  async updateAvatar(formData: any) {
-    return unwrapResponse(userAccountRepository.updateAvatar(formData));
-  }
-
-  async updateGravatar() {
-    return unwrapResponse(userAccountRepository.updateGravatar());
+  async updateAvatar(formData: FormData) {
+    return new AvatarModel(await v2().core.account.setAvatar({ file: formData.get('file') as File }));
   }
 
   async setLanguage({ locale }: SetLanguageDto): Promise<void> {

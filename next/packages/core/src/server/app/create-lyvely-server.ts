@@ -1,6 +1,7 @@
 import { createDatabase, type Database } from '../db/database';
 import { migrationsTable } from '../db/migrations';
 import type { MailTransport } from '../mail/mailer';
+import type { FileStorage } from '../storage/file-storage';
 import { mountModules, type AnyLyvelyModule, type ModuleRouters } from '../modules/define-module';
 import { resolveConfig, type LyvelyConfig, type LyvelyEnv } from '../platform/config';
 import { LyvelyPlatform } from '../platform/platform';
@@ -23,6 +24,8 @@ export interface LyvelyServerOptions<TModules extends readonly AnyLyvelyModule[]
   staticRoot?: string;
   /** Delivers mails instead of `config.mail.url`, e.g. through a provider's API. */
   mailTransport?: MailTransport;
+  /** Stores uploaded files instead of `config.storage.dir`, e.g. in object storage. */
+  storage?: FileStorage;
   /** The environment to read from. Defaults to `process.env`. */
   env?: LyvelyEnv;
 }
@@ -42,7 +45,7 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
     ...mountModules(options.modules, [coreModule.id, ...Object.keys(coreRouter)]),
   };
   const modules: AnyLyvelyModule[] = [coreModule, ...options.modules];
-  const platform = new LyvelyPlatform(resolveConfig(options.config, env), modules, options.policies, options.mailTransport);
+  const platform = new LyvelyPlatform(resolveConfig(options.config, env), modules, options.policies, options.mailTransport, options.storage);
   return {
     router,
     platform,

@@ -19,6 +19,9 @@ export const users = pgTable(
     locale: text('locale'),
     timezone: text('timezone'),
     settings: jsonb('settings').$type<UserSettings>().notNull().default({}),
+    /** Type of the uploaded avatar image, see `setAvatar`. */
+    avatarType: text('avatar_type'),
+    avatarUpdatedAt: timestamp('avatar_updated_at', { withTimezone: true }),
   },
   (t) => [uniqueIndex('users_email_idx').on(t.email)]
 );

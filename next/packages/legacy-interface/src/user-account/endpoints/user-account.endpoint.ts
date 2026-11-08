@@ -5,7 +5,7 @@ import { CalendarPreferences, SetLanguageDto, SetTimezoneDto } from '../../commo
 import { ResendOtp, OtpInfo } from '../../otp';
 import { SettingsUpdateResponse } from '../../settings';
 
-export interface IUserAccountClient extends IUpdateAvatarClient, IUpdateGravatarClient {
+export interface IUserAccountClient extends IUpdateAvatarClient, Partial<IUpdateGravatarClient> {
   addEmail(dto: AddEmailDto): Promise<OtpInfo>;
   setLanguage(dto: SetLanguageDto): Promise<void>;
   setTimezone(dto: SetTimezoneDto): Promise<void>;

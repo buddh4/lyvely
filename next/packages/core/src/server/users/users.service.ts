@@ -1,5 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import type { CalendarPreferences } from '@/shared';
+import { toAvatarModel } from '../avatars/avatars.service';
 import type { Db } from '../db/database';
 import type { SessionUser } from '../rpc/context';
 import { users, type UserRow } from './users.tables';
@@ -23,6 +24,7 @@ export function toAccountModel(user: UserRow) {
     locale: user.locale,
     timezone: user.timezone,
     settings: user.settings,
+    avatar: toAvatarModel(user.id, user.avatarUpdatedAt),
   };
 }
 

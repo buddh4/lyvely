@@ -13,6 +13,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Db } from '../db/database';
+import { getAvatar } from '../avatars/avatars.service';
 import type { LyvelyPlatform } from '../platform/platform';
 import type { BaseContext } from '../rpc/context';
 
@@ -51,6 +52,14 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
     })
   );
   app.get('/health', (c) => c.json({ ok: true }));
+  app.get('/avatars/:id', async (c) => {
+    const avatar = await getAvatar(db, platform.storage, c.req.param('id'));
+    if (!avatar) return c.notFound();
+    // Clients add the upload time to the url, so a cached image is never outdated.
+    c.header('Cache-Control', c.req.query('v') ? 'public, max-age=31536000, immutable' : 'no-cache');
+    c.header('X-Content-Type-Options', 'nosniff');
+    return c.body(new Uint8Array(avatar.data), 200, { 'Content-Type': avatar.type });
+  });
   const corsConfig = platform.config.cors;
   if (corsConfig) {
     app.use(
@@ -143,6 +152,7 @@ function serveWebApp(app: Hono, staticRoot: string) {
   app.all('/rpc/*', (c) => c.notFound());
   app.all('/ws', (c) => c.notFound());
   app.all('/health/*', (c) => c.notFound());
+  app.all('/avatars/*', (c) => c.notFound());
   app.use('*', async (c, next) => {
     if (!isPublicFile(root, c.req.path)) return c.notFound();
     await next();

@@ -29,6 +29,7 @@ export default defineConfig({
     // Same origin for the app, /rpc and /ws, so the session cookie needs no CORS setup.
     proxy: {
       '/rpc': api,
+      '/avatars': api,
       '/ws': { target: api, ws: true },
     },
   },

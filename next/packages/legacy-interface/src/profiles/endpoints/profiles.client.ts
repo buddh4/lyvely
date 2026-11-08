@@ -2,6 +2,7 @@ import { IProfilesClient } from './profiles.endpoint';
 import { CreateProfileModel, UpdateProfileModel, ProfileWithRelationsModel } from '../models';
 import { once } from 'lodash-es';
 import { SettingsUpdateResponse } from '../../settings';
+import { AvatarModel } from '../../avatars';
 import { CalendarPreferences } from '../../common';
 import { notPorted, resolvePid, v2 } from '../../bridge/v2.bridge';
 import { toProfileWithRelations, type V2Profile } from '../../bridge/v2.mappers';
@@ -49,8 +50,9 @@ class ProfilesClient implements IProfilesClient {
     return withMembers(profile);
   }
 
-  async updateAvatar(_formData: any) {
-    return notPorted('Profile avatars');
+  async updateAvatar(formData: FormData) {
+    const avatar = await v2().core.workspaces.setAvatar({ wid: resolvePid(), file: formData.get('file') as File });
+    return new AvatarModel(avatar);
   }
 
   async setCalendarPreferences({ weekStart, yearStart }: CalendarPreferences): Promise<SettingsUpdateResponse> {
