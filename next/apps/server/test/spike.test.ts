@@ -79,7 +79,8 @@ describe('auth', () => {
 describe('messages', () => {
   it('runs generic CRUD with typed input and output', async () => {
     const alice = await signUp(server.baseUrl, 'crud-alice');
-    const wid = alice.workspace.id;
+    // Groups start without a welcome message, so the stream holds only this test's content.
+    const { id: wid } = await alice.rpc.workspaces.createGroup({ name: 'Group', handle: 'crud-group' });
 
     const created = await alice.rpc.messages.create({ wid, data: { text: '  Hello  ' } });
     expect(created).toMatchObject({ type: 'message', content: { text: 'Hello' }, meta: { createdBy: alice.user.id } });
@@ -116,7 +117,8 @@ describe('messages', () => {
 
   it('pages through the stream with a cursor, newest first', async () => {
     const alice = await signUp(server.baseUrl, 'stream-alice');
-    const wid = alice.workspace.id;
+    // Groups start without a welcome message, so the stream holds only this test's content.
+    const { id: wid } = await alice.rpc.workspaces.createGroup({ name: 'Group', handle: 'paging-group' });
     const texts = ['one', 'two', 'three', 'four', 'five'];
     for (const text of texts) {
       await alice.rpc.messages.create({ wid, data: { text } });

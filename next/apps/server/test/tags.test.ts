@@ -48,7 +48,8 @@ it('only creates new tags for those who may manage them', async () => {
 it('archives content out of the stream and restores it', async () => {
   const alice = await signUp(server.baseUrl, 'archive-alice');
   const bob = await signUp(server.baseUrl, 'archive-bob');
-  const wid = alice.workspace.id;
+  // Groups start without a welcome message, so the stream holds only this test's content.
+  const { id: wid } = await alice.rpc.workspaces.createGroup({ name: 'Group', handle: 'archive-group' });
   await alice.rpc.workspaces.setMember({ wid, email: 'archive-bob@lyvely.test', role: 'member' });
   const message = await alice.rpc.messages.create({ wid, data: { text: 'old news' } });
 

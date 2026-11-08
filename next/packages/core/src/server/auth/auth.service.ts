@@ -1,6 +1,7 @@
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
 import { createWorkspace } from '../workspaces/workspaces.service';
+import { createSystemMessage } from '../system-messages/system-messages.service';
 import type { SessionUser } from '../rpc/context';
 import type { LyvelyPlatform } from '../platform/platform';
 import { acceptInvitation, findInvitationByToken } from '../invitations/invitations.service';
@@ -55,7 +56,13 @@ export async function registerUser(
     if (!row) throw new Error('User insert returned no row');
 
     const user = toSessionUser(row);
-    await createWorkspace(tx, user, { name: user.displayName, handle: `u-${user.id}`, type: 'user', visibility: 'member' });
+    const workspace = await createWorkspace(tx, user, {
+      name: user.displayName,
+      handle: `u-${user.id}`,
+      type: 'user',
+      visibility: 'member',
+    });
+    await createSystemMessage(tx, { workspace, uid: user.id, text: 'workspaces.intro.private_first' });
     if (invitation) {
       await acceptInvitation(tx, invitation, user.id);
     }

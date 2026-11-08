@@ -1,7 +1,8 @@
 import { registerContentType } from '../content';
 import { translation } from '../i18n';
 import { IModule } from '../core';
-import { SYSTEM_MESSAGES_MODULE_ID, SystemMessageModel } from '@lyvely/legacy-interface';
+import { SYSTEM_MESSAGES_MODULE_ID } from '@lyvely/legacy-interface';
+import { SYSTEM_MESSAGE_TYPE } from '@lyvely/core/shared';
 
 export default () => {
   return {
@@ -12,7 +13,7 @@ export default () => {
     },
     init: () => {
       registerContentType({
-        definition: { type: SystemMessageModel.contentType },
+        definition: { type: SYSTEM_MESSAGE_TYPE },
         moduleId: SYSTEM_MESSAGES_MODULE_ID,
         name: translation('system-messages.content.name'),
         interfaces: {

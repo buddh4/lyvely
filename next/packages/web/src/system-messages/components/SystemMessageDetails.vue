@@ -25,14 +25,14 @@ const appName = useAppConfigStore().get('appName');
     <template #title>
       <slot name="title">
         <span class="font-bold">{{
-          getContentTitle(model) ? t(getContentTitle(model), model.content.params || {}) : appName
+          getContentTitle(model) ? t(getContentTitle(model), model.config.params || {}) : appName
         }}</span>
         <relative-time :ts="model.meta.createdAt.getTime()"></relative-time>
       </slot>
     </template>
     <template #body>
       <p v-if="model.content.text" class="my-4 text-sm">
-        <ly-markdown-view :md="t(model.content.text, model.content.params || {})" class="text-sm" />
+        <ly-markdown-view :md="t(model.content.text, model.config.params || {})" class="text-sm" />
       </p>
     </template>
   </content-details>

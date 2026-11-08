@@ -1,6 +1,4 @@
-import type { ContentModel } from '@lyvely/core/shared';
+import type { ContentModel, SYSTEM_MESSAGE_TYPE, SystemMessageConfig } from '@lyvely/core/shared';
 
-/** Content whose title and text are translation keys with these params. */
-export interface SystemMessageModel extends ContentModel {
-  content: ContentModel['content'] & { params?: Record<string, string> };
-}
+/** Content whose title and text are translation keys, filled with `config.params`. */
+export type SystemMessageModel = ContentModel<typeof SYSTEM_MESSAGE_TYPE, SystemMessageConfig>;

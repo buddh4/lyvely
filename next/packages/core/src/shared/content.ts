@@ -100,6 +100,14 @@ export interface ContentTypeDefinition<
   ): Partial<ContentParts<TConfig, TState>>;
 }
 
+/** Content type of messages from the platform itself, see `createSystemMessage`. */
+export const SYSTEM_MESSAGE_TYPE = 'system-message';
+
+/** `title` and `text` of a system message are translation keys filled with these params. */
+export interface SystemMessageConfig {
+  params: Record<string, string>;
+}
+
 export type ModelOf<T extends ContentTypeDefinition> =
   T extends ContentTypeDefinition<infer TType, infer TConfig, infer TState>
     ? ContentModel<TType, TConfig, TState>

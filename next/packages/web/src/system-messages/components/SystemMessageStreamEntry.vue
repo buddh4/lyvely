@@ -30,10 +30,10 @@ const appName = useAppConfigStore().get('appName');
 
     <template #default>
       <h1 v-if="model.content.title">
-        {{ t(model.content.title, model.content.params || {}) }}
+        {{ t(model.content.title, model.config.params || {}) }}
       </h1>
       <span v-if="model.content.text">
-        <ly-markdown-view :md="t(model.content.text, model.content.params || {})" />
+        <ly-markdown-view :md="t(model.content.text, model.config.params || {})" />
       </span>
     </template>
   </content-stream-entry>

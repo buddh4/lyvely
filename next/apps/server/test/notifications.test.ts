@@ -45,3 +45,11 @@ it('notifies existing users about workspace invitations and pages newest first',
   expect(await carol.rpc.notifications.list({ before: newest!.id })).toMatchObject([{ id: older!.id }]);
   expect(await carol.rpc.notifications.list({ after: older!.id })).toMatchObject([{ id: newest!.id }]);
 });
+
+it('welcomes new users with a system message in their private workspace', async () => {
+  const dana = await signUp(server.baseUrl, 'welcome-dana');
+  const { models } = await dana.rpc.content.stream({ wid: dana.workspace.id });
+  expect(models).toMatchObject([
+    { type: 'system-message', content: { text: 'workspaces.intro.private_first' }, config: { params: {} } },
+  ]);
+});
