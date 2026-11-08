@@ -1,0 +1,27 @@
+{
+  "name": "@lyvely/legal",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "Links to legal pages such as the imprint and privacy policy, configured per deployment.",
+  "exports": {
+    "./shared": "./src/shared/index.ts",
+    "./server": "./src/server/index.ts",
+    "./web": "./src/web/index.ts"
+  },
+  "dependencies": {
+    "@lyvely/core": "workspace:*",
+    "@orpc/server": "~1.16.1",
+    "zod": "~4.6.7"
+  },
+  "peerDependencies": {
+    "@lyvely/ui": "workspace:*",
+    "@lyvely/web": "workspace:*",
+    "vue": "~3.5.44"
+  },
+  "peerDependenciesMeta": {
+    "@lyvely/ui": { "optional": true },
+    "@lyvely/web": { "optional": true },
+    "vue": { "optional": true }
+  }
+}

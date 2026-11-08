@@ -87,6 +87,9 @@ importers:
       '@lyvely/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@lyvely/legal':
+        specifier: workspace:*
+        version: link:../../packages/legal
       '@lyvely/messages':
         specifier: workspace:*
         version: link:../../packages/messages
@@ -109,6 +112,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@lyvely/legal':
+        specifier: workspace:*
+        version: link:../../packages/legal
       '@lyvely/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -278,6 +284,27 @@ importers:
       '@types/randomcolor':
         specifier: ^0.5
         version: 0.5.9
+
+  packages/legal:
+    dependencies:
+      '@lyvely/core':
+        specifier: workspace:*
+        version: link:../core
+      '@lyvely/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@lyvely/web':
+        specifier: workspace:*
+        version: link:../web
+      '@orpc/server':
+        specifier: ~1.16.1
+        version: 1.16.1(ws@8.22.1)
+      vue:
+        specifier: ~3.5.44
+        version: 3.5.44(typescript@6.0.3)
+      zod:
+        specifier: ~4.6.7
+        version: 4.6.7
 
   packages/messages:
     dependencies:

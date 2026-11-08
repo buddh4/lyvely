@@ -25,6 +25,8 @@
   "include": [
     "packages/core/src",
     "packages/messages/src",
+    "packages/legal/src/shared",
+    "packages/legal/src/server",
     "apps/*/src",
     "apps/*/test",
     "vitest.config.ts",

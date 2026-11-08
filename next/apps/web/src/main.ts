@@ -1,8 +1,10 @@
 import 'reflect-metadata';
 import './tailwind.css';
 import { LyvelyWebApp } from '@lyvely/web';
+import { legalModule } from '@lyvely/legal/web';
 
 new LyvelyWebApp({
+  modules: [legalModule()],
   baseUrl: window.location.origin,
   apiUrl: import.meta.env.VITE_APP_API_URL || `${window.location.origin}/rpc`,
   env: import.meta.env.DEV ? 'development' : 'production',
