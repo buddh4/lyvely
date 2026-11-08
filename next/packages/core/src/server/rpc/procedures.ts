@@ -2,7 +2,7 @@ import { ORPCError, os } from '@orpc/server';
 import { readSessionUser } from '../auth/session';
 import { getWorkspaceAccess } from '../workspaces/workspaces.service';
 import type { WorkspaceRow } from '../workspaces/workspaces.tables';
-import { hasRole, type Feature, type Permission, type WorkspaceRole } from '@/shared';
+import { hasRole, type Feature, type GlobalPermission, type Permission, type WorkspaceRole } from '@/shared';
 import type { BaseContext, SessionUser } from './context';
 
 export interface SessionContext extends BaseContext {
@@ -60,5 +60,12 @@ export const requireFeature = (feature: Feature | undefined) =>
     if (feature && !context.platform.isFeatureEnabled(context.workspace.settings, feature)) {
       throw new ORPCError('FORBIDDEN', { message: `Feature ${feature.id} is disabled` });
     }
+    return next();
+  });
+
+/** Fails unless the signed-in user, or a visitor, has a global permission. */
+export const requireGlobalPermission = (permission: GlobalPermission) =>
+  os.$context<SessionContext>().middleware(({ context, next }) => {
+    if (!context.platform.hasGlobalPermission(context.user, permission)) throw new ORPCError('FORBIDDEN');
     return next();
   });

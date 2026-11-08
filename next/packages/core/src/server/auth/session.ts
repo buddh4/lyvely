@@ -43,7 +43,7 @@ export async function readSessionUser(context: BaseContext): Promise<SessionUser
   if (typeof uid !== 'string') return null;
 
   const [user] = await context.db
-    .select({ id: users.id, email: users.email, displayName: users.displayName })
+    .select({ id: users.id, email: users.email, displayName: users.displayName, role: users.role })
     .from(users)
     .where(eq(users.id, uid))
     .limit(1);

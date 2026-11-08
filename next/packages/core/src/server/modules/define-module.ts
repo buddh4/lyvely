@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { ContentTypeDefinition, Feature, Permission } from '@/shared';
+import type { ContentTypeDefinition, Feature, GlobalPermission, Permission } from '@/shared';
 import type { LiveEntityDefinition } from '../live/live-entity';
 import type { LyvelyPlatform } from '../platform/platform';
 import type { Policy } from '../platform/policies';
@@ -18,6 +18,8 @@ export interface LyvelyModule<
   /** Content types; their permissions and features are registered automatically. */
   contentTypes?: ContentTypeDefinition[];
   permissions?: Permission[];
+  /** Permissions outside of workspaces, see `requireGlobalPermission`. */
+  globalPermissions?: GlobalPermission[];
   features?: Feature[];
   policies?: Policy<any>[];
   /** Tables clients can watch through `live.sync`; see `defineLiveEntity`. */

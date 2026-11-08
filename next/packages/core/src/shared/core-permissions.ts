@@ -1,3 +1,4 @@
+import { defineGlobalPermission } from './global-permissions';
 import { definePermission } from './permissions';
 
 export const CORE_MODULE_ID = 'core';
@@ -36,6 +37,15 @@ export const TagsManagePermission = definePermission({
   min: 'admin',
   max: 'member',
 });
+
+/** Create group workspaces. Private workspaces are created on registration. */
+export const CreateGroupWorkspacePermission = defineGlobalPermission({
+  id: 'workspaces.create-group',
+  moduleId: CORE_MODULE_ID,
+  default: 'user',
+});
+
+export const CoreGlobalPermissions = [CreateGroupWorkspacePermission];
 
 export const CorePermissions = [
   ContentManagePermission,

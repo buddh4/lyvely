@@ -11,7 +11,13 @@ export const accountRouter = {
   get: authedProcedure.handler(async ({ context }) => {
     const account = await findAccount(context.db, context.user.id);
     if (!account) throw new ORPCError('UNAUTHORIZED');
-    return account;
+    const { platform } = context;
+    /** Ids of the global permissions the user has. */
+    const globalPermissions = platform
+      .listGlobalPermissions()
+      .filter((permission) => platform.hasGlobalPermission(account, permission))
+      .map((permission) => permission.id);
+    return { ...account, globalPermissions };
   }),
 
   setAvatar: authedProcedure.input(z.object({ file: AvatarInput })).handler(async ({ context, input }) =>

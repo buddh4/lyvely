@@ -1,5 +1,5 @@
 import { jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
-import type { CalendarPreferences } from '@/shared';
+import type { CalendarPreferences, UserGlobalRole } from '@/shared';
 import { baseColumns } from '../db/columns';
 
 export interface UserSettings {
@@ -16,6 +16,8 @@ export const users = pgTable(
     passwordHash: text('password_hash').notNull(),
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     /** Preferred language, e.g. `de`. Clients use the browser's if unset. */
+    /** Role on the whole platform, see `GLOBAL_ROLES`. There is no screen for it yet. */
+    role: text('role').$type<UserGlobalRole>().notNull().default('user'),
     locale: text('locale'),
     timezone: text('timezone'),
     settings: jsonb('settings').$type<UserSettings>().notNull().default({}),

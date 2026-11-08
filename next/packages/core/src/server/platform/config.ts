@@ -57,6 +57,8 @@ const configSchema = z.object({
     /** Folder for uploaded files such as avatars. */
     dir: z.string().default('.data/files'),
   }).prefault({}),
+  /** Changes the role a global permission is granted to, by permission id. */
+  globalPermissions: z.record(z.string(), z.enum(['admin', 'moderator', 'user', 'visitor'])).default({}),
   /** Configuration per module id, validated against each module's `config` schema. */
   modules: z.record(z.string(), z.unknown()).default({}),
 });

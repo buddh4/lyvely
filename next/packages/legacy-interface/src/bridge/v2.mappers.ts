@@ -22,7 +22,7 @@ const DEFAULT_LOCALE = 'en-US';
 
 /** Users who didn't choose a language or timezone get the browser's. */
 export function toUserModel(user: V2Account): UserModel {
-  return new UserModel({
+  const model = new UserModel({
     id: user.id,
     guid: user.id,
     username: user.displayName,
@@ -38,6 +38,8 @@ export function toUserModel(user: V2Account): UserModel {
     groups: [],
     createdAt: new Date(),
   } as any);
+  grantedPermissions.set(model, user.globalPermissions);
+  return model;
 }
 
 /** v1 profile visibility only distinguishes members from outsiders. */
@@ -111,10 +113,10 @@ export function toProfileWithRelations(
   return model;
 }
 
-/** Permissions the server granted the viewer in a profile, see `getGrantedPermissions`. */
+/** Permissions the server granted the viewer in a profile, or globally to a user, see `getGrantedPermissions`. */
 const grantedPermissions = new WeakMap<object, string[]>();
 
-/** The permission ids v2 granted the viewer, or `undefined` for profiles not loaded through the bridge. */
+/** The permission ids v2 granted, or `undefined` for profiles and users not loaded through the bridge. */
 export function getGrantedPermissions(profile: object): string[] | undefined {
   return grantedPermissions.get(profile);
 }

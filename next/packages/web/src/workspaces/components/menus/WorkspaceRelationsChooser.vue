@@ -3,15 +3,10 @@ import { useWorkspaceRelationInfosStore } from '../../stores/workspace-relation-
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 import { useCreateWorkspaceStore } from '../../stores/create-workspace.store';
-import {
-  CreateGroupProfilePermission,
-  CreateOrganizationProfilePermission,
-  CreateUserProfilePermission,
-  ProfileRelationInfo,
-  ProfileType,
-} from '@lyvely/legacy-interface';
+import { ProfileRelationInfo, ProfileType } from '@lyvely/legacy-interface';
 import { t } from '../../../i18n';
 import { useGlobalPermissions } from '../../../common/composables';
+import { CreateGroupWorkspacePermission } from '@lyvely/core/shared';
 import WorkspaceRelationsChooserList from './WorkspaceRelationsChooserList.vue';
 
 const workspaceRelationInfosStore = useWorkspaceRelationInfosStore();
@@ -51,14 +46,10 @@ const createOrganization = () => {
   showCreateWorkspace.value = true;
 };
 
-const { isAllowed: canCreateWorkspace } = useGlobalPermissions(
-  CreateUserProfilePermission,
-  CreateGroupProfilePermission
-);
+const { isAllowed: canCreateWorkspace } = useGlobalPermissions(CreateGroupWorkspacePermission);
 
-const { isAllowed: canCreateOrganization } = useGlobalPermissions(
-  CreateOrganizationProfilePermission
-);
+// v2 has no organizations.
+const canCreateOrganization = false;
 
 // TODO: A user might have multiple relations with a single workspace...
 // TODO: (permissions) "Can create organizations" policy

@@ -3,7 +3,7 @@ import { LiveBus } from '../live/live.bus';
 import { LiveSync } from '../live/live-sync';
 import type { AnyLyvelyModule, LyvelyModule } from '../modules/define-module';
 import type { WorkspaceSettings } from '../workspaces/workspaces.tables';
-import { hasRole, isGrantable, type Feature, type Permission, type WorkspaceRole } from '@/shared';
+import { hasGlobalRole, hasRole, isGrantable, type GlobalPermission, type GlobalRole, type Feature, type Permission, type WorkspaceRole } from '@/shared';
 import type { ResolvedConfig } from './config';
 import { Mailer, type MailTransport } from '../mail/mailer';
 import { LocalFileStorage, type FileStorage } from '../storage/file-storage';
@@ -23,6 +23,7 @@ export class LyvelyPlatform {
   readonly modules: readonly AnyLyvelyModule[];
 
   private readonly permissions = new Map<string, Permission>();
+  private readonly globalPermissions = new Map<string, GlobalPermission>();
   private readonly features = new Map<string, Feature>();
   private readonly policyChecks = new Map<string, Policy<any>['check']>();
   private readonly moduleConfigs = new Map<string, unknown>();
@@ -43,6 +44,10 @@ export class LyvelyPlatform {
       const permissions = [...(module.permissions ?? []), ...(module.contentTypes ?? []).map((t) => t.permissions.create)];
       for (const permission of permissions) {
         register(this.permissions, permission, 'permission');
+      }
+
+      for (const permission of module.globalPermissions ?? []) {
+        register(this.globalPermissions, permission, 'global permission');
       }
 
       const features = [...(module.features ?? []), ...(module.contentTypes ?? []).flatMap((t) => t.feature ?? [])];
@@ -88,6 +93,16 @@ export class LyvelyPlatform {
 
   hasPermission(settings: WorkspaceSettings, role: WorkspaceRole, permission: Permission): boolean {
     return hasRole(role, this.permissionRole(settings, permission));
+  }
+
+  listGlobalPermissions(): GlobalPermission[] {
+    return [...this.globalPermissions.values()];
+  }
+
+  /** Whether a user, or a visitor for `null`, has a global permission, with its role from `config.globalPermissions`. */
+  hasGlobalPermission(user: { role: GlobalRole } | null, permission: GlobalPermission): boolean {
+    const required = this.config.globalPermissions[permission.id] ?? permission.default;
+    return hasGlobalRole(user?.role ?? 'visitor', required);
   }
 
   getFeature(id: string): Feature | undefined {

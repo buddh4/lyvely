@@ -113,6 +113,13 @@
       "when": 1794139446006,
       "tag": "0015_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1794147617480,
+      "tag": "0016_global-roles",
+      "breakpoints": true
     }
   ]
 }

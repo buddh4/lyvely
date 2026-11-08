@@ -13,7 +13,7 @@ const emptyWorkspace = () => ({
   name: '',
   description: '',
   usage: [] as string[],
-  type: ProfileType.User,
+  type: ProfileType.Group,
 });
 
 export const useCreateWorkspaceStore = defineStore('create-workspace', () => {

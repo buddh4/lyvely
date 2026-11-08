@@ -1,13 +1,8 @@
 <script lang="ts" setup>
 import { useCreateWorkspaceStore } from '../../stores/create-workspace.store';
 import { storeToRefs } from 'pinia';
-import {
-  ProfileUsage,
-  ProfileType,
-  CreateGroupProfilePermission,
-  CreateUserProfilePermission,
-  CreateOrganizationProfilePermission,
-} from '@lyvely/legacy-interface';
+import { ProfileUsage, ProfileType } from '@lyvely/legacy-interface';
+import { CreateGroupWorkspacePermission } from '@lyvely/core/shared';
 import { translate } from '../../../i18n';
 import { useRouter } from 'vue-router';
 import { workspaceIdPath, workspacePath } from '../../routes/workspace-route.helper';
@@ -41,11 +36,10 @@ const usageOptions = [
 ];
 const usageLabel = (usage: string) => translate('workspaces.usage.' + usage.toLowerCase());
 
-const { isAllowed: canCreateOrganization } = useGlobalPermissions(
-  CreateOrganizationProfilePermission
-);
-const { isAllowed: canCreateGroupWorkspace } = useGlobalPermissions(CreateGroupProfilePermission);
-const { isAllowed: canCreateUserWorkspace } = useGlobalPermissions(CreateUserProfilePermission);
+const { isAllowed: canCreateGroupWorkspace } = useGlobalPermissions(CreateGroupWorkspacePermission);
+// v2 only creates group workspaces; the private one is created on registration.
+const canCreateUserWorkspace = false;
+const canCreateOrganization = false;
 </script>
 
 <template>

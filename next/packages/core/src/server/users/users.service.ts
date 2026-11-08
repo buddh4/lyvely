@@ -12,7 +12,7 @@ export async function findUserByEmail(db: Db, email: string): Promise<UserRow | 
 }
 
 export function toSessionUser(user: UserRow): SessionUser {
-  return { id: user.id, email: user.email, displayName: user.displayName };
+  return { id: user.id, email: user.email, displayName: user.displayName, role: user.role };
 }
 
 /** What the signed-in user can see and change about their own account. */
@@ -25,6 +25,7 @@ export function toAccountModel(user: UserRow) {
     timezone: user.timezone,
     settings: user.settings,
     avatar: toAvatarModel(user.id, user.avatarUpdatedAt),
+    role: user.role,
   };
 }
 

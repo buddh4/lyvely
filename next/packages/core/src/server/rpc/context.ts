@@ -1,3 +1,4 @@
+import type { UserGlobalRole } from '@/shared';
 import type { Db } from '../db/database';
 import type { LyvelyPlatform } from '../platform/platform';
 
@@ -14,4 +15,5 @@ export interface SessionUser {
   id: string;
   email: string;
   displayName: string;
+  role: UserGlobalRole;
 }

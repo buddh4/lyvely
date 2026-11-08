@@ -24,7 +24,7 @@ async function startServer() {
   const platform = new LyvelyPlatform(resolveConfig({ auth: { jwtSecret: 'a-test-secret-of-length' } }), [coreModule]);
   const sync = platform.liveSync;
   const stop = await watchEntityChanges(database, sync);
-  const user = { id: uid, email: 'live@test.local', displayName: 'Live' };
+  const user = { id: uid, email: 'live@test.local', displayName: 'Live', role: 'user' as const };
   const session = await sync.openSession({ db: database.db, platform, user });
   await sync.subscribe(session, { key: 'all', entity: 'content', scope: 'workspace', params: { wid }, snapshot: false });
   const received: LiveSyncMessage[] = [];

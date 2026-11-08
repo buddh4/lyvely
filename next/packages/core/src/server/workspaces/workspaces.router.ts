@@ -1,6 +1,12 @@
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { authedProcedure, publicProcedure, requirePermission, requireWorkspace } from '../rpc/procedures';
+import {
+  authedProcedure,
+  publicProcedure,
+  requireGlobalPermission,
+  requirePermission,
+  requireWorkspace,
+} from '../rpc/procedures';
 import { findUserByEmail } from '../users/users.service';
 import { AvatarInput, setAvatar } from '../avatars/avatars.service';
 import { unwrapOrThrow } from '../rpc/errors';
@@ -13,6 +19,7 @@ import {
   isGrantable,
   zId,
   CalendarPreferencesInput,
+  CreateGroupWorkspacePermission,
 } from '@/shared';
 import {
   createWorkspace,
@@ -53,6 +60,7 @@ export const workspacesRouter = {
     .handler(({ context }) => listMembers(context.db, context.workspace.id)),
 
   createGroup: authedProcedure
+    .use(requireGlobalPermission(CreateGroupWorkspacePermission))
     .input(
       z.object({
         name: z.string().trim().min(1).max(100),
