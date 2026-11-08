@@ -4,13 +4,18 @@ import type { ContentModel } from '@lyvely/core/shared';
 
 export * from './calendar-plan';
 
+export const CALENDAR_PLAN_MODULE_ID = 'calendar-plan';
+
 /** Config of content types shown in a calendar plan: the interval the entry belongs to. */
 export interface CalendarPlanConfig {
   interval: CalendarInterval;
 }
 
-export type CalendarPlanEntry<TType extends string = string, TConfig extends CalendarPlanConfig = CalendarPlanConfig> =
-  ContentModel<TType, TConfig>;
+export type CalendarPlanEntry<
+  TType extends string = string,
+  TConfig extends CalendarPlanConfig = CalendarPlanConfig,
+  TState = unknown,
+> = ContentModel<TType, TConfig, TState>;
 
 export const CalendarIntervalInput = z.enum(CalendarInterval);
 

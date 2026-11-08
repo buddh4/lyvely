@@ -6,7 +6,8 @@
   "description": "Content sorted into calendar intervals, e.g. daily or weekly milestones and tasks.",
   "exports": {
     "./shared": "./src/shared/index.ts",
-    "./server": "./src/server/index.ts"
+    "./server": "./src/server/index.ts",
+    "./web": "./src/web/index.ts"
   },
   "dependencies": {
     "@lyvely/core": "workspace:*",
@@ -14,5 +15,33 @@
     "@orpc/server": "~1.16.1",
     "drizzle-orm": "~0.45.4",
     "zod": "~4.6.7"
+  },
+  "peerDependencies": {
+    "@lyvely/ui": "workspace:*",
+    "@lyvely/web": "workspace:*",
+    "@vueuse/core": "^10.9",
+    "pinia": "^2.0",
+    "vue": "~3.5.44",
+    "vue-router": "^4.3"
+  },
+  "peerDependenciesMeta": {
+    "@lyvely/ui": {
+      "optional": true
+    },
+    "@lyvely/web": {
+      "optional": true
+    },
+    "@vueuse/core": {
+      "optional": true
+    },
+    "pinia": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "vue-router": {
+      "optional": true
+    }
   }
 }

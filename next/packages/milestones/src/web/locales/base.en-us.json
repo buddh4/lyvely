@@ -1,0 +1,56 @@
+{
+  "milestones": {
+    "title": "Milestones",
+    "name": "Milestone",
+    "details": {
+      "relation": "Relation",
+      "progress": "Progress"
+    },
+    "features": {
+      "milestones": {
+        "name": "Milestones",
+        "description": "If disabled, the Milestones view and content type will be unavailable."
+      },
+      "milestone-activities": {
+        "name": "Activity Milestones",
+        "description": "If disabled, adds a dedicated milestones menu entry."
+      }
+    },
+    "permissions": {
+      "milestone": {
+        "manage": {
+          "name": "Manage Milestones",
+          "description": "Allows users to read, write, delete and manage milestones."
+        },
+        "write": {
+          "name": "Write Milestones",
+          "description": "Allows users to update milestones."
+        },
+        "delete": {
+          "name": "Delete Milestones",
+          "description": "Allows users to delete & archive milestones."
+        },
+        "create": {
+          "name": "Create Milestones",
+          "description": "Allows users to create milestones."
+        }
+      }
+    },
+    "chooser": {
+      "empty": "No milestones found for this project."
+    },
+    "calendar-plan": {
+      "empty-create": "Create Your First Milestone!",
+      "empty": "No Milestones Found!"
+    },
+    "create": {
+      "title": "Create Milestone"
+    },
+    "edit": {
+      "title": "Edit Milestone"
+    },
+    "messages": {
+      "no_relations": "This milestone has no relations yet."
+    }
+  }
+}

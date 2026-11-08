@@ -6,12 +6,34 @@
   "description": "Milestones planned in daily, weekly, monthly, quarterly or yearly intervals.",
   "exports": {
     "./shared": "./src/shared/index.ts",
-    "./server": "./src/server/index.ts"
+    "./server": "./src/server/index.ts",
+    "./web": "./src/web/index.ts"
   },
   "dependencies": {
     "@lyvely/calendar-plan": "workspace:*",
     "@lyvely/core": "workspace:*",
     "@lyvely/dates": "workspace:*",
-    "zod": "~4.6.7"
+    "zod": "~4.6.7",
+    "vuedraggable": "^4.1.0"
+  },
+  "peerDependencies": {
+    "@lyvely/ui": "workspace:*",
+    "@lyvely/web": "workspace:*",
+    "pinia": "^2.0",
+    "vue": "~3.5.44"
+  },
+  "peerDependenciesMeta": {
+    "@lyvely/ui": {
+      "optional": true
+    },
+    "@lyvely/web": {
+      "optional": true
+    },
+    "pinia": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
   }
 }

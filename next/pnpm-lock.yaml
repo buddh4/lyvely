@@ -118,9 +118,15 @@ importers:
 
   apps/web:
     dependencies:
+      '@lyvely/calendar-plan':
+        specifier: workspace:*
+        version: link:../../packages/calendar-plan
       '@lyvely/legal':
         specifier: workspace:*
         version: link:../../packages/legal
+      '@lyvely/milestones':
+        specifier: workspace:*
+        version: link:../../packages/milestones
       '@lyvely/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -164,12 +170,30 @@ importers:
       '@lyvely/dates':
         specifier: workspace:*
         version: link:../dates
+      '@lyvely/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@lyvely/web':
+        specifier: workspace:*
+        version: link:../web
       '@orpc/server':
         specifier: ~1.16.1
         version: 1.16.1(ws@8.22.1)
+      '@vueuse/core':
+        specifier: ^10.9
+        version: 10.11.1(vue@3.5.44(typescript@6.0.3))
       drizzle-orm:
         specifier: ~0.45.4
         version: 0.45.4(@electric-sql/pglite@0.5.14)(@types/pg@8.23.1)(pg@8.23.1)
+      pinia:
+        specifier: ^2.0
+        version: 2.3.1(typescript@6.0.3)(vue@3.5.44(typescript@6.0.3))
+      vue:
+        specifier: ~3.5.44
+        version: 3.5.44(typescript@6.0.3)
+      vue-router:
+        specifier: ^4.3
+        version: 4.6.4(vue@3.5.44(typescript@6.0.3))
       zod:
         specifier: ~4.6.7
         version: 4.6.7
@@ -353,6 +377,21 @@ importers:
       '@lyvely/dates':
         specifier: workspace:*
         version: link:../dates
+      '@lyvely/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@lyvely/web':
+        specifier: workspace:*
+        version: link:../web
+      pinia:
+        specifier: ^2.0
+        version: 2.3.1(typescript@6.0.3)(vue@3.5.44(typescript@6.0.3))
+      vue:
+        specifier: ~3.5.44
+        version: 3.5.44(typescript@6.0.3)
+      vuedraggable:
+        specifier: ^4.1.0
+        version: 4.1.0(vue@3.5.44(typescript@6.0.3))
       zod:
         specifier: ~4.6.7
         version: 4.6.7
@@ -6367,6 +6406,9 @@ packages:
     resolution: {integrity: sha512-0xtkGhWCC9MGt/EzgnvbbbKhqWjl1+/rncmhTh5qCpbYguXh6S/qwePfv/JQ8jePXXmqingylxoC49pCkSPIbA==}
     engines: {node: '>= 6.3.0'}
 
+  sortablejs@1.14.0:
+    resolution: {integrity: sha512-pBXvQCs5/33fdN1/39pPL0NZF20LeRbLQ5jtnheIPN9JQAaufGjKdWduZn4U7wCtVuzKhmRkI0DFYHYRbB2H1w==}
+
   source-map-js@1.2.2:
     resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
     engines: {node: '>=0.10.0'}
@@ -6993,6 +7035,11 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
+
+  vuedraggable@4.1.0:
+    resolution: {integrity: sha512-FU5HCWBmsf20GpP3eudURW3WdWTKIbEIQxh9/8GE806hydR9qZqRRxRE3RjqX7PkuLuMQG/A7n3cfj9rCEchww==}
+    peerDependencies:
+      vue: ^3.0.1
 
   watchpack@2.6.4:
     resolution: {integrity: sha512-5H3Tce2GfzWbcr9VnSqyak2whFaONw4BdmI5BDnMXold4qSlCFd64XaMQESRh2vkDKmdUkv6rUo17UvZ9f9nXw==}
@@ -14233,6 +14280,8 @@ snapshots:
 
   sort-css-media-queries@2.2.0: {}
 
+  sortablejs@1.14.0: {}
+
   source-map-js@1.2.2: {}
 
   source-map-support@0.5.21:
@@ -14795,6 +14844,11 @@ snapshots:
       '@vue/shared': 3.5.44
     optionalDependencies:
       typescript: 6.0.3
+
+  vuedraggable@4.1.0(vue@3.5.44(typescript@6.0.3)):
+    dependencies:
+      sortablejs: 1.14.0
+      vue: 3.5.44(typescript@6.0.3)
 
   watchpack@2.6.4:
     dependencies:

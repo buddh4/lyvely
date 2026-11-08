@@ -41,6 +41,18 @@ export async function listPlanEntries(
     .orderBy(sql`${content.sortOrder} asc nulls first`, asc(content.id));
 }
 
+/** An entry of a content type in a workspace, if it exists. */
+export async function findPlanEntry(
+  db: Db,
+  query: { wid: string; type: string; id: string }
+): Promise<ContentRow | undefined> {
+  const [row] = await db
+    .select()
+    .from(content)
+    .where(and(eq(content.id, query.id), eq(content.wid, query.wid), eq(content.type, query.type)));
+  return row;
+}
+
 /**
  * Moves an entry into `interval`, right behind `attachTo` or to the top, and renumbers the interval. Returns the
  * new positions of all entries in the interval.
@@ -87,8 +99,8 @@ export async function sortPlanEntry(
  * Procedures of a content type shown in a calendar plan: `plan` lists its entries, `sort` moves one.
  * Spread them into the module router next to `contentCrud`.
  */
-export function calendarPlanProcedures<TType extends string, TConfig extends CalendarPlanConfig>(
-  definition: ContentTypeDefinition<TType, TConfig>
+export function calendarPlanProcedures<TType extends string, TConfig extends CalendarPlanConfig, TState>(
+  definition: ContentTypeDefinition<TType, TConfig, TState>
 ) {
   return {
     plan: publicProcedure
@@ -97,16 +109,16 @@ export function calendarPlanProcedures<TType extends string, TConfig extends Cal
       .use(requireFeature(definition.feature))
       .handler(async ({ context, input }) => {
         const rows = await listPlanEntries(context.db, { ...input, type: definition.type, role: context.role });
-        return rows.map((row) => toContentModel(row) as CalendarPlanEntry<TType, TConfig>);
+        return rows.map((row) => toContentModel(row) as CalendarPlanEntry<TType, TConfig, TState>);
       }),
 
     sort: contentProcedure(definition, 'write', CalendarPlanSortInput.shape).handler(async ({ context, input }) => {
       const { interval, attachToId } = input as z.infer<typeof CalendarPlanSortInput>;
       if (attachToId === context.content.id) return [];
-      const [attachTo] = attachToId
-        ? await context.db.select().from(content).where(and(eq(content.id, attachToId), eq(content.wid, context.workspace.id)))
-        : [];
-      if (attachToId && (!attachTo || attachTo.type !== definition.type)) {
+      const attachTo = attachToId
+        ? await findPlanEntry(context.db, { wid: context.workspace.id, type: definition.type, id: attachToId })
+        : undefined;
+      if (attachToId && !attachTo) {
         throw new ORPCError('NOT_FOUND', { message: 'Entry to attach to not found' });
       }
       // Live clients learn about the new order through the changed rows.

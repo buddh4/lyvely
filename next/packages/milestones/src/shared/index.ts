@@ -8,15 +8,15 @@ export const MILESTONES_MODULE_ID = 'milestones';
 export const MilestonesFeature = defineFeature({
   id: 'milestones',
   moduleId: MILESTONES_MODULE_ID,
-  title: 'milestones.feature.title',
-  description: 'milestones.feature.description',
+  title: 'milestones.features.milestones.name',
+  description: 'milestones.features.milestones.description',
   enabledByDefault: true,
 });
 
 export const CreateMilestonePermission = definePermission({
   id: 'milestones.create',
   moduleId: MILESTONES_MODULE_ID,
-  name: 'milestones.permissions.create.name',
+  name: 'milestones.permissions.milestone.create.name',
   default: 'member',
   min: 'admin',
   max: 'member',
