@@ -11,6 +11,7 @@ export class AuthClient implements IAuthClient {
   async login(credentials: { email: string; password: string }): Promise<ILoginResponse> {
     const user = await v2()
       .core.auth.login(credentials)
+      .then(() => v2().core.account.get())
       .catch((error) => {
         // Input v2 rejects, e.g. a username instead of an email, can't belong to an account.
         throw error instanceof FieldValidationException ? new UnauthorizedServiceException() : error;
@@ -23,9 +24,8 @@ export class AuthClient implements IAuthClient {
   }
 
   async loadUser(): Promise<ILoadUserResponse> {
-    const user = await v2().core.auth.me();
-    if (!user) throw new UnauthorizedServiceException();
-    return { user: toUserModel(user), token_expiration: NO_EXPIRATION };
+    if (!(await v2().core.auth.me())) throw new UnauthorizedServiceException();
+    return { user: toUserModel(await v2().core.account.get()), token_expiration: NO_EXPIRATION };
   }
 
   async refresh(_vid?: string): Promise<IRefreshTokenResponse> {

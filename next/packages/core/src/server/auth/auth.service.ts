@@ -31,7 +31,7 @@ async function sendVerificationCode(platform: LyvelyPlatform, email: string, cod
 export async function registerUser(
   db: Db,
   platform: LyvelyPlatform,
-  input: { email: string; password: string; displayName: string; inviteToken?: string }
+  input: { email: string; password: string; displayName: string; inviteToken?: string; locale?: string; timezone?: string }
 ): Promise<Result<{ user: SessionUser; otp: OtpInfo | null }, RegisterFailure>> {
   const { registrationMode } = platform.config;
   const found = input.inviteToken ? await findInvitationByToken(db, input.inviteToken) : undefined;
@@ -51,6 +51,8 @@ export async function registerUser(
         displayName: input.displayName,
         passwordHash,
         emailVerifiedAt: verifyEmail ? null : new Date(),
+        locale: input.locale ?? null,
+        timezone: input.timezone ?? null,
       })
       .returning();
     if (!row) throw new Error('User insert returned no row');

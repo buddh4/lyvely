@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { RegistrationInput } from '@lyvely/core/shared';
-import { createI18nValidator } from '../../i18n';
+import { createI18nValidator, useI18nStore } from '../../i18n';
 import { loadingStatus, useStatus } from '../../core';
 import { useAuthClient, useUserRegistrationClient } from '@lyvely/legacy-interface';
 import { useAuthStore } from '../../auth/stores/auth.store';
@@ -33,7 +33,9 @@ export const useUserRegistrationStore = defineStore('user-registration', () => {
     if (!(await validator.validate())) return false;
 
     return loadingStatus(
-      userRegistrationClient.register(RegistrationInput.parse(model.value)),
+      userRegistrationClient.register(
+        RegistrationInput.parse({ ...model.value, locale: useI18nStore().locale, timezone: useI18nStore().timezone })
+      ),
       status,
       validator as any
     )

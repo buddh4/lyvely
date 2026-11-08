@@ -14,14 +14,14 @@ import {
 } from '../profiles';
 
 type V2Client = LyvelyClient['core'];
-export type V2User = NonNullable<Awaited<ReturnType<V2Client['auth']['me']>>>;
+export type V2Account = Awaited<ReturnType<V2Client['account']['get']>>;
 export type V2Profile = Awaited<ReturnType<V2Client['workspaces']['get']>>;
 export type V2Member = Awaited<ReturnType<V2Client['workspaces']['members']>>[number];
 
 const DEFAULT_LOCALE = 'en-US';
 
-/** v2 users don't store locale, timezone or settings yet; the browser's are used. */
-export function toUserModel(user: V2User): UserModel {
+/** Users who didn't choose a language or timezone get the browser's. */
+export function toUserModel(user: V2Account): UserModel {
   return new UserModel({
     id: user.id,
     guid: user.id,
@@ -29,9 +29,9 @@ export function toUserModel(user: V2User): UserModel {
     email: user.email,
     status: UserStatus.Active,
     role: UserRole.User,
-    locale: navigator.language || DEFAULT_LOCALE,
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    settings: {},
+    locale: user.locale ?? (navigator.language || DEFAULT_LOCALE),
+    timezone: user.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    settings: user.settings,
     emails: [],
     permissions: [],
     groups: [],
@@ -93,7 +93,7 @@ export function toProfileWithRelations(
     visibility: toVisibilityLevel(profile.visibility),
     locale: DEFAULT_LOCALE,
     usage: [],
-    settings: {},
+    settings: { calendar: profile.calendar },
     // The server decides which features are enabled and which permissions the viewer has.
     enabledFeatures: profile.features,
     disabledFeatures: [],

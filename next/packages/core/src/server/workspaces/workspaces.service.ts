@@ -118,7 +118,10 @@ export async function listUserWorkspaces(db: Db, uid: string) {
 export async function updateWorkspaceSetting(
   db: Db,
   wid: string,
-  setting: { permissions: { id: string; value: WorkspaceRole } } | { features: { id: string; value: boolean } }
+  setting:
+    | { permissions: { id: string; value: WorkspaceRole } }
+    | { features: { id: string; value: boolean } }
+    | { calendar: { id: string; value: number } }
 ) {
   const [key, { id, value }] = Object.entries(setting)[0] as [string, { id: string; value: unknown }];
   await db
@@ -176,5 +179,7 @@ export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceR
       .listPermissions()
       .filter((permission) => platform.hasPermission(workspace.settings, role, permission))
       .map((permission) => permission.id),
+    /** Calendar rules of the workspace, which override those of the locale. */
+    calendar: workspace.settings.calendar ?? {},
   };
 }

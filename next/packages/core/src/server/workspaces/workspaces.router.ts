@@ -10,6 +10,7 @@ import {
   hasRole,
   isGrantable,
   zId,
+  CalendarPreferencesInput,
 } from '@/shared';
 import {
   createWorkspace,
@@ -80,6 +81,19 @@ export const workspacesRouter = {
       if (current && !hasRole(context.role, current)) throw new ORPCError('FORBIDDEN');
 
       await setMembership(context.db, input.wid, user.id, input.role);
+    }),
+
+  /** Changes the calendar preferences of a workspace; omitted fields stay as they are. */
+  setCalendarPreferences: authedProcedure
+    .input(CalendarPreferencesInput.extend({ wid: zId }))
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requirePermission(WorkspaceSettingsManagePermission))
+    .handler(async ({ context, input }) => {
+      const { wid, ...calendar } = input;
+      for (const [id, value] of Object.entries(calendar)) {
+        if (value !== undefined) await updateWorkspaceSetting(context.db, wid, { calendar: { id, value } });
+      }
+      return { ...context.workspace.settings.calendar, ...calendar };
     }),
 
   /** The permissions and features a workspace can configure. */

@@ -3,7 +3,7 @@ import { CreateProfileModel, UpdateProfileModel, ProfileWithRelationsModel } fro
 import { once } from 'lodash-es';
 import { SettingsUpdateResponse } from '../../settings';
 import { CalendarPreferences } from '../../common';
-import { notPorted, v2 } from '../../bridge/v2.bridge';
+import { notPorted, resolvePid, v2 } from '../../bridge/v2.bridge';
 import { toProfileWithRelations, type V2Profile } from '../../bridge/v2.mappers';
 import { DocumentNotFoundException } from '../../exceptions';
 
@@ -53,8 +53,9 @@ class ProfilesClient implements IProfilesClient {
     return notPorted('Profile avatars');
   }
 
-  async setCalendarPreferences(_dto: CalendarPreferences): Promise<SettingsUpdateResponse> {
-    return notPorted('Calendar preferences');
+  async setCalendarPreferences({ weekStart, yearStart }: CalendarPreferences): Promise<SettingsUpdateResponse> {
+    const calendar = await v2().core.workspaces.setCalendarPreferences({ wid: resolvePid(), weekStart, yearStart });
+    return new SettingsUpdateResponse({ settings: { calendar } });
   }
 }
 

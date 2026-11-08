@@ -6,6 +6,7 @@ import { once } from 'lodash-es';
 import { userAccountRepository } from './user-account.repository';
 import { unwrapAndTransformResponse, unwrapResponse } from '../../endpoints';
 import { SettingsUpdateResponse } from '../../settings';
+import { v2 } from '../../bridge/v2.bridge';
 
 export class UserAccountClient implements IUserAccountClient {
   async addEmail(dto: AddEmailDto) {
@@ -28,19 +29,17 @@ export class UserAccountClient implements IUserAccountClient {
     return unwrapResponse(userAccountRepository.updateGravatar());
   }
 
-  async setLanguage(dto: SetLanguageDto): Promise<void> {
-    return unwrapResponse(userAccountRepository.setLanguage(dto));
+  async setLanguage({ locale }: SetLanguageDto): Promise<void> {
+    await v2().core.account.update({ locale });
   }
 
-  async setTimezone(dto: SetTimezoneDto): Promise<void> {
-    return unwrapResponse(userAccountRepository.setTimezone(dto));
+  async setTimezone({ timezone }: SetTimezoneDto): Promise<void> {
+    await v2().core.account.update({ timezone });
   }
 
-  async setCalendarPreferences(dto: CalendarPreferences): Promise<SettingsUpdateResponse> {
-    return unwrapAndTransformResponse(
-      userAccountRepository.setCalendarPreferences(dto),
-      SettingsUpdateResponse
-    );
+  async setCalendarPreferences({ weekStart, yearStart }: CalendarPreferences): Promise<SettingsUpdateResponse> {
+    const { settings } = await v2().core.account.update({ calendar: { weekStart, yearStart } });
+    return new SettingsUpdateResponse({ settings });
   }
 }
 

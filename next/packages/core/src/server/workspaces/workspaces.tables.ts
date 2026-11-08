@@ -1,7 +1,7 @@
 import { index, jsonb, pgTable, smallint, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { baseColumns } from '../db/columns';
 import { users } from '../users/users.tables';
-import type { MembershipRole, WorkspaceRole } from '@/shared';
+import type { CalendarPreferences, MembershipRole, WorkspaceRole } from '@/shared';
 
 export type WorkspaceType = 'user' | 'group';
 
@@ -9,6 +9,7 @@ export type WorkspaceType = 'user' | 'group';
 export interface WorkspaceSettings {
   permissions?: Record<string, WorkspaceRole>;
   features?: Record<string, boolean>;
+  calendar?: CalendarPreferences;
 }
 
 export const workspaces = pgTable(
