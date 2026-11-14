@@ -1,6 +1,5 @@
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { useDayJsLocaleManager } from '@lyvely/dates';
 import {
   authedProcedure,
   ContentDeletedEvent,
@@ -24,7 +23,7 @@ import {
   zId,
   type Timer,
 } from '@lyvely/core/shared';
-import { calendarPlanProcedures } from '@lyvely/calendar-plan/server';
+import { calendarPlanProcedures, loadTimingLocale } from '@lyvely/calendar-plan/server';
 import { registerMilestoneProgress } from '@lyvely/milestones/server';
 import {
   TASKS_MODULE_ID,
@@ -117,8 +116,7 @@ export const tasksModule = defineModule({
     ),
   },
   async setup(platform) {
-    // Timing ids of weekly tasks need the locale's week rules.
-    await useDayJsLocaleManager().loadLocale('en');
+    await loadTimingLocale();
     registerMilestoneProgress(platform, TaskType.type, (tasks, { db, user }) => getTasksProgress(db, tasks, user?.id ?? null));
     // Content is soft-deleted, so the foreign key cascade doesn't fire; clean up through the event instead.
     platform.events.on(ContentDeletedEvent, async ({ db, model }) => {

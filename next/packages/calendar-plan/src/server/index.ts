@@ -2,6 +2,7 @@ import { and, asc, eq, gte, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { ORPCError } from '@orpc/server';
 import {
+  type WorkspaceRow,
   content,
   contentProcedure,
   publicProcedure,
@@ -11,6 +12,7 @@ import {
   type ContentRow,
   type Db,
 } from '@lyvely/core/server';
+import { getTimingIds, toTimingId, useDayJsLocaleManager, type CalendarInterval } from '@lyvely/dates';
 import { roleLevel, zId, type ContentTypeDefinition, type WorkspaceRole } from '@lyvely/core/shared';
 import {
   CalendarPlanSortInput,
@@ -18,6 +20,24 @@ import {
   type CalendarPlanEntry,
   type CalendarPlanSortResult,
 } from '../shared';
+
+/** Timing ids are computed in this locale, with the workspace's calendar rules on top. */
+const TIMING_LOCALE = 'en';
+
+/** Loads the locale timing ids need for weeks; call it in the `setup` of modules using them. */
+export async function loadTimingLocale() {
+  await useDayJsLocaleManager().loadLocale(TIMING_LOCALE);
+}
+
+/** The period of `interval` containing `date`, a `YYYY-MM-DD` day, in the workspace's calendar. */
+export function workspaceTimingId(date: string, interval: CalendarInterval, workspace: WorkspaceRow): string {
+  return toTimingId(date, interval, TIMING_LOCALE, workspace.settings.calendar);
+}
+
+/** The periods of every interval containing `date`, in the workspace's calendar. */
+export function workspaceTimingIds(date: string, workspace: WorkspaceRow): string[] {
+  return getTimingIds(date, TIMING_LOCALE, workspace.settings.calendar);
+}
 
 const intervalOf = (row: ContentRow) => (row.config as CalendarPlanConfig).interval;
 

@@ -1,0 +1,51 @@
+{
+  "name": "@lyvely/time-series",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "description": "Values recorded per calendar period, e.g. for habits and journals.",
+  "exports": {
+    "./shared": "./src/shared/index.ts",
+    "./server": "./src/server/index.ts",
+    "./web": "./src/web/index.ts"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate --name"
+  },
+  "dependencies": {
+    "@lyvely/calendar-plan": "workspace:*",
+    "@lyvely/core": "workspace:*",
+    "@lyvely/dates": "workspace:*",
+    "@orpc/server": "~1.16.1",
+    "drizzle-orm": "~0.45.4",
+    "zod": "~4.6.7",
+    "vuedraggable": "^4.1.0"
+  },
+  "devDependencies": {
+    "drizzle-kit": "~0.31.11"
+  },
+  "peerDependencies": {
+    "@lyvely/ui": "workspace:*",
+    "@lyvely/web": "workspace:*",
+    "pinia": "^2.0",
+    "vue": "~3.5.44",
+    "vue-router": "^4.3"
+  },
+  "peerDependenciesMeta": {
+    "@lyvely/ui": {
+      "optional": true
+    },
+    "@lyvely/web": {
+      "optional": true
+    },
+    "pinia": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "vue-router": {
+      "optional": true
+    }
+  }
+}

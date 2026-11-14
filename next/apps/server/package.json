@@ -18,7 +18,10 @@
     "@lyvely/dates": "workspace:*",
     "hono": "~4.13.14",
     "ws": "~8.22.1",
-    "@lyvely/tasks": "workspace:*"
+    "@lyvely/tasks": "workspace:*",
+    "@lyvely/time-series": "workspace:*",
+    "@lyvely/habits": "workspace:*",
+    "@lyvely/journals": "workspace:*"
   },
   "devDependencies": {
     "tsx": "~4.23.15",

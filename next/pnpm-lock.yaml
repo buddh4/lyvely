@@ -90,6 +90,12 @@ importers:
       '@lyvely/dates':
         specifier: workspace:*
         version: link:../../packages/dates
+      '@lyvely/habits':
+        specifier: workspace:*
+        version: link:../../packages/habits
+      '@lyvely/journals':
+        specifier: workspace:*
+        version: link:../../packages/journals
       '@lyvely/legal':
         specifier: workspace:*
         version: link:../../packages/legal
@@ -102,6 +108,9 @@ importers:
       '@lyvely/tasks':
         specifier: workspace:*
         version: link:../../packages/tasks
+      '@lyvely/time-series':
+        specifier: workspace:*
+        version: link:../../packages/time-series
       hono:
         specifier: ~4.13.14
         version: 4.13.14
@@ -124,6 +133,12 @@ importers:
       '@lyvely/calendar-plan':
         specifier: workspace:*
         version: link:../../packages/calendar-plan
+      '@lyvely/habits':
+        specifier: workspace:*
+        version: link:../../packages/habits
+      '@lyvely/journals':
+        specifier: workspace:*
+        version: link:../../packages/journals
       '@lyvely/legal':
         specifier: workspace:*
         version: link:../../packages/legal
@@ -133,6 +148,9 @@ importers:
       '@lyvely/tasks':
         specifier: workspace:*
         version: link:../../packages/tasks
+      '@lyvely/time-series':
+        specifier: workspace:*
+        version: link:../../packages/time-series
       '@lyvely/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -264,6 +282,84 @@ importers:
       dayjs:
         specifier: ^1.11.10
         version: 1.11.23
+
+  packages/habits:
+    dependencies:
+      '@lyvely/calendar-plan':
+        specifier: workspace:*
+        version: link:../calendar-plan
+      '@lyvely/core':
+        specifier: workspace:*
+        version: link:../core
+      '@lyvely/dates':
+        specifier: workspace:*
+        version: link:../dates
+      '@lyvely/time-series':
+        specifier: workspace:*
+        version: link:../time-series
+      '@lyvely/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@lyvely/web':
+        specifier: workspace:*
+        version: link:../web
+      '@orpc/server':
+        specifier: ~1.16.1
+        version: 1.16.1(ws@8.22.1)
+      pinia:
+        specifier: ^2.0
+        version: 2.3.1(typescript@6.0.3)(vue@3.5.44(typescript@6.0.3))
+      vue:
+        specifier: ~3.5.44
+        version: 3.5.44(typescript@6.0.3)
+      vue-router:
+        specifier: ^4.3
+        version: 4.6.4(vue@3.5.44(typescript@6.0.3))
+      vuedraggable:
+        specifier: ^4.1.0
+        version: 4.1.0(vue@3.5.44(typescript@6.0.3))
+      zod:
+        specifier: ~4.6.7
+        version: 4.6.7
+
+  packages/journals:
+    dependencies:
+      '@lyvely/calendar-plan':
+        specifier: workspace:*
+        version: link:../calendar-plan
+      '@lyvely/core':
+        specifier: workspace:*
+        version: link:../core
+      '@lyvely/dates':
+        specifier: workspace:*
+        version: link:../dates
+      '@lyvely/time-series':
+        specifier: workspace:*
+        version: link:../time-series
+      '@lyvely/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@lyvely/web':
+        specifier: workspace:*
+        version: link:../web
+      '@orpc/server':
+        specifier: ~1.16.1
+        version: 1.16.1(ws@8.22.1)
+      pinia:
+        specifier: ^2.0
+        version: 2.3.1(typescript@6.0.3)(vue@3.5.44(typescript@6.0.3))
+      vue:
+        specifier: ~3.5.44
+        version: 3.5.44(typescript@6.0.3)
+      vue-router:
+        specifier: ^4.3
+        version: 4.6.4(vue@3.5.44(typescript@6.0.3))
+      vuedraggable:
+        specifier: ^4.1.0
+        version: 4.1.0(vue@3.5.44(typescript@6.0.3))
+      zod:
+        specifier: ~4.6.7
+        version: 4.6.7
 
   packages/legacy-common:
     dependencies:
@@ -429,6 +525,49 @@ importers:
       '@lyvely/milestones':
         specifier: workspace:*
         version: link:../milestones
+      '@lyvely/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@lyvely/web':
+        specifier: workspace:*
+        version: link:../web
+      '@orpc/server':
+        specifier: ~1.16.1
+        version: 1.16.1(ws@8.22.1)
+      drizzle-orm:
+        specifier: ~0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.5.14)(@types/pg@8.23.1)(pg@8.23.1)
+      pinia:
+        specifier: ^2.0
+        version: 2.3.1(typescript@6.0.3)(vue@3.5.44(typescript@6.0.3))
+      vue:
+        specifier: ~3.5.44
+        version: 3.5.44(typescript@6.0.3)
+      vue-router:
+        specifier: ^4.3
+        version: 4.6.4(vue@3.5.44(typescript@6.0.3))
+      vuedraggable:
+        specifier: ^4.1.0
+        version: 4.1.0(vue@3.5.44(typescript@6.0.3))
+      zod:
+        specifier: ~4.6.7
+        version: 4.6.7
+    devDependencies:
+      drizzle-kit:
+        specifier: ~0.31.11
+        version: 0.31.11
+
+  packages/time-series:
+    dependencies:
+      '@lyvely/calendar-plan':
+        specifier: workspace:*
+        version: link:../calendar-plan
+      '@lyvely/core':
+        specifier: workspace:*
+        version: link:../core
+      '@lyvely/dates':
+        specifier: workspace:*
+        version: link:../dates
       '@lyvely/ui':
         specifier: workspace:*
         version: link:../ui

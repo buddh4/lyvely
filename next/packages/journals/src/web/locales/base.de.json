@@ -1,0 +1,41 @@
+{
+  "journals": {
+    "profile_drawer": {
+      "title": "Journals"
+    },
+    "calendar-plan": {
+      "empty": "Create Your First Journal!"
+    },
+    "title": "Journals",
+    "name": "Journal",
+    "stream_entry": {
+      "text": "New journal item"
+    },
+    "create": {
+      "title": "Create Journal Item"
+    },
+    "edit": {
+      "title": "Edit Journal Item"
+    },
+    "feature": {
+      "title": "Journals"
+    },
+    "fields": {
+      "title": "Title",
+      "interval": "Plan",
+      "max": "Max",
+      "min": "Min",
+      "optimal": "Optimal",
+      "score": "Score ★",
+      "text": "Description"
+    },
+    "permissions": {
+      "journal": {
+        "create": {
+          "name": "Journale erstellen",
+          "description": "Erlaubt Benutzern, Journale zu erstellen."
+        }
+      }
+    }
+  }
+}

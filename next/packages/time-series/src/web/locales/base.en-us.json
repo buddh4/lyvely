@@ -1,0 +1,32 @@
+{
+  "time-series": {
+    "input_types": {
+      "checkbox": "Checkboxes",
+      "range": "Range",
+      "spinner": "Spinner",
+      "timer": "Timer",
+      "dropdown": "Dropdown",
+      "radio": "Radio"
+    },
+    "value_types": {
+      "number": "Number",
+      "text": "Text",
+      "selection": "Selection",
+      "timer": "Timer"
+    },
+    "fields": {
+      "max": "Max",
+      "min": "Min",
+      "optimal": "Optimal",
+      "score": "Score ★"
+    },
+    "labels": {
+      "add_option": "Add Option",
+      "allowOther": "Add \"Other\"",
+      "other": "Other",
+      "other_placeholder": "Other value",
+      "text_placeholder": "Write something..."
+    },
+    "timer_score_info": "The score is awarded for each achieved min, optimal, max result."
+  }
+}

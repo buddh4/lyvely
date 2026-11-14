@@ -15,7 +15,10 @@
     "vue": "~3.5.44",
     "@lyvely/calendar-plan": "workspace:*",
     "@lyvely/milestones": "workspace:*",
-    "@lyvely/tasks": "workspace:*"
+    "@lyvely/tasks": "workspace:*",
+    "@lyvely/time-series": "workspace:*",
+    "@lyvely/habits": "workspace:*",
+    "@lyvely/journals": "workspace:*"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "~6.0.10",

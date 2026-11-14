@@ -11,5 +11,8 @@ module.exports = {
     '../../packages/calendar-plan/src/web/**/*.{vue,ts}',
     '../../packages/milestones/src/web/**/*.{vue,ts}',
     '../../packages/tasks/src/web/**/*.{vue,ts}',
+    '../../packages/time-series/src/web/**/*.{vue,ts}',
+    '../../packages/habits/src/web/**/*.{vue,ts}',
+    '../../packages/journals/src/web/**/*.{vue,ts}',
   ],
 };

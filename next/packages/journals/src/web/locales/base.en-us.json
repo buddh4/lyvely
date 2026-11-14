@@ -1,0 +1,69 @@
+{
+  "journals": {
+    "title": "Journals",
+    "name": "Journal",
+    "profile_drawer": {
+      "title": "Journals"
+    },
+    "calendar-plan": {
+      "empty-create": "Create Your First Journal!",
+      "empty": "No Journals Found!"
+    },
+    "charts": {
+      "value": {
+        "label": "Journal Value",
+        "info": "Visualizes the progression of a journal value over time."
+      }
+    },
+    "stream_entry": {
+      "text": "New journal item"
+    },
+    "create": {
+      "title": "Create Journal Item"
+    },
+    "edit": {
+      "title": "Edit Journal Item"
+    },
+    "features": {
+      "journals": {
+        "name": "Journals",
+        "description": "If disabled, the Journals view and content type will be unavailable."
+      }
+    },
+    "journal": {
+      "manage": {
+        "name": "Manage Journals",
+        "description": "Allows users to read, write, delete and manage journals."
+      },
+      "write": {
+        "name": "Write Journals",
+        "description": "Allows users to update journals."
+      },
+      "delete": {
+        "name": "Delete Journals",
+        "description": "Allows users to delete & archive journals."
+      },
+      "create": {
+        "name": "Create Journals",
+        "description": "Allows users to create journals."
+      }
+    },
+    "fields": {
+      "title": "Title",
+      "interval": "Plan",
+      "max": "Max",
+      "min": "Min",
+      "optimal": "Optimal",
+      "score": "Score ★",
+      "text": "Description"
+    },
+    "permissions": {
+      "journal": {
+        "create": {
+          "name": "Create Journals",
+          "description": "Allows users to create journals."
+        }
+      }
+    }
+  }
+}

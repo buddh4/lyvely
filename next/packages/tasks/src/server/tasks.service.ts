@@ -1,5 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm';
-import { toTimingId } from '@lyvely/dates';
+import { workspaceTimingId } from '@lyvely/calendar-plan/server';
 import {
   addScore,
   setContentParts,
@@ -76,8 +76,7 @@ async function saveUserState(
 
 /** The period of the task's interval containing `date`, in the workspace's calendar. */
 export function taskTimingId(task: ContentRow, date: string, workspace: WorkspaceRow): string {
-  const { interval } = task.config as TaskConfig;
-  return toTimingId(date, interval, 'en', workspace.settings.calendar);
+  return workspaceTimingId(date, (task.config as TaskConfig).interval, workspace);
 }
 
 /**
