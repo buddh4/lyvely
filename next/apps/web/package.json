@@ -14,7 +14,8 @@
     "reflect-metadata": "^0.2.0",
     "vue": "~3.5.44",
     "@lyvely/calendar-plan": "workspace:*",
-    "@lyvely/milestones": "workspace:*"
+    "@lyvely/milestones": "workspace:*",
+    "@lyvely/tasks": "workspace:*"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "~6.0.10",

@@ -1,0 +1,59 @@
+{
+  "tasks": {
+    "title": "Tasks",
+    "name": "Task",
+    "features": {
+      "tasks": {
+        "name": "Tasks",
+        "description": "If disabled, the Tasks view and content type will be unavailable."
+      },
+      "tasks-activities": {
+        "name": "Activity Tasks",
+        "description": "If disabled, adds a dedicated tasks menu entry."
+      }
+    },
+    "permissions": {
+      "task": {
+        "manage": {
+          "name": "Manage Tasks",
+          "description": "Allows users to read, write, delete and manage tasks."
+        },
+        "write": {
+          "name": "Write Tasks",
+          "description": "Allows users to update tasks."
+        },
+        "delete": {
+          "name": "Delete Tasks",
+          "description": "Allows users to delete & archive tasks."
+        },
+        "create": {
+          "name": "Create Tasks",
+          "description": "Allows users to create tasks."
+        }
+      }
+    },
+    "state": {
+      "done": "Task closed",
+      "undone": "Task open"
+    },
+    "calendar-plan": {
+      "empty-create": "Create Your First Task!",
+      "empty": "No Tasks Found!",
+      "show-more": "Show more",
+      "show-less": "Show less"
+    },
+    "stream_entry": {
+      "text": "New task"
+    },
+    "create": {
+      "title": "Create task"
+    },
+    "edit": {
+      "title": "Edit task"
+    },
+    "buttons": {
+      "close": "Close task",
+      "open": "Reopen task"
+    }
+  }
+}

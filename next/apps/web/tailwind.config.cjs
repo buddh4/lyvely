@@ -10,5 +10,6 @@ module.exports = {
     '../../packages/legal/src/web/**/*.{vue,ts}',
     '../../packages/calendar-plan/src/web/**/*.{vue,ts}',
     '../../packages/milestones/src/web/**/*.{vue,ts}',
+    '../../packages/tasks/src/web/**/*.{vue,ts}',
   ],
 };

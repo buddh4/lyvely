@@ -29,12 +29,24 @@
     "@lyvely/ui": "workspace:*",
     "@lyvely/web": "workspace:*",
     "pinia": "^2.0",
-    "vue": "~3.5.44"
+    "vue": "~3.5.44",
+    "vue-router": "^4.3"
   },
   "peerDependenciesMeta": {
-    "@lyvely/ui": { "optional": true },
-    "@lyvely/web": { "optional": true },
-    "pinia": { "optional": true },
-    "vue": { "optional": true }
+    "@lyvely/ui": {
+      "optional": true
+    },
+    "@lyvely/web": {
+      "optional": true
+    },
+    "pinia": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "vue-router": {
+      "optional": true
+    }
   }
 }

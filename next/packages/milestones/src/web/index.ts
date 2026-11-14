@@ -1,9 +1,11 @@
-import { registerMenuEntry } from '@lyvely/ui';
+import { registerComponentStackEntry, registerMenuEntry } from '@lyvely/ui';
 import {
   LAYOUT_WORKSPACE,
   MENU_WORKSPACE_DRAWER,
   MENU_WORKSPACE_MOBILE_FOOTER,
   registerContentType,
+  STACK_CONTENT_DETAILS_HEAD_ADDITION,
+  type IContentDetailsHeadAdditionStackSpec,
   t,
   translation,
   workspacePath,
@@ -15,6 +17,8 @@ import { ROUTE_MILESTONES_HOME_NAME } from './milestones.constants';
 import { MILESTONES_MODULE_ID, MilestonesFeature, MilestoneType, type MilestoneModel } from '../shared';
 
 export { ROUTE_MILESTONES_HOME_NAME };
+export * from './milestones.store';
+export * from './milestone-relations.store';
 
 /** Milestones planned in intervals, shown in a calendar plan. */
 export const milestonesModule = (): IModule => ({
@@ -72,7 +76,16 @@ export const milestonesModule = (): IModule => ({
           }),
           component: () => import('./components/EditMilestoneModal.vue'),
         },
+        stream: {
+          details: () => import('./components/MilestoneDetails.vue'),
+        },
       },
+    });
+
+    registerComponentStackEntry<IContentDetailsHeadAdditionStackSpec>(STACK_CONTENT_DETAILS_HEAD_ADDITION, {
+      id: 'milestone-chooser',
+      component: () => import('./components/MilestoneDropdown.vue'),
+      sortOrder: 100,
     });
   },
 });

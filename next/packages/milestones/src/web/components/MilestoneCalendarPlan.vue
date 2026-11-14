@@ -6,10 +6,12 @@ import { CalendarPlanner, CalendarPlanFilterNavigation } from '@lyvely/calendar-
 import { LyAlert, LyContentPanel, LyFloatingAddButton, LyIcon } from '@lyvely/ui';
 import { CreateMilestonePermission } from '../../shared';
 import { useMilestoneCalendarPlanStore } from '../milestones.store';
+import { useMilestoneRelationsStore } from '../milestone-relations.store';
 import MilestoneCalendarPlanSection from './MilestoneCalendarPlanSection.vue';
 
 const calendarPlanStore = useMilestoneCalendarPlanStore();
 const { filter, loadModels, startWatch, reset, createItem, isEmpty } = calendarPlanStore;
+const relationsStore = useMilestoneRelationsStore();
 
 usePageStore().setTitle([translate('milestones.title')]);
 
@@ -22,10 +24,12 @@ const createMilestone = () => {
   void createItem();
 };
 
-onBeforeMount(() => loadModels().then(() => (loaded.value = true)));
+onBeforeMount(() => Promise.all([loadModels(), relationsStore.loadRelations()]).then(() => (loaded.value = true)));
 const unwatch = startWatch();
+const unwatchRelations = relationsStore.startWatch();
 onUnmounted(() => {
   unwatch();
+  unwatchRelations();
   void reset();
 });
 </script>

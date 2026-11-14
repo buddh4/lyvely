@@ -1,15 +1,10 @@
 <script lang="ts" setup>
 import { formatTime, msToTime } from '@lyvely/dates';
-import { computed, ref, watch } from 'vue';
-
-// TODO: Move this component to a timers-web package
-interface ITimerModel {
-  calculateTotalSpan(): number;
-  isStarted(): boolean;
-}
+import { isTimerStarted, timerTotal, type Timer } from '@lyvely/core/shared';
+import { computed, onUnmounted, ref, watch } from 'vue';
 
 export interface IProps {
-  model: ITimerModel;
+  model: Timer;
   min?: number;
   optimal?: number;
   max?: number;
@@ -28,30 +23,31 @@ const props = withDefaults(defineProps<IProps>(), {
 });
 
 const emit = defineEmits(['start', 'stop', 'update']);
-const isStarted = computed(() => props.model.isStarted());
+const isStarted = computed(() => isTimerStarted(props.model));
 const showTimerEdit = ref(false);
 const timerEditValue = ref(0);
 
-const timerValue = ref(props.model.calculateTotalSpan());
+const timerValue = ref(timerTotal(props.model));
 const formattedTimerValue = computed(() => formatTime(msToTime(timerValue.value)));
 
 let timerInterval: ReturnType<typeof setInterval>;
 function syncTimerState(start: boolean) {
   if (timerInterval) clearInterval(timerInterval);
+  timerValue.value = timerTotal(props.model);
   if (start) {
     timerInterval = setInterval(() => {
-      if (props.max && timerValue.value + 1000 >= props.max) {
+      if (props.max && timerTotal(props.model) >= props.max) {
         timerValue.value = props.max;
         clearInterval(timerInterval);
         emit('stop');
       } else {
-        timerValue.value += 1000;
+        timerValue.value = timerTotal(props.model);
       }
     }, 1000);
-  } else {
-    timerValue.value = props.model.calculateTotalSpan();
   }
 }
+
+onUnmounted(() => clearInterval(timerInterval));
 
 const textColorClass = computed(() => {
   if (props.min && timerValue.value <= props.min) {
@@ -79,7 +75,8 @@ function submitEditTimer() {
   emit('update', timerEditValue.value);
 }
 
-watch(isStarted, syncTimerState);
+// The timer changes as a whole, e.g. after an update from the server or another session.
+watch(() => props.model, () => syncTimerState(isStarted.value));
 syncTimerState(isStarted.value);
 </script>
 
@@ -93,13 +90,13 @@ syncTimerState(isStarted.value);
       >{{ formattedTimerValue }}</a
     >
     <ly-button
-      v-if="startable && !model.isStarted()"
+      v-if="startable && !isStarted"
       class="flex h-5 w-5 items-center justify-center rounded-full border border-divide bg-main px-0 py-0 text-sm"
       @click="emit('start')">
       <ly-icon name="play" class="w-3 text-primary" />
     </ly-button>
     <ly-button
-      v-if="model.isStarted()"
+      v-if="isStarted"
       class="flex h-5 w-5 items-center justify-center rounded-full border border-divide bg-main px-0 py-0 text-sm"
       @click="emit('stop')">
       <ly-icon name="stop" class="w-3 text-danger" />
