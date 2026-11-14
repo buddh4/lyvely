@@ -10,6 +10,9 @@ import {
 
 export const HABITS_MODULE_ID = 'habits';
 
+/** Chart series type of the values of one habit, see `@lyvely/analytics`. */
+export const HABIT_VALUE_SERIES = 'habit-value';
+
 export const HabitsFeature = defineFeature({
   id: 'habits',
   moduleId: HABITS_MODULE_ID,

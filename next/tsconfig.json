@@ -39,6 +39,8 @@
     "packages/habits/src/server",
     "packages/journals/src/shared",
     "packages/journals/src/server",
+    "packages/analytics/src/shared",
+    "packages/analytics/src/server",
     "apps/*/src",
     "apps/*/test",
     "vitest.config.ts",

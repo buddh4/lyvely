@@ -9,3 +9,4 @@ export const timeSeriesModule = defineModule({
   id: 'time-series',
   migrations: findMigrations(import.meta.url),
 });
+export * from './time-series.charts';

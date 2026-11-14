@@ -18,7 +18,8 @@
     "@lyvely/tasks": "workspace:*",
     "@lyvely/time-series": "workspace:*",
     "@lyvely/habits": "workspace:*",
-    "@lyvely/journals": "workspace:*"
+    "@lyvely/journals": "workspace:*",
+    "@lyvely/analytics": "workspace:*"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "~6.0.10",

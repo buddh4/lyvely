@@ -19,7 +19,8 @@
     "@orpc/server": "~1.16.1",
     "drizzle-orm": "~0.45.4",
     "zod": "~4.6.7",
-    "vuedraggable": "^4.1.0"
+    "vuedraggable": "^4.1.0",
+    "@lyvely/analytics": "workspace:*"
   },
   "devDependencies": {
     "drizzle-kit": "~0.31.11"

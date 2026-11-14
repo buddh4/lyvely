@@ -21,7 +21,8 @@
     "@lyvely/tasks": "workspace:*",
     "@lyvely/time-series": "workspace:*",
     "@lyvely/habits": "workspace:*",
-    "@lyvely/journals": "workspace:*"
+    "@lyvely/journals": "workspace:*",
+    "@lyvely/analytics": "workspace:*"
   },
   "devDependencies": {
     "tsx": "~4.23.15",

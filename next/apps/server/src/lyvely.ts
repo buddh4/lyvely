@@ -6,6 +6,7 @@ import { tasksModule } from '@lyvely/tasks/server';
 import { timeSeriesModule } from '@lyvely/time-series/server';
 import { habitsModule } from '@lyvely/habits/server';
 import { journalsModule } from '@lyvely/journals/server';
+import { analyticsModule } from '@lyvely/analytics/server';
 
 /** The Lyvely distribution: core plus the modules maintained in this repository. */
 export function createApp(options: Omit<LyvelyServerOptions<[]>, 'modules'> = {}) {
@@ -18,6 +19,7 @@ export function createApp(options: Omit<LyvelyServerOptions<[]>, 'modules'> = {}
       timeSeriesModule,
       habitsModule,
       journalsModule,
+      analyticsModule,
     ],
     ...options,
   });

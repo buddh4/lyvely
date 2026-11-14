@@ -12,10 +12,12 @@ import {
 import { CalendarInterval } from '@lyvely/dates';
 import { UserStrategy } from '@lyvely/core/shared';
 import { timeSeriesModule } from '@lyvely/time-series/web';
-import { JOURNALS_MODULE_ID, JournalsFeature, JournalType, type JournalModel } from '../shared';
+import { registerChartSeriesType } from '@lyvely/analytics/web';
+import { JOURNALS_MODULE_ID, JournalsFeature, JournalType, JOURNAL_VALUE_SERIES, type JournalModel } from '../shared';
 
 export const ROUTE_JOURNALS_HOME_NAME = 'Journals';
 export * from './journals.store';
+import { useJournalsClient } from './journals.store';
 
 /** Journals planned in intervals, recording a number, time, text or selection per period. */
 export const journalsModule = (): IModule => ({
@@ -38,6 +40,15 @@ export const journalsModule = (): IModule => ({
     },
   ],
   init: () => {
+    registerChartSeriesType({
+      type: JOURNAL_VALUE_SERIES,
+      label: 'journals.charts.value.label',
+      contentOptions: async (wid) =>
+        (await useJournalsClient().plan({ wid }))
+          .filter(({ config }) => config.valueType === 'number' || config.valueType === 'timer')
+          .map(({ id, content }) => ({ value: id, label: { plain: content.title ?? '' } })),
+    });
+
     for (const [menu, id] of [
       [MENU_WORKSPACE_DRAWER, 'workspace-journals'],
       [MENU_WORKSPACE_MOBILE_FOOTER, 'workspace-journals-footer'],

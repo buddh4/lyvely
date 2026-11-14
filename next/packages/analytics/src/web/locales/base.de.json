@@ -1,0 +1,56 @@
+{
+  "analytics": {
+    "name": "Diagramm",
+    "title": "Analysen",
+    "features": {
+      "analytics": {
+        "name": "Analysen",
+        "description": "Wenn deaktiviert, sind die Analysen und Diagramme nicht verfügbar."
+      }
+    },
+    "permissions": {
+      "chart": {
+        "create": {
+          "name": "Diagramme erstellen",
+          "description": "Erlaubt Benutzern, Diagramme zu erstellen."
+        }
+      }
+    },
+    "messages": {
+      "empty": "Keine Diagramme gefunden!",
+      "empty-create": "Erstelle dein erstes Diagramm!",
+      "empty-series": "Dieses Diagramm hat noch keine Datenreihen.",
+      "series-error": "Diese Datenreihe konnte nicht geladen werden."
+    },
+    "create": {
+      "title": "Diagramm erstellen"
+    },
+    "edit": {
+      "title": "Diagramm bearbeiten"
+    },
+    "ranges": {
+      "7D": "7T",
+      "1M": "1M",
+      "6M": "6M",
+      "1Y": "1J",
+      "3Y": "3J"
+    },
+    "series": {
+      "title": "Datenreihen",
+      "add": "Datenreihe hinzufügen",
+      "type": "Typ",
+      "name": "Name",
+      "chart-type": "Darstellung",
+      "color": "Farbe",
+      "content": "Inhalt",
+      "tags": "Nur Punkte von Inhalten mit diesen Tags",
+      "members": "Nur diese Mitglieder",
+      "line": "Linie",
+      "bar": "Balken",
+      "types": {
+        "workspace-score": "Workspace-Punkte",
+        "user-score": "Punkte pro Mitglied"
+      }
+    }
+  }
+}

@@ -14,5 +14,6 @@ module.exports = {
     '../../packages/time-series/src/web/**/*.{vue,ts}',
     '../../packages/habits/src/web/**/*.{vue,ts}',
     '../../packages/journals/src/web/**/*.{vue,ts}',
+    '../../packages/analytics/src/web/**/*.{vue,ts}',
   ],
 };

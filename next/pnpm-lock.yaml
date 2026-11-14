@@ -84,6 +84,9 @@ importers:
       '@hono/node-server':
         specifier: ~2.1.5
         version: 2.1.5(hono@4.13.14)
+      '@lyvely/analytics':
+        specifier: workspace:*
+        version: link:../../packages/analytics
       '@lyvely/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -130,6 +133,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@lyvely/analytics':
+        specifier: workspace:*
+        version: link:../../packages/analytics
       '@lyvely/calendar-plan':
         specifier: workspace:*
         version: link:../../packages/calendar-plan
@@ -185,6 +191,42 @@ importers:
       vue-tsc:
         specifier: ~3.3.14
         version: 3.3.14(typescript@6.0.3)
+
+  packages/analytics:
+    dependencies:
+      '@lyvely/core':
+        specifier: workspace:*
+        version: link:../core
+      '@lyvely/dates':
+        specifier: workspace:*
+        version: link:../dates
+      '@lyvely/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@lyvely/web':
+        specifier: workspace:*
+        version: link:../web
+      '@orpc/server':
+        specifier: ~1.16.1
+        version: 1.16.1(ws@8.22.1)
+      drizzle-orm:
+        specifier: ~0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.5.14)(@types/pg@8.23.1)(pg@8.23.1)
+      echarts:
+        specifier: ^5.5
+        version: 5.6.0
+      pinia:
+        specifier: ^2.0
+        version: 2.3.1(typescript@6.0.3)(vue@3.5.44(typescript@6.0.3))
+      vue:
+        specifier: ~3.5.44
+        version: 3.5.44(typescript@6.0.3)
+      vue-router:
+        specifier: ^4.3
+        version: 4.6.4(vue@3.5.44(typescript@6.0.3))
+      zod:
+        specifier: ~4.6.7
+        version: 4.6.7
 
   packages/calendar-plan:
     dependencies:
@@ -285,6 +327,9 @@ importers:
 
   packages/habits:
     dependencies:
+      '@lyvely/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@lyvely/calendar-plan':
         specifier: workspace:*
         version: link:../calendar-plan
@@ -324,6 +369,9 @@ importers:
 
   packages/journals:
     dependencies:
+      '@lyvely/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@lyvely/calendar-plan':
         specifier: workspace:*
         version: link:../calendar-plan
@@ -559,6 +607,9 @@ importers:
 
   packages/time-series:
     dependencies:
+      '@lyvely/analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@lyvely/calendar-plan':
         specifier: workspace:*
         version: link:../calendar-plan
@@ -3951,6 +4002,9 @@ packages:
   eastasianwidth@0.2.0:
     resolution: {integrity: sha512-I88TYZWc9XiYHRQ4/3c5rjjfgkjhLyW2luGIheGERbNQ6OY7yTybanSpDXZa8y7VUP9YmDcYa+eyq4ca7iLqWA==}
 
+  echarts@5.6.0:
+    resolution: {integrity: sha512-oTbVTsXfKuEhxftHqL5xprgLoc0k7uScAwtryCgWF6hPYFLRwOUHiFmHGCBKP5NPFNkDVopOieyUqYGH8Fa3kA==}
+
   ee-first@1.1.1:
     resolution: {integrity: sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==}
 
@@ -6920,6 +6974,9 @@ packages:
       unrun:
         optional: true
 
+  tslib@2.3.0:
+    resolution: {integrity: sha512-N82ooyxVNm6h1riLCoyS9e3fuJ3AMG2zIZs2Gd1ATcSFjSA23Q0fzjjZeh0jbJvWVDZ0cJT8yaNNaaXHzueNjg==}
+
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
@@ -7430,6 +7487,9 @@ packages:
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
+  zrender@5.6.1:
+    resolution: {integrity: sha512-OFXkDJKcrlx5su2XbzJvj/34Q3m6PvyCZkVPHGYpcCJ52ek4U/ymZyfuV1nKE23AyBJ51E/6Yr0mhZ7xGTO4ag==}
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -11394,6 +11454,11 @@ snapshots:
 
   eastasianwidth@0.2.0: {}
 
+  echarts@5.6.0:
+    dependencies:
+      tslib: 2.3.0
+      zrender: 5.6.1
+
   ee-first@1.1.1: {}
 
   electron-to-chromium@1.5.472: {}
@@ -14776,6 +14841,8 @@ snapshots:
       - oxc-resolver
       - vue-tsc
 
+  tslib@2.3.0: {}
+
   tslib@2.9.1: {}
 
   tsx@4.23.15:
@@ -15363,5 +15430,9 @@ snapshots:
       yuku-core: 0.19.0
 
   zod@4.6.7: {}
+
+  zrender@5.6.1:
+    dependencies:
+      tslib: 2.3.0
 
   zwitch@2.0.4: {}

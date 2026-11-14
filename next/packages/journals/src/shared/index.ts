@@ -4,6 +4,9 @@ import { normalizeTimeSeriesConfig, TimeSeriesSettingsShape, type TimeSeriesConf
 
 export const JOURNALS_MODULE_ID = 'journals';
 
+/** Chart series type of the values of one journal, see `@lyvely/analytics`. */
+export const JOURNAL_VALUE_SERIES = 'journal-value';
+
 export const JournalsFeature = defineFeature({
   id: 'journals',
   moduleId: JOURNALS_MODULE_ID,

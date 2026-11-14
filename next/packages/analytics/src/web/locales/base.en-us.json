@@ -1,0 +1,56 @@
+{
+  "analytics": {
+    "name": "Chart",
+    "title": "Analytics",
+    "features": {
+      "analytics": {
+        "name": "Analytics",
+        "description": "If disabled, the Analytics view and charts will be unavailable."
+      }
+    },
+    "permissions": {
+      "chart": {
+        "create": {
+          "name": "Create Charts",
+          "description": "Allows users to create charts."
+        }
+      }
+    },
+    "messages": {
+      "empty": "No Charts Found!",
+      "empty-create": "Create Your First Chart!",
+      "empty-series": "This chart has no series yet.",
+      "series-error": "Could not load this series."
+    },
+    "create": {
+      "title": "Create Chart"
+    },
+    "edit": {
+      "title": "Edit Chart"
+    },
+    "ranges": {
+      "7D": "7D",
+      "1M": "1M",
+      "6M": "6M",
+      "1Y": "1Y",
+      "3Y": "3Y"
+    },
+    "series": {
+      "title": "Series",
+      "add": "Add Series",
+      "type": "Type",
+      "name": "Name",
+      "chart-type": "Chart",
+      "color": "Color",
+      "content": "Content",
+      "tags": "Only points of content with these tags",
+      "members": "Only these members",
+      "line": "Line",
+      "bar": "Bar",
+      "types": {
+        "workspace-score": "Workspace Score",
+        "user-score": "Score per Member"
+      }
+    }
+  }
+}

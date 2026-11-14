@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, or } from 'drizzle-orm';
+import { and, between, eq, gte, inArray, isNull, or, sql, sum } from 'drizzle-orm';
 import { content, fail, ok, type ContentRow, type Db, type Result, type WorkspaceRow } from '@lyvely/core/server';
 import { roleLevel, UserStrategy, type WorkspaceRole } from '@lyvely/core/shared';
 import { workspaceTimingId, workspaceTimingIds } from '@lyvely/calendar-plan/server';
@@ -120,4 +120,30 @@ export async function upsertDataPoint(
 
 export async function deleteDataPoints(db: Db, cid: string): Promise<void> {
   await db.delete(dataPoints).where(eq(dataPoints.cid, cid));
+}
+
+/** Numbers as they are, timers in minutes; other value types have no number. */
+const numericSql = sql<number>`case ${dataPoints.valueType}
+  when 'number' then (${dataPoints.value} #>> '{}')::numeric
+  when 'timer' then (${dataPoints.value} ->> 'ms')::numeric / 60000
+end`;
+
+/** Sums the numeric values of content per bucket, by day or by month. `uid` selects a per-user series. */
+export async function sumDataPoints(
+  db: Db,
+  query: { cid: string; uid: string | null; from: string; to: string; daily: boolean }
+): Promise<{ bucket: string; value: number | string | null }[]> {
+  // Inlined, so the select and GROUP BY are the same expression; a parameter would differ per occurrence.
+  const bucket = sql<string>`to_char(${dataPoints.date}, ${sql.raw(query.daily ? "'YYYY-MM-DD'" : "'YYYY-MM'")})`;
+  return db
+    .select({ bucket, value: sum(numericSql) })
+    .from(dataPoints)
+    .where(
+      and(
+        eq(dataPoints.cid, query.cid),
+        query.uid ? eq(dataPoints.uid, query.uid) : isNull(dataPoints.uid),
+        between(dataPoints.date, query.from, query.to)
+      )
+    )
+    .groupBy(bucket);
 }

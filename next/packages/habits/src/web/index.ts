@@ -12,10 +12,12 @@ import {
 import { CalendarInterval } from '@lyvely/dates';
 import { UserStrategy } from '@lyvely/core/shared';
 import { timeSeriesModule } from '@lyvely/time-series/web';
-import { HABITS_MODULE_ID, HabitsFeature, HabitType, type HabitModel } from '../shared';
+import { registerChartSeriesType } from '@lyvely/analytics/web';
+import { HABITS_MODULE_ID, HabitsFeature, HabitType, HABIT_VALUE_SERIES, type HabitModel } from '../shared';
 
 export const ROUTE_HABITS_HOME_NAME = 'Habits';
 export * from './habits.store';
+import { useHabitsClient } from './habits.store';
 
 /** Habits planned in intervals, with a value per period. */
 export const habitsModule = (): IModule => ({
@@ -38,6 +40,15 @@ export const habitsModule = (): IModule => ({
     },
   ],
   init: () => {
+    registerChartSeriesType({
+      type: HABIT_VALUE_SERIES,
+      label: 'habits.charts.value.label',
+      contentOptions: async (wid) =>
+        (await useHabitsClient().plan({ wid }))
+          .filter(({ config }) => config.valueType === 'number' || config.valueType === 'timer')
+          .map(({ id, content }) => ({ value: id, label: { plain: content.title ?? '' } })),
+    });
+
     for (const [menu, id] of [
       [MENU_WORKSPACE_DRAWER, 'workspace-habits'],
       [MENU_WORKSPACE_MOBILE_FOOTER, 'workspace-habits-footer'],
