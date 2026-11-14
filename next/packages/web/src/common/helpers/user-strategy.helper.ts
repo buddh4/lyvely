@@ -1,9 +1,9 @@
-import { UserAssignmentStrategy } from '@lyvely/legacy-interface';
+import { UserStrategy } from '@lyvely/core/shared';
 import { ISelectOptions } from '@lyvely/ui';
 
 export function getUserStrategyOptions(): ISelectOptions {
   return [
-    { value: UserAssignmentStrategy.Shared, label: `common.user-strategy.shared` },
-    { value: UserAssignmentStrategy.PerUser, label: `common.user-strategy.per-user` },
+    { value: `${UserStrategy.Shared}`, label: `common.user-strategy.shared` },
+    { value: `${UserStrategy.PerUser}`, label: `common.user-strategy.per-user` },
   ];
 }

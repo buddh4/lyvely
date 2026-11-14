@@ -180,6 +180,8 @@ export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceR
     type: workspace.type,
     visibility: roleOfLevel(workspace.visibility),
     role,
+    /** Sum of the points earned in the workspace. */
+    score: workspace.score,
     /** Ids of enabled features. */
     features: platform
       .listFeatures()

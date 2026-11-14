@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { CalendarInterval } from '@lyvely/dates';
-import { defineContentType, defineFeature, definePermission, type ModelOf } from '@lyvely/core/shared';
+import {
+  defineContentType,
+  defineFeature,
+  definePermission,
+  type ModelOf,
+  type WorkspaceLiveEvent,
+} from '@lyvely/core/shared';
 import { CalendarIntervalInput, type CalendarPlanConfig } from '@lyvely/calendar-plan/shared';
 
 export const MILESTONES_MODULE_ID = 'milestones';
@@ -42,3 +48,21 @@ export const MilestoneType = defineContentType({
 });
 
 export type MilestoneModel = ModelOf<typeof MilestoneType>;
+
+/** Content related to a milestone, with its progress as the viewer sees it. */
+export interface MilestoneRelation {
+  mid: string;
+  cid: string;
+  type: string;
+  title: string | null;
+  text: string | null;
+  /** 0 to 1; missing for content without progress. */
+  progress?: number;
+}
+
+/** Published to the workspace when content is assigned to a milestone or removed from it. */
+export interface MilestoneRelationChangedEvent extends WorkspaceLiveEvent {
+  kind: 'milestones.relationChanged';
+  cid: string;
+  mid: string | null;
+}

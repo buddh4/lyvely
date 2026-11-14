@@ -89,7 +89,7 @@ export function toProfileWithRelations(
     name: profile.name,
     handle: profile.handle,
     description: '',
-    score: 0,
+    score: profile.score,
     type: profile.type === 'group' ? ProfileType.Group : ProfileType.User,
     archived: false,
     hasOrg: false,
@@ -126,7 +126,7 @@ export function toRelationInfo(profile: V2Profile): ProfileRelationInfo {
     id: profile.id,
     guid: profile.id,
     name: profile.name,
-    score: 0,
+    score: profile.score,
     type: profile.type === 'group' ? ProfileType.Group : ProfileType.User,
     relations: [{ type: 'Membership', role: profile.role as ProfileRelationRole }],
   } as any);

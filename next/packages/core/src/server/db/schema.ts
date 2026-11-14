@@ -6,3 +6,4 @@ export { content } from '../content/content.tables';
 export { invitations } from '../invitations/invitations.tables';
 export { tags } from '../tags/tags.tables';
 export { notifications } from '../notifications/notifications.tables';
+export { scoreEntries } from '../scores/scores.tables';

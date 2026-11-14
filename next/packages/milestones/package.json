@@ -14,7 +14,9 @@
     "@lyvely/core": "workspace:*",
     "@lyvely/dates": "workspace:*",
     "zod": "~4.6.7",
-    "vuedraggable": "^4.1.0"
+    "vuedraggable": "^4.1.0",
+    "@orpc/server": "~1.16.1",
+    "drizzle-orm": "~0.45.4"
   },
   "peerDependencies": {
     "@lyvely/ui": "workspace:*",
@@ -35,5 +37,11 @@
     "vue": {
       "optional": true
     }
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate --name"
+  },
+  "devDependencies": {
+    "drizzle-kit": "~0.31.11"
   }
 }

@@ -1,0 +1,146 @@
+import { and, eq, inArray } from 'drizzle-orm';
+import { toTimingId } from '@lyvely/dates';
+import {
+  addScore,
+  setContentParts,
+  toContentModel,
+  type ContentRow,
+  type Db,
+  type SessionUser,
+  type WorkspaceContext,
+  type WorkspaceRow,
+} from '@lyvely/core/server';
+import { emptyTimer, isTimerStarted, stopTimer, UserStrategy, type Timer } from '@lyvely/core/shared';
+import { getTaskDone, type TaskConfig, type TaskDoneResult, type TaskModel, type TaskState, type TaskUserState } from '../shared';
+import { taskUserStates, type TaskUserStateRow } from './tasks.tables';
+
+type TaskContext = WorkspaceContext & { user: SessionUser };
+
+/** Identifies a user's state of a task. */
+interface UserStateKey {
+  wid: string;
+  oid: string | null;
+  cid: string;
+  uid: string;
+}
+
+const toUserState = (cid: string, row?: TaskUserStateRow): TaskUserState => ({
+  cid,
+  done: row?.doneTid ?? null,
+  timer: row?.timer ?? emptyTimer(),
+});
+
+const keyOf = (context: TaskContext, task: ContentRow): UserStateKey => ({
+  wid: context.workspace.id,
+  oid: context.workspace.oid,
+  cid: task.id,
+  uid: context.user.id,
+});
+
+/** The user's own states of the tasks of a workspace. */
+export async function listUserStates(db: Db, query: { wid: string; uid: string; cids?: string[] }): Promise<TaskUserState[]> {
+  const rows = await db
+    .select()
+    .from(taskUserStates)
+    .where(
+      and(
+        eq(taskUserStates.wid, query.wid),
+        eq(taskUserStates.uid, query.uid),
+        query.cids ? inArray(taskUserStates.cid, query.cids) : undefined
+      )
+    );
+  return rows.map((row) => toUserState(row.cid, row));
+}
+
+async function findUserState(db: Db, cid: string, uid: string): Promise<TaskUserStateRow | undefined> {
+  const [row] = await db
+    .select()
+    .from(taskUserStates)
+    .where(and(eq(taskUserStates.cid, cid), eq(taskUserStates.uid, uid)))
+    .limit(1);
+  return row;
+}
+
+async function saveUserState(
+  db: Db,
+  key: UserStateKey,
+  changes: Partial<Pick<TaskUserStateRow, 'doneTid' | 'doneAt' | 'timer'>>
+): Promise<TaskUserState> {
+  const [row] = await db
+    .insert(taskUserStates)
+    .values({ ...key, ...changes })
+    .onConflictDoUpdate({ target: [taskUserStates.cid, taskUserStates.uid], set: changes })
+    .returning();
+  return toUserState(key.cid, row);
+}
+
+/** The period of the task's interval containing `date`, in the workspace's calendar. */
+export function taskTimingId(task: ContentRow, date: string, workspace: WorkspaceRow): string {
+  const { interval } = task.config as TaskConfig;
+  return toTimingId(date, interval, 'en', workspace.settings.calendar);
+}
+
+/**
+ * Closes a task for the period containing `date`, or opens it again. A shared task changes for everyone, a per-user
+ * task only for the viewer. Closing stops the viewer's timer. The task's score is added when it gets closed and
+ * taken back when it gets opened.
+ */
+export async function setTaskDone(
+  context: TaskContext,
+  task: ContentRow,
+  date: string,
+  done: boolean
+): Promise<{ result: TaskDoneResult; userState?: TaskUserState }> {
+  const { db, workspace, user } = context;
+  const config = task.config as TaskConfig;
+  const key = keyOf(context, task);
+  const current = await findUserState(db, task.id, user.id);
+  const wasDone = !!getTaskDone(toContentModel(task) as TaskModel, toUserState(task.id, current));
+  const tid = done ? taskTimingId(task, date, workspace) : null;
+  const timer = done && current && isTimerStarted(current.timer) ? { timer: stopTimer(current.timer) } : {};
+  let userState: TaskUserState | undefined;
+
+  if (config.userStrategy === UserStrategy.PerUser) {
+    userState = await saveUserState(db, key, { doneTid: tid, doneAt: done ? new Date() : null, ...timer });
+  } else {
+    const state = task.state as TaskState;
+    const at = new Date().toISOString();
+    await setContentParts<string, TaskConfig, TaskState>(context, task, {
+      state: { ...state, done: tid ? { tid, uid: user.id, at } : null },
+    });
+    if (timer.timer) userState = await saveUserState(db, key, timer);
+  }
+
+  let score = workspace.score;
+  if (wasDone !== done && config.score) {
+    const points = done ? config.score : -config.score;
+    score = await addScore(db, { wid: workspace.id, oid: workspace.oid, uid: user.id, cid: task.id, points, date });
+  }
+
+  return { result: { done: tid, score }, userState };
+}
+
+/** Changes the viewer's timer of a task. */
+export async function changeTaskTimer(
+  context: TaskContext,
+  task: ContentRow,
+  change: (timer: Timer) => Timer
+): Promise<TaskUserState> {
+  const current = await findUserState(context.db, task.id, context.user.id);
+  return saveUserState(context.db, keyOf(context, task), { timer: change(current?.timer ?? emptyTimer()) });
+}
+
+/** Whether the viewer closed each task, as milestone progress: 1 if closed, 0 if open. */
+export async function getTasksProgress(db: Db, tasks: ContentRow[], uid: string | null): Promise<Map<string, number>> {
+  const states = uid && tasks.length
+    ? await listUserStates(db, { wid: tasks[0]!.wid, uid, cids: tasks.map((task) => task.id) })
+    : [];
+  const byCid = new Map(states.map((state) => [state.cid, state]));
+  return new Map(
+    tasks.map((task) => [task.id, getTaskDone(toContentModel(task) as TaskModel, byCid.get(task.id)) ? 1 : 0])
+  );
+}
+
+export async function deleteUserStates(db: Db, cid: string): Promise<void> {
+  await db.delete(taskUserStates).where(eq(taskUserStates.cid, cid));
+}

@@ -99,6 +99,9 @@ importers:
       '@lyvely/milestones':
         specifier: workspace:*
         version: link:../../packages/milestones
+      '@lyvely/tasks':
+        specifier: workspace:*
+        version: link:../../packages/tasks
       hono:
         specifier: ~4.13.14
         version: 4.13.14
@@ -383,6 +386,12 @@ importers:
       '@lyvely/web':
         specifier: workspace:*
         version: link:../web
+      '@orpc/server':
+        specifier: ~1.16.1
+        version: 1.16.1(ws@8.22.1)
+      drizzle-orm:
+        specifier: ~0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.5.14)(@types/pg@8.23.1)(pg@8.23.1)
       pinia:
         specifier: ^2.0
         version: 2.3.1(typescript@6.0.3)(vue@3.5.44(typescript@6.0.3))
@@ -395,6 +404,53 @@ importers:
       zod:
         specifier: ~4.6.7
         version: 4.6.7
+    devDependencies:
+      drizzle-kit:
+        specifier: ~0.31.11
+        version: 0.31.11
+
+  packages/tasks:
+    dependencies:
+      '@lyvely/calendar-plan':
+        specifier: workspace:*
+        version: link:../calendar-plan
+      '@lyvely/core':
+        specifier: workspace:*
+        version: link:../core
+      '@lyvely/dates':
+        specifier: workspace:*
+        version: link:../dates
+      '@lyvely/milestones':
+        specifier: workspace:*
+        version: link:../milestones
+      '@lyvely/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@lyvely/web':
+        specifier: workspace:*
+        version: link:../web
+      '@orpc/server':
+        specifier: ~1.16.1
+        version: 1.16.1(ws@8.22.1)
+      drizzle-orm:
+        specifier: ~0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.5.14)(@types/pg@8.23.1)(pg@8.23.1)
+      pinia:
+        specifier: ^2.0
+        version: 2.3.1(typescript@6.0.3)(vue@3.5.44(typescript@6.0.3))
+      vue:
+        specifier: ~3.5.44
+        version: 3.5.44(typescript@6.0.3)
+      vuedraggable:
+        specifier: ^4.1.0
+        version: 4.1.0(vue@3.5.44(typescript@6.0.3))
+      zod:
+        specifier: ~4.6.7
+        version: 4.6.7
+    devDependencies:
+      drizzle-kit:
+        specifier: ~0.31.11
+        version: 0.31.11
 
   packages/ui:
     dependencies:

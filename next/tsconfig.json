@@ -31,6 +31,8 @@
     "packages/calendar-plan/src/server",
     "packages/milestones/src/shared",
     "packages/milestones/src/server",
+    "packages/tasks/src/shared",
+    "packages/tasks/src/server",
     "apps/*/src",
     "apps/*/test",
     "vitest.config.ts",

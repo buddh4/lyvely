@@ -7,3 +7,5 @@ export * from './content';
 export * from './live';
 export * from './core-permissions';
 export * from './live-sync';
+export * from './timer';
+export * from './user-strategy';

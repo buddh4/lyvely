@@ -5,6 +5,9 @@ import type { WorkspaceRole } from './roles';
 
 export const zId = z.uuid();
 
+/** A calendar day as `YYYY-MM-DD`, e.g. the day a task was done on in the viewer's calendar. */
+export const zDate = z.iso.date();
+
 /** Metadata of a content entry, in the shape v1's `ContentMetadataModel` used. */
 export interface ContentMeta {
   createdBy: string;

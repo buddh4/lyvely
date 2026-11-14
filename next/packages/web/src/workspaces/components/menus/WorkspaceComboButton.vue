@@ -7,12 +7,20 @@ import { getScaledProgress } from '@lyvely/legacy-interface';
 import { LyDropdown } from '@lyvely/ui';
 import WorkspaceAvatar from '../WorkspaceAvatar.vue';
 import { t } from '../../../i18n';
+import { useLiveWorkspaces } from '../../../live/composables/use-live-entities';
 
 const workspaceStore = useWorkspaceStore();
 const pageStore = usePageStore();
 
 const { toggleSidebar } = pageStore;
-const score = computed(() => workspaceStore.workspace?.score ?? 0);
+const liveWorkspaces = useLiveWorkspaces();
+// The live model follows score changes; visitors aren't members, so they see the score the workspace loaded with.
+const score = computed(
+  () =>
+    liveWorkspaces.value.find((workspace) => workspace.id === workspaceStore.workspace?.id)?.score ??
+    workspaceStore.workspace?.score ??
+    0
+);
 const formattedScore = computed(() => {
   if (!score.value) return 0;
 

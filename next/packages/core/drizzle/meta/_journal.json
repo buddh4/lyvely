@@ -127,6 +127,13 @@
       "when": 1794148892850,
       "tag": "0017_content-sort-order",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794150767550,
+      "tag": "0018_workspace-scores",
+      "breakpoints": true
     }
   ]
 }

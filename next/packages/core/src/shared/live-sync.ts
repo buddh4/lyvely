@@ -26,6 +26,7 @@ export interface LiveWorkspaceModel {
   type: 'user' | 'group';
   visibility: WorkspaceRole;
   role: WorkspaceRole;
+  score: number;
   features: string[];
   permissions: string[];
 }

@@ -1,4 +1,4 @@
-import { index, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { index, integer, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { baseColumns } from '../db/columns';
 import { users } from '../users/users.tables';
 import type { CalendarPreferences, MembershipRole, WorkspaceRole } from '@/shared';
@@ -25,6 +25,8 @@ export const workspaces = pgTable(
     /** Type of the uploaded avatar image, see `setAvatar`. */
     avatarType: text('avatar_type'),
     avatarUpdatedAt: timestamp('avatar_updated_at', { withTimezone: true }),
+    /** Sum of the points earned in the workspace, see `addScore`. */
+    score: integer('score').notNull().default(0),
     ownerId: uuid('owner_id')
       .notNull()
       .references(() => users.id),
