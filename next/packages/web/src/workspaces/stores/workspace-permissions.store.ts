@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia';
 import { ref, toRaw } from 'vue';
 import type { WorkspaceRole } from '@lyvely/core/shared';
-import { getGrantedPermissions, v2 } from '@lyvely/legacy-interface';
+import { getGrantedPermissions } from '@lyvely/legacy-interface';
+import { v2 } from '../../core';
 import { useWorkspaceStore } from './workspace.store';
 import { useGlobalDialogStore } from '../../core';
 

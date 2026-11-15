@@ -1,14 +1,10 @@
 import { defineStore } from 'pinia';
 import { LoginInput } from '@lyvely/core/shared';
 import { createI18nValidator } from '../../i18n';
-import { loadingStatus, useStatus } from '../../core';
+import { getErrorReason, getFieldErrors, isRpcError, loadingStatus, useStatus, v2 } from '../../core';
 import { reactive, ref } from 'vue';
 import { RouteLocationRaw } from 'vue-router';
 import { useAuthStore } from './auth.store';
-import {
-  UnauthorizedServiceException,
-  useAuthClient,
-} from '@lyvely/legacy-interface';
 import { useVerifyRegistrationEmailStore } from '../../user-registration/stores';
 
 const emptyLogin = () => ({ email: '', password: '', remember: false });
@@ -16,7 +12,6 @@ const emptyLogin = () => ({ email: '', password: '', remember: false });
 export const useLoginStore = defineStore('user-login', () => {
   const status = useStatus();
   const authStore = useAuthStore();
-  const authClient = useAuthClient();
   const loginModel = ref(emptyLogin());
   const stage = ref<'email' | 'password'>('email');
   const validator = reactive(createI18nValidator(LoginInput, loginModel.value));
@@ -24,8 +19,8 @@ export const useLoginStore = defineStore('user-login', () => {
   async function login(): Promise<RouteLocationRaw | false> {
     if (!(await validator.validate())) return false;
 
-    return loadingStatus(authClient.login(LoginInput.parse(loginModel.value)), status, validator as any)
-      .then(authStore.handleLogin)
+    return loadingStatus(v2().core.auth.login(LoginInput.parse(loginModel.value)), status)
+      .then(() => authStore.handleLogin())
       .then(() => ({ path: '/' }))
       .catch(handleLoginError);
   }
@@ -38,12 +33,9 @@ export const useLoginStore = defineStore('user-login', () => {
   }
 
   const handleLoginError = async (err: any) => {
-    if (!(err instanceof UnauthorizedServiceException)) {
-      return false;
-    }
-
-    if (err.data?.reason !== 'email_not_verified') {
-      status.setError('auth.login.errors.invalid_input');
+    if (getErrorReason(err) !== 'email_not_verified') {
+      // Input the server rejects, e.g. a malformed email, can't belong to an account either.
+      if (isRpcError(err, 'UNAUTHORIZED') || getFieldErrors(err)) status.setError('auth.login.errors.invalid_input');
       return false;
     }
 

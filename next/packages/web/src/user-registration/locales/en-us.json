@@ -10,9 +10,6 @@
       "text": "We've sent a verification email to: {email}",
       "subtext": "Click the link in your email to activate your account."
     },
-    "errors": {
-      "email_unique": "asdf"
-    },
     "fields": {
       "displayName": "Name",
       "password": "Password",

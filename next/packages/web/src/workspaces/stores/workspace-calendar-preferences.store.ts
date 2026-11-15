@@ -1,7 +1,7 @@
 import { defineStore, storeToRefs } from 'pinia';
 import { useCalendarPreferences } from '../../common';
+import { v2 } from '../../core';
 import { useWorkspaceStore } from './workspace.store';
-import { useProfilesClient } from '@lyvely/legacy-interface';
 
 export const useWorkspaceCalendarPreferencesStore = defineStore(
   'workspace-calendar-preferences',
@@ -10,10 +10,11 @@ export const useWorkspaceCalendarPreferencesStore = defineStore(
     const { locale } = storeToRefs(workspaceStore);
     return useCalendarPreferences({
       locale,
-      client: useProfilesClient(),
       getPreferences: () => workspaceStore.getSetting('calendar'),
-      setSettings: (settings: any) => {
-        workspaceStore.workspace!.settings = settings;
+      save: async (preferences) => {
+        const workspace = workspaceStore.workspace!;
+        const calendar = await v2().core.workspaces.setCalendarPreferences({ wid: workspace.id, ...preferences });
+        workspace.settings = { ...workspace.settings, calendar };
       },
     });
   }

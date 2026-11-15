@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { v2 } from '@lyvely/legacy-interface';
+import { v2 } from '../../core';
 import { useWorkspaceStore } from './workspace.store';
 import { useGlobalDialogStore } from '../../core';
 

@@ -1,19 +1,12 @@
 /* eslint-disable */
 import 'vue-router';
 import { Router } from 'vue-router';
-import { ProfileRelationRole, ProfileVisibilityLevel } from '@lyvely/legacy-interface';
+import { ProfileRelationRole } from '@lyvely/legacy-interface';
 
 declare module '*.vue' {
   import type { DefineComponent } from 'vue';
   const component: DefineComponent<{}, {}, any>;
   export default component;
-}
-
-declare module 'axios' {
-  export interface AxiosRequestConfig {
-    skipAuthRefresh?: boolean;
-    withCaptcha?: boolean;
-  }
 }
 
 export declare global {
@@ -54,7 +47,6 @@ declare module 'vue-router' {
     showMobileFooter?: boolean;
     baseName?: string;
     feature?: string;
-    visibility?: ProfileVisibilityLevel;
     role?: ProfileRelationRole;
     isPublic?: boolean;
     title?: () => string;

@@ -7,7 +7,7 @@ import { ITranslation } from '../../../i18n';
 
 const router = useRouter();
 const workspace = computed(() => useWorkspaceStore().workspace);
-const userName = computed(() => useAuthStore().user?.username);
+const userName = computed(() => useAuthStore().user?.displayName);
 const profileName = computed(() => workspace.value?.name);
 const isWorkspaceRoute = computed(() => router.currentRoute.value.path.startsWith('/p/'));
 

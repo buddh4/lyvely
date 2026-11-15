@@ -7,20 +7,7 @@
         "username": "Username",
         "member-since": "Member since",
         "locale": "Locale",
-        "emails": "Emails",
-        "main_email": "Main email address",
-        "verified_email": "Verified email address",
-        "unverified_email": "Unverified email address",
-        "add_mail": "Add email address"
-      },
-      "add_email": {
-        "title": "Add email address",
-        "fields": {
-          "email": "New email address"
-        }
-      },
-      "verify_email": {
-        "title": "Verify email address"
+        "email": "E-Mail"
       },
       "workspaces": {
         "title": "My account workspaces",

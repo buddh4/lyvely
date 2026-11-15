@@ -1,25 +1,17 @@
 import { defineStore } from 'pinia';
-import { localStorageManager, sessionStorageManager } from '../../core';
+import { localStorageManager, sessionStorageManager, v2, type Account } from '../../core';
 import { usePageStore } from '../../ui';
 import { useI18nStore } from '../../i18n';
 import { computed, nextTick, ref, watch } from 'vue';
-import {
-  ILoginResponse,
-  useAuthClient,
-  UserModel,
-  UserStatus,
-  VisitorMode,
-} from '@lyvely/legacy-interface';
-import { findByPath, queuePromise } from '@lyvely/legacy-common';
+import { get } from 'lodash-es';
 import { useAppConfigStore } from '../../app-config';
 
+/** Set while signed in, so a reload knows to load the account. The session itself is a cookie. */
 export const storedVid = localStorageManager.getStoredValue('visitorId');
 export const logoutToken = localStorageManager.getStoredValue('logoutToken');
 
 export const useAuthStore = defineStore('user-auth', () => {
-  const user = ref<UserModel>();
-  const authClient = useAuthClient();
-  const authTokenExpiration = ref(0);
+  const user = ref<Account>();
   // Unfortunately this is a bit misleading, since visitors are considered as non-authenticated users
   // But per definition all users are visitors
   const visitorId = ref<string | undefined>(<string | undefined>storedVid.getValue());
@@ -27,15 +19,12 @@ export const useAuthStore = defineStore('user-auth', () => {
 
   const isAuthenticated = computed(() => !!visitorId.value);
 
-  async function handleLogin(result: ILoginResponse) {
+  /** Loads the account after the server started a session, e.g. after login or registration. */
+  async function handleLogin() {
     clear();
-    const { user, vid, token_expiration } = result;
-    if (user && vid) {
-      await setUser(user);
-      setVid(vid);
-    }
-
-    authTokenExpiration.value = token_expiration || authTokenExpiration.value;
+    const account = await v2().core.account.get();
+    await setUser(account);
+    setVid(account.id);
   }
 
   function onSwitchAuthState(handler: (isAuthenticated: boolean) => void) {
@@ -44,22 +33,22 @@ export const useAuthStore = defineStore('user-auth', () => {
     });
   }
 
+  /** Rejects with an `UNAUTHORIZED` error if the session expired. */
   async function loadUser() {
-    const { user, token_expiration } = await authClient.loadUser();
-    await setUser(user);
-    authTokenExpiration.value = token_expiration;
-    return user;
+    const account = await v2().core.account.get();
+    await setUser(account);
+    return account;
   }
 
   async function logout(redirect = true) {
     try {
       if (redirect) usePageStore().setShowAppLoader(true);
-      // TODO: If logout request fails we should set an additional header assuring to logout on next valid request
-      await authClient.logout(visitorId.value);
+      await v2().core.auth.logout();
       clear();
     } catch (e) {
       console.error(e);
       clear();
+      // The logout route retries it on the next navigation.
       logoutToken.setValue('1');
     }
 
@@ -70,14 +59,11 @@ export const useAuthStore = defineStore('user-auth', () => {
     }
   }
 
+  /** A user setting by its path, e.g. `calendar.weekStart`. */
   function getSetting<TResult = any>(key: string, defaultValue: TResult): TResult;
   function getSetting<TResult = any>(key: string, defaultValue?: undefined): TResult | undefined;
   function getSetting<TResult = any>(key: string, defaultValue?: TResult): TResult | undefined {
-    return findByPath(user.value?.settings, key, { defaultValue });
-  }
-
-  function isAwaitingEmailVerification() {
-    return user.value?.status === UserStatus.EmailVerification;
+    return get(user.value?.settings, key, defaultValue) as TResult | undefined;
   }
 
   function clear() {
@@ -101,17 +87,20 @@ export const useAuthStore = defineStore('user-auth', () => {
     return visitorId.value;
   }
 
-  async function setUser(authUser: UserModel) {
-    user.value = authUser;
+  /** Users who didn't choose a language or timezone keep the browser's. */
+  async function setUser(account: Account) {
+    user.value = account;
 
-    if (user.value.locale) {
-      await i18nStore.setActiveLocale(user.value.locale);
+    if (account.locale) {
+      await i18nStore.setActiveLocale(account.locale);
     } else {
-      user.value.locale = i18nStore.locale;
+      account.locale = i18nStore.locale;
     }
 
-    if (user.value.timezone) {
-      i18nStore.setTimezone(user.value.timezone);
+    if (account.timezone) {
+      i18nStore.setTimezone(account.timezone);
+    } else {
+      account.timezone = i18nStore.timezone;
     }
   }
 
@@ -123,23 +112,8 @@ export const useAuthStore = defineStore('user-auth', () => {
     return i18nStore.setActiveLocale(locale);
   }
 
-  async function refreshToken() {
-    const authStore = useAuthStore();
-    const { isAuthenticated, visitorId } = useAuthStore();
-    if (!isAuthenticated || !visitorId) return Promise.reject();
-
-    return queuePromise('auth-store-refresh', () => authClient.refresh(visitorId!)).then(
-      ({ token_expiration }) => {
-        authStore.authTokenExpiration = token_expiration;
-      }
-    );
-  }
-
   function isVisitorModeEnabled() {
-    return (
-      useAppConfigStore().getModuleConfig('permissions')?.visitorStrategy.mode ===
-      VisitorMode.Enabled
-    );
+    return !!useAppConfigStore().config?.visitors.enabled;
   }
 
   return {
@@ -149,11 +123,8 @@ export const useAuthStore = defineStore('user-auth', () => {
     setUserLocale,
     hasLogoutToken,
     getSetting,
-    authTokenExpiration,
     isAuthenticated,
     isVisitorModeEnabled,
-    refreshToken,
-    isAwaitingEmailVerification,
     handleLogin,
     logout,
     loadUser,

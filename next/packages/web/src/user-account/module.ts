@@ -1,5 +1,4 @@
 import { userAccountRoutes } from './routes';
-import { USER_ACCOUNT_MODULE_ID } from '@lyvely/legacy-interface';
 import { IModule } from '../core';
 import { registerComponentStackEntries, registerMenuEntries } from '@lyvely/ui';
 import { MENU_ACCOUNT_DRAWER, MENU_ACCOUNT_SETTINGS } from './user-account.constants';
@@ -9,7 +8,7 @@ import { useAuthStore } from '../auth';
 
 export default () => {
   return {
-    id: USER_ACCOUNT_MODULE_ID,
+    id: 'user-account',
     i18n: {
       base: (locale: string) => import(`./locales/base.${locale}.json`),
       'my-account': (locale: string) => import(`./locales/my-account.${locale}.json`),
@@ -28,7 +27,7 @@ export default () => {
         () => ({
           id: 'my-account',
           sortOrder: 1000,
-          moduleId: USER_ACCOUNT_MODULE_ID,
+          moduleId: 'user-account',
           icon: 'account',
           condition: useAuthStore().isAuthenticated,
           text: 'user-account.drawer.my-account',
@@ -39,7 +38,7 @@ export default () => {
         () => ({
           id: 'account-settings',
           sortOrder: 1500,
-          moduleId: USER_ACCOUNT_MODULE_ID,
+          moduleId: 'user-account',
           icon: 'settings',
           condition: useAuthStore().isAuthenticated,
           text: 'user-account.drawer.settings',
@@ -51,14 +50,14 @@ export default () => {
         /*{
           id: 'account-general-settings',
           sortOrder: 1000,
-          moduleId: USER_ACCOUNT_MODULE_ID,
+          moduleId: 'user-account',
           text: 'user-account.settings.general',
           to: { name: 'GeneralAccountSettings' },
         },*/
         {
           id: 'account-i18n-settings',
           sortOrder: 2000,
-          moduleId: USER_ACCOUNT_MODULE_ID,
+          moduleId: 'user-account',
           text: 'user-account.settings.i18n',
           to: { name: 'LanguageAndRegionSettings' },
         },

@@ -8,7 +8,8 @@ import { ISelectOptions, LyListPageSection, LyConfirmButton } from '@lyvely/ui';
 import { getWorkspaceVisibilityOptions } from '../helpers';
 import { UpdateAvatarModal } from '../../avatars';
 import { computed, ref } from 'vue';
-import { AvatarModel, useProfilesClient } from '@lyvely/legacy-interface';
+import { AvatarModel } from '@lyvely/legacy-interface';
+import { v2, type Avatar } from '../../core';
 
 const workspaceStore = useWorkspaceStore();
 const { workspace } = storeToRefs(workspaceStore);
@@ -16,13 +17,13 @@ const updateStore = useUpdateWorkspaceStore();
 const { setUpdateModel, submit, status } = updateStore;
 const { model, validator } = storeToRefs(updateStore);
 const showUpdateAvatarModal = ref(false);
-const client = useProfilesClient();
+const uploadAvatar = (file: File) => v2().core.workspaces.setAvatar({ wid: workspace.value!.id, file });
 
 setUpdateModel(workspace.value!.id, workspace.value!.toEditModel());
 
-const onAvatarUpdate = (avatar: AvatarModel) => {
+const onAvatarUpdate = (avatar: Avatar) => {
   if (!workspace.value) return;
-  workspace.value.avatar = avatar;
+  workspace.value.avatar = new AvatarModel(avatar);
 };
 
 const canArchive = computed(() => workspaceStore.isOwner());
@@ -51,7 +52,7 @@ const visibilityOptions: ISelectOptions = getWorkspaceVisibilityOptions();
           </button>
           <update-avatar-modal
             v-model="showUpdateAvatarModal"
-            :client="client"
+            :upload="uploadAvatar"
             @success="onAvatarUpdate" />
         </div>
 

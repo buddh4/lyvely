@@ -1,7 +1,7 @@
 import { onScopeDispose, watch } from 'vue';
 import { defineStore } from 'pinia';
-import { useEventBus } from '../../core';
-import { type ILiveEvent, v2RpcUrl } from '@lyvely/legacy-interface';
+import { useEventBus, v2RpcUrl } from '../../core';
+import { type ILiveEvent } from '@lyvely/legacy-interface';
 import { createLyvelyWsClient, type LyvelyClient } from '@lyvely/core/client';
 import { useWorkspaceStore } from '../../workspaces';
 import { useAuthStore } from '../../auth';

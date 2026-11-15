@@ -6,10 +6,6 @@ import { computed } from 'vue';
 import { useAuthStore } from '../../../auth';
 import { getDefaultCalendarPreferences, getLocalizedDayName } from '@lyvely/dates';
 import { LyModal } from '@lyvely/ui';
-import {
-  USER_SETTING_CALENDAR_PREFERENCE_YEARSTART,
-  USER_SETTING_CALENDAR_PREFERENCE_WEEKSTART,
-} from '@lyvely/legacy-interface';
 
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
@@ -22,7 +18,7 @@ const { showWeekStartModal, weekStart, showYearStartModal, yearStart } = storeTo
 
 const weekStartName = computed(() => {
   let { weekStart } = getDefaultCalendarPreferences(user.value!.locale || getFallbackLocale());
-  weekStart = authStore.getSetting<number>(USER_SETTING_CALENDAR_PREFERENCE_WEEKSTART, weekStart);
+  weekStart = authStore.getSetting<number>('calendar.weekStart', weekStart);
   return getLocalizedDayName(weekStart, 'long', user.value!.locale || getFallbackLocale());
 });
 
@@ -38,7 +34,7 @@ const yearStartNames = [
 
 const yearStartName = computed(() => {
   let { yearStart } = getDefaultCalendarPreferences(user.value!.locale || getFallbackLocale());
-  yearStart = authStore.getSetting<number>(USER_SETTING_CALENDAR_PREFERENCE_YEARSTART, yearStart);
+  yearStart = authStore.getSetting<number>('calendar.yearStart', yearStart);
   return yearStartNames[yearStart];
 });
 </script>
@@ -88,7 +84,7 @@ const yearStartName = computed(() => {
         class="flex cursor-pointer rounded p-3 hover:bg-highlight"
         @click="weekStart = i">
         <div class="flex-grow">
-          {{ getLocalizedDayName(i, 'long', user!.locale) }}
+          {{ getLocalizedDayName(i, 'long', user!.locale || getFallbackLocale()) }}
         </div>
         <ly-radio v-model="weekStart" :value="i" />
       </div>

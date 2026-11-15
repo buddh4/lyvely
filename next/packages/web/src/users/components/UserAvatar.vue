@@ -17,9 +17,9 @@ const user = computed(() => useAuthStore().user);
 <template>
   <ly-avatar
     v-if="user"
-    :avatar="user.avatar"
-    :name="user.username"
-    :guid="user.guid"
+    :avatar="user.avatar ?? undefined"
+    :name="user.displayName"
+    :guid="user.id"
     :border="border" />
   <ly-icon v-else name="guest" />
 </template>

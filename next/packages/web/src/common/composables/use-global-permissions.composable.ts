@@ -1,5 +1,4 @@
-import { computed, toRaw } from 'vue';
-import { getGrantedPermissions } from '@lyvely/legacy-interface';
+import { computed } from 'vue';
 import { useAuthStore } from '../../auth';
 
 /**
@@ -10,10 +9,7 @@ import { useAuthStore } from '../../auth';
  */
 export const useGlobalPermissions = (...permissions: Array<string | { id: string }>) => {
   const ids = permissions.map((permission) => (typeof permission === 'string' ? permission : permission.id));
-  const granted = computed(() => {
-    const { user } = useAuthStore();
-    return (user && getGrantedPermissions(toRaw(user))) ?? [];
-  });
+  const granted = computed(() => useAuthStore().user?.globalPermissions ?? []);
 
   return {
     isAllowed: computed(() => ids.some((id) => granted.value.includes(id))),

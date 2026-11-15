@@ -6,10 +6,14 @@
     },
     "errors": {
       "invalid": "The given verification code is invalid, please try again.",
-      "maxAttempts": "You have exceeded the maximum number of attempts, please use the resend button to generate a new verification code."
+      "maxAttempts": "You have exceeded the maximum number of attempts, please use the resend button to generate a new verification code.",
+      "expired": "The verification code has expired, please use the resend button to get a new one."
     },
     "aria": {
       "input_label": "digit {i} of {n}"
+    },
+    "fields": {
+      "code": "Code"
     }
   }
 }

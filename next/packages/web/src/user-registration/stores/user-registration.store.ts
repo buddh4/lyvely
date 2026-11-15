@@ -1,8 +1,7 @@
 import { defineStore } from 'pinia';
 import { RegistrationInput } from '@lyvely/core/shared';
-import { createI18nValidator, useI18nStore } from '../../i18n';
-import { loadingStatus, useStatus } from '../../core';
-import { useAuthClient, useUserRegistrationClient } from '@lyvely/legacy-interface';
+import { createI18nValidator, translate, useI18nStore } from '../../i18n';
+import { getErrorReason, handleError, loadingStatus, Status, useStatus, v2 } from '../../core';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { reactive, ref } from 'vue';
 import { useVerifyRegistrationEmailStore } from './verify-email.store';
@@ -23,7 +22,6 @@ const emptyRegistration = () => ({
 
 export const useUserRegistrationStore = defineStore('user-registration', () => {
   const status = useStatus();
-  const userRegistrationClient = useUserRegistrationClient();
   const verifyEmailStore = useVerifyRegistrationEmailStore();
   const model = ref(emptyRegistration());
   const validator = reactive(createI18nValidator(RegistrationForm, model.value));
@@ -32,24 +30,25 @@ export const useUserRegistrationStore = defineStore('user-registration', () => {
   async function register(): Promise<'verify' | 'signed-in' | false> {
     if (!(await validator.validate())) return false;
 
-    return loadingStatus(
-      userRegistrationClient.register(
-        RegistrationInput.parse({ ...model.value, locale: useI18nStore().locale, timezone: useI18nStore().timezone })
-      ),
-      status,
-      validator as any
-    )
-      .then(async (otp) => {
-        if (otp) {
-          verifyEmailStore.startVerificationOf(model.value.email, otp);
-          return 'verify' as const;
-        }
-        // v2 signs new users in right away.
-        const { user, token_expiration } = await useAuthClient().loadUser();
-        await useAuthStore().handleLogin({ user, vid: user.id, token_expiration });
-        return 'signed-in' as const;
-      })
-      .catch(() => false as const);
+    const input = RegistrationInput.parse({
+      ...model.value,
+      locale: useI18nStore().locale,
+      timezone: useI18nStore().timezone,
+    });
+    const result = await loadingStatus(v2().core.auth.register(input), status, validator, undefined, (e) => {
+      if (getErrorReason(e) !== 'email_taken') return handleError(e, status, validator);
+      status.setStatus(Status.ERROR);
+      validator.setError('email', translate('user-registration.email.taken'));
+    });
+    if (!result) return false;
+
+    if (result.otp) {
+      await verifyEmailStore.startVerificationOf(model.value.email, result.otp);
+      return 'verify';
+    }
+    // Without a code to verify, e.g. when invited by mail, the server signs the user in right away.
+    await useAuthStore().handleLogin();
+    return 'signed-in';
   }
 
   function reset() {

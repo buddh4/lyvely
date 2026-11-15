@@ -2,16 +2,13 @@ import { IModule } from '../core';
 import { authGuard } from './guards';
 import { registerGuards } from '../lyvely.router';
 import { authRoutes } from './routes';
-import { AUTH_MODULE_ID } from '@lyvely/legacy-interface';
 import { registerMenuEntries } from '@lyvely/ui';
 import { MENU_ACCOUNT_DRAWER } from '../user-account';
 import { useAuthStore } from './stores/auth.store';
-import { useAPIVisitorInterceptor } from './interceptors';
 
 export const authModule = () => {
   return {
     id: 'auth',
-    moduleId: AUTH_MODULE_ID,
     routes: authRoutes,
     i18n: {
       base: (locale: string) => import(`./locales/base.${locale}.json`),
@@ -24,7 +21,7 @@ export const authModule = () => {
         () => ({
           id: 'account-logout',
           sortOrder: 5000,
-          moduleId: AUTH_MODULE_ID,
+          moduleId: 'auth',
           icon: 'logout',
           iconBindings: { autoScale: true },
           condition: useAuthStore().isAuthenticated,
@@ -34,7 +31,7 @@ export const authModule = () => {
         () => ({
           id: 'account-login',
           sortOrder: 5000,
-          moduleId: AUTH_MODULE_ID,
+          moduleId: 'auth',
           icon: 'logout',
           iconBindings: { autoScale: true },
           condition: !useAuthStore().isAuthenticated,
@@ -42,8 +39,6 @@ export const authModule = () => {
           text: 'auth.account.login',
         }),
       ]);
-      // v2 sessions are cookies; there are no access tokens to refresh.
-      useAPIVisitorInterceptor();
     },
   } as IModule;
 };

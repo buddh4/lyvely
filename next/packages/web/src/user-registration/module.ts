@@ -1,4 +1,3 @@
-import { USER_REGISTRATION_MODULE_ID } from '@lyvely/legacy-interface';
 import { userRegistrationRoutes } from './routes';
 import { registerMenuEntry, registerSvgIcon } from '@lyvely/ui';
 import { MENU_ACCOUNT_DRAWER } from '../user-account';
@@ -7,7 +6,7 @@ import { ROUTE_USER_REGISTRATION } from './user-registration.constants';
 
 export default () => {
   return {
-    id: USER_REGISTRATION_MODULE_ID,
+    id: 'user-registration',
     routes: userRegistrationRoutes,
     i18n: {
       locale: (locale: string) => import(`./locales/${locale}.json`),
@@ -24,7 +23,7 @@ export default () => {
       registerMenuEntry(MENU_ACCOUNT_DRAWER, {
         id: 'user-sign-up',
         sortOrder: 5010,
-        moduleId: USER_REGISTRATION_MODULE_ID,
+        moduleId: 'user-registration',
         icon: 'sign-up',
         condition: () => !useAuthStore().isAuthenticated,
         to: ROUTE_USER_REGISTRATION,

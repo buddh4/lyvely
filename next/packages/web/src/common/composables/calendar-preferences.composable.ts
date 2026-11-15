@@ -1,22 +1,17 @@
-import { CalendarPreferences, SettingsUpdateResponse } from '@lyvely/legacy-interface';
+import type { CalendarPreferences } from '@lyvely/core/shared';
 import { getDefaultCalendarPreferences, ICalendarPreferences } from '@lyvely/dates';
 import { ref, ComputedRef, Ref, watch } from 'vue';
-import { validate } from 'class-validator';
 import { loadingStatus, useGlobalDialogStore, useStatus } from '../../core';
 import { getFallbackLocale } from '../../i18n';
 
-export interface ICalendarPreferenceClient {
-  setCalendarPreferences(dto: CalendarPreferences): Promise<SettingsUpdateResponse>;
-}
-
 interface ICalendarPreferencesOptions {
-  client: ICalendarPreferenceClient;
   locale: Ref<string | undefined> | ComputedRef<string | undefined>;
   getPreferences(): ICalendarPreferences | undefined;
-  setSettings(settings: any): void;
+  /** Saves the changed preference and updates the local state. */
+  save(preferences: CalendarPreferences): Promise<void>;
 }
 export const useCalendarPreferences = (options: ICalendarPreferencesOptions) => {
-  const { locale, getPreferences, client, setSettings } = options;
+  const { locale, getPreferences, save } = options;
   let defaults = getDefaultCalendarPreferences(locale.value || getFallbackLocale());
 
   watch(locale, () => {
@@ -39,24 +34,16 @@ export const useCalendarPreferences = (options: ICalendarPreferencesOptions) => 
   }
 
   async function setWeekStart() {
-    return validateAndSendPreferences(new CalendarPreferences({ weekStart: weekStart.value }));
+    return sendPreferences({ weekStart: weekStart.value });
   }
 
   async function setYearStart() {
-    return validateAndSendPreferences(new CalendarPreferences({ yearStart: yearStart.value }));
+    return sendPreferences({ yearStart: yearStart.value });
   }
 
-  async function validateAndSendPreferences(dto: CalendarPreferences) {
-    const errors = await validate(dto);
-
-    if (errors.length) {
-      showError();
-      return;
-    }
-
+  async function sendPreferences(preferences: CalendarPreferences) {
     try {
-      const response = await loadingStatus(() => client.setCalendarPreferences(dto), status);
-      setSettings(response.settings);
+      await loadingStatus(() => save(preferences), status);
     } catch (e) {
       showError();
     } finally {

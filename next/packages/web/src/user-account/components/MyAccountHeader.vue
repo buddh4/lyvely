@@ -3,7 +3,8 @@ import { useAuthStore } from '../../auth/stores/auth.store';
 import { useWorkspaceRelationInfosStore } from '../../workspaces/stores/workspace-relation-infos.store';
 import { storeToRefs } from 'pinia';
 import { ref } from 'vue';
-import { AvatarModel, ProfileType, useUserAccountClient } from '@lyvely/legacy-interface';
+import { ProfileType } from '@lyvely/legacy-interface';
+import { v2, type Avatar } from '../../core';
 import { UserAvatar } from '../../users';
 import { UpdateAvatarModal } from '../../avatars';
 
@@ -20,9 +21,9 @@ const userWorkspaceCount = profileRelations.profiles.filter(
 ).length;
 
 const showUpdateAvatarModal = ref(false);
-const userAccountClient = useUserAccountClient();
+const uploadAvatar = (file: File) => v2().core.account.setAvatar({ file });
 
-function onAvatarUpdate(avatar: AvatarModel) {
+function onAvatarUpdate(avatar: Avatar) {
   if (!user.value) return;
   user.value.avatar = avatar;
 }
@@ -44,10 +45,10 @@ function onAvatarUpdate(avatar: AvatarModel) {
     </button>
     <update-avatar-modal
       v-model="showUpdateAvatarModal"
-      :client="userAccountClient"
+      :upload="uploadAvatar"
       @success="onAvatarUpdate" />
     <div class="flex flex-col px-2 py-5">
-      <h2 class="text-xl font-bold">{{ user.username }}</h2>
+      <h2 class="text-xl font-bold">{{ user.displayName }}</h2>
       <div class="flex">
         <div class="mr-2 flex items-center">
           <span class="mr-1 font-bold">{{ userWorkspaceCount }}</span>

@@ -2,14 +2,11 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { useI18nStore } from '../../i18n';
 import { useAuthStore } from '../../auth';
-import { SetTimezoneDto, useUserAccountClient } from '@lyvely/legacy-interface';
-import { validate } from 'class-validator';
-import { useGlobalDialogStore } from '../../core';
+import { useGlobalDialogStore, v2 } from '../../core';
 import { getTimezone } from '@lyvely/dates';
 
 export const useSetAccountTimezoneStore = defineStore('set-account-timezone', () => {
   const authStore = useAuthStore();
-  const accountClient = useUserAccountClient();
   const showSetTimezoneModal = ref(false);
 
   const updateTimezone = ref(authStore.user!.timezone);
@@ -24,18 +21,13 @@ export const useSetAccountTimezoneStore = defineStore('set-account-timezone', ()
       return;
     }
 
-    const dto = new SetTimezoneDto({ timezone: updateTimezone.value });
-    const errors = await validate(dto);
-
-    if (errors.length) {
-      showError();
-      return;
-    }
+    const timezone = updateTimezone.value;
+    if (!timezone) return showError();
 
     try {
-      await accountClient.setTimezone(dto);
-      authStore.user!.timezone = dto.timezone;
-      useI18nStore().setTimezone(dto.timezone);
+      await v2().core.account.update({ timezone });
+      authStore.user!.timezone = timezone;
+      useI18nStore().setTimezone(timezone);
       showSetTimezoneModal.value = false;
     } catch (e) {
       showError();

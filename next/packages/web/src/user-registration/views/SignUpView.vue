@@ -7,18 +7,10 @@ import { useRouter } from 'vue-router';
 import { PATH_VERIFY_EMAIL } from '../user-registration.constants';
 import { isTouchScreen, LyCenteredPanel } from '@lyvely/ui';
 import { useAppConfigStore } from '@/app-config';
-import {
-  IUserRegistrationAppConfig,
-  USER_REGISTRATION_MODULE_ID,
-  UserRegistrationMode,
-} from '@lyvely/legacy-interface';
 import { STACK_CENTERED_LAYOUT_LINKS } from '../../ui';
 
 const userRegistrationStore = useUserRegistrationStore();
-const registrationMode = useAppConfigStore().getModuleConfig<
-  IUserRegistrationAppConfig,
-  UserRegistrationMode
->(USER_REGISTRATION_MODULE_ID, 'registrationMode');
+const registrationMode = useAppConfigStore().get('registrationMode');
 
 const router = useRouter();
 const { model, validator } = storeToRefs(userRegistrationStore);

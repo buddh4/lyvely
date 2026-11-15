@@ -1,6 +1,6 @@
 import { computed, ref, Ref } from 'vue';
 import type { ContentModel, ContentTypeDefinition } from '@lyvely/core/shared';
-import { v2 } from '@lyvely/legacy-interface';
+import { v2 } from '../../core';
 import type { IFormValidator } from '@lyvely/ui';
 import type { z } from 'zod';
 import { IEditOrCreateModalProps } from '../interfaces/edit-content-modal-props.interface';

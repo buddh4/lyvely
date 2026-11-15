@@ -6,7 +6,6 @@ import {
   DocumentNotFoundException,
   ForbiddenServiceException,
   UnauthorizedServiceException,
-  verifyProfileVisibilityLevel,
   verifyProfileRoleLevel,
 } from '@lyvely/legacy-interface';
 import { PATH_LOGOUT } from '../../auth';
@@ -61,10 +60,6 @@ export const loadWorkspaceGuard = async (
     }
 
     const userRole = useWorkspaceStore().workspace!.role;
-
-    if (!isNil(to.meta.visibility) && !verifyProfileVisibilityLevel(userRole, to.meta.visibility)) {
-      next(PATH_403);
-    }
 
     if (!isNil(to.meta.role) && !verifyProfileRoleLevel(userRole, to.meta.role)) {
       next(PATH_403);

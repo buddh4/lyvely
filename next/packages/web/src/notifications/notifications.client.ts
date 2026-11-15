@@ -1,5 +1,6 @@
 import { escape } from 'lodash-es';
-import { v2, type IStreamResponse, type IStreamState, type IWebNotification } from '@lyvely/legacy-interface';
+import { v2 } from '../core';
+import { type IStreamResponse, type IStreamState, type IWebNotification } from '@lyvely/legacy-interface';
 import { translate } from '../i18n';
 
 type V2Notification = Awaited<ReturnType<ReturnType<typeof v2>['core']['notifications']['list']>>[number];

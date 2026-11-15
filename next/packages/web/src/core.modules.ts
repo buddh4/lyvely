@@ -1,7 +1,6 @@
 import { workspacesModule } from './workspaces';
 import { appConfigModule } from './app-config';
 import { authModule } from './auth';
-import { captchaModule } from './captcha';
 import i18nModule from './i18n/module';
 import contentModule from './content/module';
 import tagsModule from './tags/module';
@@ -34,7 +33,6 @@ export const registerCoreModules = () => {
     notificationsModule(),
     userInvitationsModule(),
     userRegistrationModule(),
-    useLiveModule(),
-    captchaModule()
+    useLiveModule()
   );
 };

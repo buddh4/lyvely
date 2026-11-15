@@ -68,7 +68,7 @@ onMounted(async () => {
             <ly-button v-if="user?.id !== mailInviteInfo.hostId" class="primary">
               <i18n-t keypath="invitations.buttons.join_as_current">
                 <template #username>
-                  {{ user?.username }}
+                  {{ user?.displayName }}
                 </template>
               </i18n-t>
             </ly-button>
@@ -105,7 +105,7 @@ onMounted(async () => {
               <b>{{ appName }}</b>
             </template>
             <template #username>
-              <b>{{ user?.username }}</b>
+              <b>{{ user?.displayName }}</b>
             </template>
           </i18n-t>
           <div class="flex flex-col space-y-1">

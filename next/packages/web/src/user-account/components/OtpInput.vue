@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { ref, computed, watchEffect } from 'vue';
-import { isEmail } from 'class-validator';
 import { t } from '../../i18n';
 
 export interface IProps {
@@ -85,7 +84,7 @@ function getValueToSet(val?: string | null) {
 }
 
 const text = computed(() =>
-  isEmail(props.subject) ? 'otp.email.text_with_address' : 'otp.email.text'
+  props.subject?.includes('@') ? 'otp.email.text_with_address' : 'otp.email.text'
 );
 </script>
 

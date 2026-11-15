@@ -1,7 +1,7 @@
 import { reactive, Ref, ref, toValue } from 'vue';
 import { IEditModelClient, FieldValidationException } from '@lyvely/legacy-interface';
 import { cloneDeep, isEqual } from 'lodash-es';
-import { loadingStatus, useStatus, useEventBus } from '../../core';
+import { getFieldErrors, loadingStatus, useStatus, useEventBus } from '../../core';
 import { useWorkspaceStore } from '../../workspaces/stores/workspace.store';
 import { watchDebounced } from '@vueuse/core';
 import { I18nModelValidator } from '../../i18n';
@@ -237,7 +237,7 @@ export function useUpsertModel<
     } catch (err) {
       if (typeof options.onSubmitError === 'function') {
         options.onSubmitError(err);
-      } else if (!(err instanceof FieldValidationException)) {
+      } else if (!(err instanceof FieldValidationException) && !getFieldErrors(err)) {
         throw err;
       } else {
         return false;

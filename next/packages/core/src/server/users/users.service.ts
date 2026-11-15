@@ -26,6 +26,7 @@ export function toAccountModel(user: UserRow) {
     settings: user.settings,
     avatar: toAvatarModel(user.id, user.avatarUpdatedAt),
     role: user.role,
+    createdAt: user.createdAt,
   };
 }
 

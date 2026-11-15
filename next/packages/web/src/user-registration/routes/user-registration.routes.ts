@@ -6,7 +6,6 @@ import {
   ROUTE_USER_REGISTRATION_NAME,
 } from '../user-registration.constants';
 import { LAYOUT_INTRO } from '../../ui';
-import { ProfileVisibilityLevel } from '@lyvely/legacy-interface';
 
 export const userRegistrationRoutes = [
   {
@@ -26,7 +25,6 @@ export const userRegistrationRoutes = [
     name: 'VerifyEmail',
 
     meta: {
-      visibility: ProfileVisibilityLevel.Visitor,
       isPublic: true,
       workspaceView: false,
       layout: LAYOUT_INTRO,

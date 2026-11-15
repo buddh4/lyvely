@@ -1,9 +1,8 @@
 import { IModule } from '../core';
-import { OTP_MODULE_ID } from '@lyvely/legacy-interface';
 
 export default (): IModule => {
   return {
-    id: OTP_MODULE_ID,
+    id: 'otp',
     i18n: {
       locale: (locale: string) => import(`./locales/${locale}.json`),
     },

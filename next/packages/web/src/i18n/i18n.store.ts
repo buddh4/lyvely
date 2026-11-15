@@ -2,8 +2,6 @@ import { defineStore } from 'pinia';
 import { readonly, ref } from 'vue';
 import { getDefaultLocale } from './locale.helper';
 import {
-  I18N_MODULE_ID,
-  I18nAppConfig,
   ILocaleDefinition,
   DEFAULT_ENABLED_LOCALES,
   LOCALES_SUPPORTED,
@@ -39,13 +37,7 @@ export const useI18nStore = defineStore('i18n', () => {
    * Returns all supported and enabled locales definitions by configuration.
    */
   function getEnabledLocaleDefinitions(): ILocaleDefinition[] {
-    return useAppConfigStore()
-      .getModuleConfig<I18nAppConfig, ILocaleDefinition[]>(
-        I18N_MODULE_ID,
-        'locales',
-        getLocaleDefinitions(DEFAULT_ENABLED_LOCALES)
-      )
-      .filter(({ locale }) => LOCALES_SUPPORTED.includes(locale));
+    return getLocaleDefinitions(DEFAULT_ENABLED_LOCALES).filter(({ locale }) => LOCALES_SUPPORTED.includes(locale));
   }
 
   /**

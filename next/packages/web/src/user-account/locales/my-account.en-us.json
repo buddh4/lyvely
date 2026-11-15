@@ -5,26 +5,10 @@
       "info": {
         "title": "My account info",
         "label": "Info",
-        "username": "Username",
+        "username": "Name",
         "member-since": "Member since",
         "locale": "Locale",
-        "emails": "Emails",
-        "main_email": "Main email address",
-        "verified_email": "Verified email address",
-        "unverified_email": "Unverified email address",
-        "add_mail": "Add email address"
-      },
-      "add_email": {
-        "title": "Add email address",
-        "fields": {
-          "email": "New email address"
-        },
-        "errors": {
-          "email": "Email address"
-        }
-      },
-      "verify_email": {
-        "title": "Verify email address"
+        "email": "Email"
       },
       "workspaces": {
         "title": "My account workspaces",

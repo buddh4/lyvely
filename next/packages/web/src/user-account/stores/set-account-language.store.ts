@@ -2,13 +2,10 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { getFallbackLocale } from '../../i18n';
 import { useAuthStore } from '../../auth';
-import { SetLanguageDto, useUserAccountClient } from '@lyvely/legacy-interface';
-import { validate } from 'class-validator';
-import { useGlobalDialogStore } from '../../core';
+import { useGlobalDialogStore, v2 } from '../../core';
 
 export const useSetAccountLanguageStore = defineStore('set-account-language', () => {
   const authStore = useAuthStore();
-  const userAccountClient = useUserAccountClient();
   const showSetLanguageModal = ref(false);
 
   const updateLocale = ref(authStore.user!.locale?.toLowerCase() || getFallbackLocale());
@@ -23,16 +20,8 @@ export const useSetAccountLanguageStore = defineStore('set-account-language', ()
       return;
     }
 
-    const dto = new SetLanguageDto({ locale: updateLocale.value });
-    const errors = await validate(dto);
-
-    if (errors.length) {
-      showError();
-      return;
-    }
-
     try {
-      await userAccountClient.setLanguage(dto);
+      await v2().core.account.update({ locale: updateLocale.value });
       // Currently we need to reload, since we do not know of all locale files to load.
       location.reload();
     } catch (e) {

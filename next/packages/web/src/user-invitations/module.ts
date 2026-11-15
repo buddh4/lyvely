@@ -33,7 +33,7 @@ export default () => {
           // TODO: Use a policy here
           return (
             useAuthStore().isAuthenticated &&
-            useAppConfigStore().getModuleConfig('user-registration', 'registrationMode') !== 'none'
+            useAppConfigStore().get('registrationMode') !== 'none'
           );
         }),
         iconBindings: { autoScale: true },

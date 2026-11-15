@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia';
 import { useWorkspaceStore, useUpdateWorkspaceMembershipSettingsStore } from '../stores';
 import { I18nModelValidator, t } from '../../i18n';
 import { AvatarModel, useProfileMembershipClient } from '@lyvely/legacy-interface';
+import type { Avatar } from '../../core';
 import UserRelationAvatar from '../components/avatars/UserRelationAvatar.vue';
 import { UpdateAvatarModal } from '../../avatars';
 import { useAuthStore } from '../../auth';
@@ -21,7 +22,14 @@ const validator = computed(() => membershipSettingsStore.validator as I18nModelV
 
 const client = useProfileMembershipClient();
 
-const onAvatarUpdate = (avatar: AvatarModel) => {
+const uploadAvatar = (file: File) => {
+  const formData = new FormData();
+  formData.append('file', file, file.name);
+  // The v1 client is replaced when membership settings move to v2.
+  return client.updateAvatar(formData) as unknown as Promise<Avatar>;
+};
+
+const onAvatarUpdate = (avatar: Pick<AvatarModel, 'guid'>) => {
   const { user } = useAuthStore();
   if (!user || !membership.value) return;
 
@@ -69,7 +77,7 @@ const onAvatarUpdate = (avatar: AvatarModel) => {
           </button>
           <update-avatar-modal
             v-model="showUpdateAvatarModal"
-            :client="client"
+            :upload="uploadAvatar"
             @success="onAvatarUpdate" />
         </div>
 

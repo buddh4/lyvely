@@ -3,7 +3,7 @@ import { UserAvatar } from './users';
 import { WorkspaceAvatar } from './workspaces';
 import { setupI18n, translationAdapter } from './i18n';
 import { router } from './lyvely.router';
-import { resetStore, installModules, registerModules, useEventBus, LyvelyAppEmitter } from './core';
+import { resetStore, installModules, registerModules, useEventBus, LyvelyAppEmitter, initRpcClient } from './core';
 import { registerCoreModules } from './core.modules';
 import { markRaw, App as VueApp, createApp } from 'vue';
 import { createPinia, Pinia } from 'pinia';
@@ -56,6 +56,8 @@ export class LyvelyWebApp implements ILyvelyWebApp {
   }
 
   private initApiRepository() {
+    initRpcClient(this.options.apiUrl);
+    // Legacy clients not ported yet keep their own connection.
     initApiRepository({
       apiUrl: this.options.apiUrl,
     });

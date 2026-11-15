@@ -5,7 +5,13 @@ import {
   throwServiceException,
   NetworkException,
 } from '@lyvely/legacy-interface';
-import { ModelValidator } from '@lyvely/legacy-common';
+import { getFieldErrors, isNetworkError, isRpcError } from '../rpc';
+
+/** What `loadingStatus` needs of a form validator to check input first and show the server's field errors. */
+export interface IStatusValidator {
+  validate(): Promise<boolean>;
+  setErrors(fields: readonly { property: string; errors?: string[] }[]): void;
+}
 
 export enum Status {
   INIT,
@@ -109,7 +115,7 @@ export async function loadingState<T = any, R = T | void>(
         reject(e);
       } else {
         handleError(e);
-        throw throwServiceException(e);
+        throw isRpcError(e) || isNetworkError(e) ? e : throwServiceException(e);
       }
     })
     .finally(() => {
@@ -133,13 +139,13 @@ export async function loadingState<T = any, R = T | void>(
 export async function loadingStatus<T = any, R = T | void>(
   promise: (() => Promise<T>) | Promise<T>,
   status: StoreStatusPlugin,
-  validator?: ModelValidator<any>,
+  validator?: IStatusValidator,
   resolve?: (result: T) => R,
   reject?: (e: any) => any
 ): Promise<R extends void | undefined ? T : R> {
   if (typeof promise === 'function' && validator && !(await validator.validate())) {
     status.setStatus(Status.ERROR);
-    return Promise.reject(new FieldValidationException(validator.getValidationResult()));
+    return Promise.reject(new FieldValidationException([]));
   }
 
   status.setStatus(Status.LOADING);
@@ -156,14 +162,17 @@ export async function loadingStatus<T = any, R = T | void>(
         reject(e);
       } else {
         handleError(e, status, validator);
-        throw throwServiceException(e);
+        throw isRpcError(e) || isNetworkError(e) ? e : throwServiceException(e);
       }
     }) as Promise<R extends void | undefined ? T : R>;
 }
 
-export function handleError(err: any, status?: StoreStatusPlugin, validator?: ModelValidator) {
+export function handleError(err: any, status?: StoreStatusPlugin, validator?: IStatusValidator) {
   status?.setStatus(Status.ERROR);
-  if (validator && isFieldValidationError(err)) {
+  const fieldErrors = getFieldErrors(err);
+  if (validator && fieldErrors) {
+    validator.setErrors(Object.entries(fieldErrors).map(([property, errors]) => ({ property, errors })));
+  } else if (validator && isFieldValidationError(err)) {
     validator.setErrors(err.response.data.fields);
   } else if (validator && err instanceof FieldValidationException) {
     validator.setErrors(err.getFields());
@@ -173,7 +182,7 @@ export function handleError(err: any, status?: StoreStatusPlugin, validator?: Mo
 }
 
 export function getErrorMessage(err: any) {
-  if ((err?.isAxiosError && !err.response) || err instanceof NetworkException) {
+  if ((err?.isAxiosError && !err.response) || err instanceof NetworkException || isNetworkError(err)) {
     return 'error.network.message';
   }
 

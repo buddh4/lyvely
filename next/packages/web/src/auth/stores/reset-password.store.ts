@@ -1,9 +1,8 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { ResetPasswordInput } from '@lyvely/core/shared';
-import { v2 } from '@lyvely/legacy-interface';
 import { createI18nValidator } from '../../i18n';
-import { loadingStatus, useStatus } from '../../core';
+import { getErrorReason, loadingStatus, useStatus, v2 } from '../../core';
 import { PATH_LOGIN } from '../auth.constants';
 
 type ResetPasswordStage = 'init' | 'sent' | 'reset';
@@ -38,7 +37,7 @@ export const useResetPasswordStore = defineStore('reset-password', () => {
     return loadingStatus(v2().core.auth.resetPassword({ token, password }), status)
       .then(() => ({ path: PATH_LOGIN }))
       .catch((e) => {
-        if (e?.data?.reason !== 'invalid_token') throw e;
+        if (getErrorReason(e) !== 'invalid_token') throw e;
         status.setError('auth.reset_password.invalid_link');
         return undefined;
       });

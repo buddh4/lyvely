@@ -6,10 +6,10 @@ import OtpInput from '../../user-account/components/OtpInput.vue';
 import { LyCenteredPanel } from '@lyvely/ui';
 
 const verifyEmailStore = useVerifyRegistrationEmailStore();
-const { model, errorMsg, validator, otpInfo } = storeToRefs(verifyEmailStore);
-const { resendOtp } = verifyEmailStore;
+const { email, model, errorMsg, validator } = storeToRefs(verifyEmailStore);
+const { resendOtp, requiresRefresh } = verifyEmailStore;
 
-if (!model.value.emailOrUsername) {
+if (!email.value) {
   document.location = '/';
 }
 
@@ -27,10 +27,7 @@ onUnmounted(verifyEmailStore.reset);
 <template>
   <ly-centered-panel title="user-registration.verify_email.title">
     <template #body>
-      <otp-input
-        v-model="model.otp"
-        :has-error="!!validator.getError('otp') || !!errorMsg"
-        :email="model.emailOrUsername" />
+      <otp-input v-model="model.code" :has-error="!!validator.getError('code') || !!errorMsg" :subject="email" />
       <ly-alert type="danger" :text="errorMsg" />
     </template>
 
@@ -38,7 +35,7 @@ onUnmounted(verifyEmailStore.reset);
       <div class="flex justify-center space-x-1">
         <ly-button class="secondary" data-id="btn-resend" text="common.resend" @click="resendOtp" />
         <ly-button
-          v-if="!otpInfo?.requiresRefresh()"
+          v-if="!requiresRefresh()"
           data-id="btn-submit"
           class="primary"
           text="common.submit"

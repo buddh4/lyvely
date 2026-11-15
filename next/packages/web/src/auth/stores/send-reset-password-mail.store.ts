@@ -1,9 +1,8 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { SendPasswordResetInput } from '@lyvely/core/shared';
-import { v2 } from '@lyvely/legacy-interface';
 import { createI18nValidator } from '../../i18n';
-import { loadingStatus, useStatus } from '../../core';
+import { loadingStatus, useStatus, v2 } from '../../core';
 import { useResetPasswordStore } from './reset-password.store';
 
 export const useSendResetPasswordMailStore = defineStore('send-reset-password-mail', () => {

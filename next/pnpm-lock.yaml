@@ -769,6 +769,9 @@ importers:
       '@lyvely/utils':
         specifier: workspace:*
         version: link:../utils
+      '@orpc/client':
+        specifier: ~1.16.1
+        version: 1.16.1
       '@vueuse/core':
         specifier: ^10.9
         version: 10.11.1(vue@3.5.44(typescript@6.0.3))
@@ -778,12 +781,6 @@ importers:
       axios:
         specifier: ^1.7
         version: 1.21.0
-      axios-auth-refresh:
-        specifier: ^3.3
-        version: 3.3.6(axios@1.21.0)
-      class-validator:
-        specifier: ^0.14.0
-        version: 0.14.4
       cropperjs:
         specifier: ^1.6
         version: 1.7.0
@@ -3243,11 +3240,6 @@ packages:
     hasBin: true
     peerDependencies:
       postcss: ^8.1.0
-
-  axios-auth-refresh@3.3.6:
-    resolution: {integrity: sha512-2CeBUce/SxIfFxow5/n8vApJ97yYF6qoV4gh1UrswT7aEOnlOdBLxxyhOI4IaxGs6BY0l8YujU2jlc4aCmK17Q==}
-    peerDependencies:
-      axios: '>= 0.18 < 0.19.0 || >= 0.19.1'
 
   axios@1.21.0:
     resolution: {integrity: sha512-YCzXMB53Q9PZBsh7yN7wtapit4WepwcHS2fP8QhGsBxSz5YtgYobV7GGlWlAJi+RxfU77GQTQi2DSLUma42EYA==}
@@ -10732,10 +10724,6 @@ snapshots:
       picocolors: 1.1.1
       postcss: 8.5.32
       postcss-value-parser: 4.2.0
-
-  axios-auth-refresh@3.3.6(axios@1.21.0):
-    dependencies:
-      axios: 1.21.0
 
   axios@1.21.0:
     dependencies:
