@@ -3,7 +3,6 @@ import { translation } from '../../i18n';
 import { workspacePath, workspaceRoot } from './workspace-route.helper';
 import { RouteRecordRaw } from 'vue-router';
 import { LAYOUT_WORKSPACE, LAYOUT_WORKSPACE_SETTINGS } from '../workspace.constants';
-import { ProfileRelationRole, PROFILES_MODULE_ID } from '@lyvely/legacy-interface';
 
 export const workspaceRoutes = [
   {
@@ -35,7 +34,7 @@ export const workspaceRoutes = [
     meta: {
       layout: LAYOUT_WORKSPACE_SETTINGS,
       i18n: {
-        load: [{ module: PROFILES_MODULE_ID, section: 'settings' }],
+        load: [{ module: 'workspaces', section: 'settings' }],
       },
     },
     redirect: { name: 'WorkspaceMembershipSettings' },
@@ -45,7 +44,7 @@ export const workspaceRoutes = [
         path: workspacePath('membership'),
         meta: {
           title: translation('workspaces.settings.membership.title'),
-          role: ProfileRelationRole.Member,
+          role: 'member' as const,
         },
         component: () => import('../views/WorkspaceMembershipSettings.vue'),
       },
@@ -54,7 +53,7 @@ export const workspaceRoutes = [
         name: 'WorkspaceFeaturesSettings',
         meta: {
           title: translation('workspace.settings.features.title'),
-          role: ProfileRelationRole.Admin,
+          role: 'admin' as const,
         },
         component: () => import('../views/WorkspaceFeaturesSettings.vue'),
       },
@@ -63,7 +62,7 @@ export const workspaceRoutes = [
         name: 'WorkspacePermissionsSettings',
         meta: {
           title: translation('workspaces.settings.permissions.title'),
-          role: ProfileRelationRole.Admin,
+          role: 'admin' as const,
         },
         component: () => import('../views/WorkspacePermissionSettings.vue'),
       },
@@ -72,7 +71,7 @@ export const workspaceRoutes = [
         path: workspacePath('general'),
         meta: {
           title: translation('workspaces.settings.general.title'),
-          role: ProfileRelationRole.Admin,
+          role: 'admin' as const,
         },
         component: () => import('../views/GeneralWorkspaceSettings.vue'),
       },
@@ -81,11 +80,11 @@ export const workspaceRoutes = [
         path: workspacePath('preferences'),
         meta: {
           title: translation('workspaces.settings.preferences.title'),
-          role: ProfileRelationRole.Admin,
+          role: 'admin' as const,
           i18n: {
             load: [
-              { module: PROFILES_MODULE_ID, section: 'settings' },
-              { module: PROFILES_MODULE_ID, section: 'i18n' },
+              { module: 'workspaces', section: 'settings' },
+              { module: 'workspaces', section: 'i18n' },
             ],
           },
         },

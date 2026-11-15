@@ -4,26 +4,22 @@ import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { getDefaultCalendarPreferences, getLocalizedDayName } from '@lyvely/dates';
 import { LyModal } from '@lyvely/ui';
-import {
-  USER_SETTING_CALENDAR_PREFERENCE_YEARSTART,
-  USER_SETTING_CALENDAR_PREFERENCE_WEEKSTART,
-} from '@lyvely/legacy-interface';
 import { useWorkspaceCalendarPreferencesStore, useWorkspaceStore } from '../stores';
 
 const workspaceStore = useWorkspaceStore();
-const { workspace } = storeToRefs(workspaceStore);
+const { locale } = storeToRefs(workspaceStore);
 const store = useWorkspaceCalendarPreferencesStore();
 
 const { setWeekStart, reset, setYearStart, status } = store;
 const { showWeekStartModal, weekStart, showYearStartModal, yearStart } = storeToRefs(store);
 
 const weekStartName = computed(() => {
-  let { weekStart } = getDefaultCalendarPreferences(workspace.value!.locale || getFallbackLocale());
+  let { weekStart } = getDefaultCalendarPreferences(locale.value || getFallbackLocale());
   weekStart = workspaceStore.getSetting<number>(
-    USER_SETTING_CALENDAR_PREFERENCE_WEEKSTART,
+    'calendar.weekStart',
     weekStart
   );
-  return getLocalizedDayName(weekStart, 'long', workspace.value!.locale || getFallbackLocale());
+  return getLocalizedDayName(weekStart, 'long', locale.value || getFallbackLocale());
 });
 
 const weekStrategy = [
@@ -37,9 +33,9 @@ const weekStrategy = [
 ];
 
 const yearStartName = computed(() => {
-  let { yearStart } = getDefaultCalendarPreferences(workspace.value!.locale || getFallbackLocale());
+  let { yearStart } = getDefaultCalendarPreferences(locale.value || getFallbackLocale());
   yearStart = workspaceStore.getSetting<number>(
-    USER_SETTING_CALENDAR_PREFERENCE_YEARSTART,
+    'calendar.yearStart',
     yearStart
   );
   return weekStrategy[yearStart];
@@ -100,7 +96,7 @@ const padding = 'py-2 md:py-4';
         class="flex cursor-pointer rounded p-3 hover:bg-highlight"
         @click="weekStart = i">
         <div class="flex-grow">
-          {{ getLocalizedDayName(i, 'long', workspace!.locale) }}
+          {{ getLocalizedDayName(i, 'long', locale || getFallbackLocale()) }}
         </div>
         <ly-radio v-model="weekStart" :value="i" />
       </div>

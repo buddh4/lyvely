@@ -22,8 +22,16 @@ import {
   CreateGroupWorkspacePermission,
 } from '@/shared';
 import {
+  changeMemberRole,
+  createHandle,
   createWorkspace,
+  findMembership,
   findWorkspaceIdByHandle,
+  leaveWorkspace,
+  removeMember,
+  setWorkspaceArchived,
+  updateMembershipProfile,
+  updateWorkspace,
   getMembershipRole,
   getWorkspaceAccess,
   listMembers,
@@ -33,6 +41,15 @@ import {
   toWorkspaceSettings,
   updateWorkspaceSetting,
 } from './workspaces.service';
+
+const workspaceName = z.string().trim().min(1).max(100);
+const workspaceDescription = z.string().trim().max(500);
+
+const memberChangeErrors = {
+  not_found: { code: 'NOT_FOUND', message: 'Not a member of this workspace' },
+  self: { code: 'BAD_REQUEST', message: 'Leave the workspace to end your own membership' },
+  forbidden: { code: 'FORBIDDEN', message: 'You may not change this membership' },
+} as const;
 
 export const workspacesRouter = {
   /** Workspaces the signed-in user is a member of. */
@@ -59,19 +76,58 @@ export const workspacesRouter = {
     .use(requireWorkspace(), (input) => input.wid)
     .handler(({ context }) => listMembers(context.db, context.workspace.id)),
 
-  createGroup: authedProcedure
-    .use(requireGlobalPermission(CreateGroupWorkspacePermission))
+  /** Creates a group, or another private workspace of the signed-in user. Groups need a global permission. */
+  create: authedProcedure
     .input(
       z.object({
-        name: z.string().trim().min(1).max(100),
-        handle: z.string().regex(/^[a-z0-9-]{3,40}$/),
+        name: workspaceName,
+        description: workspaceDescription.optional(),
+        /** Generated from the name if omitted. */
+        handle: z.string().regex(/^[a-z0-9-]{3,40}$/).optional(),
+        type: z.enum(['user', 'group']).default('group'),
         visibility: z.enum(WORKSPACE_ROLES).default('member'),
       })
     )
     .handler(async ({ context, input }) => {
-      const workspace = await createWorkspace(context.db, context.user, { ...input, type: 'group' });
+      if (input.type === 'group' && !context.platform.hasGlobalPermission(context.user, CreateGroupWorkspacePermission)) {
+        throw new ORPCError('FORBIDDEN');
+      }
+      const handle = input.handle ?? createHandle(input.name);
+      const workspace = await createWorkspace(context.db, context.user, { ...input, handle });
       return toWorkspaceModel(context.platform, workspace, 'owner');
     }),
+
+  /** Changes name, description or visibility; omitted fields stay as they are. */
+  update: authedProcedure
+    .input(
+      z.object({
+        wid: zId,
+        name: workspaceName.optional(),
+        description: workspaceDescription.nullish(),
+        visibility: z.enum(WORKSPACE_ROLES).optional(),
+      })
+    )
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requirePermission(WorkspaceSettingsManagePermission))
+    .handler(async ({ context, input }) => {
+      const { wid, ...data } = input;
+      return toWorkspaceModel(context.platform, await updateWorkspace(context.db, wid, data), context.role);
+    }),
+
+  /** Makes a workspace read-only, see `hasWorkspacePermission`. Only its owner may archive or restore it. */
+  archive: authedProcedure
+    .input(z.object({ wid: zId }))
+    .use(requireWorkspace('owner'), (input) => input.wid)
+    .handler(async ({ context, input }) =>
+      toWorkspaceModel(context.platform, await setWorkspaceArchived(context.db, input.wid, true), context.role)
+    ),
+
+  restore: authedProcedure
+    .input(z.object({ wid: zId }))
+    .use(requireWorkspace('owner'), (input) => input.wid)
+    .handler(async ({ context, input }) =>
+      toWorkspaceModel(context.platform, await setWorkspaceArchived(context.db, input.wid, false), context.role)
+    ),
 
   /**
    * Adds a user or changes their role. A stand-in for the invitation flow, which is not ported yet.
@@ -91,6 +147,65 @@ export const workspacesRouter = {
       if (current && !hasRole(context.role, current)) throw new ORPCError('FORBIDDEN');
 
       await setMembership(context.db, input.wid, user.id, input.role);
+    }),
+
+  /** Changes the role of another member, within the actor's own role, see `checkMemberChange`. */
+  setMemberRole: authedProcedure
+    .input(z.object({ wid: zId, uid: zId, role: z.enum(MEMBERSHIP_ROLES) }))
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requirePermission(WorkspaceMembersManagePermission))
+    .handler(async ({ context, input }) =>
+      unwrapOrThrow(
+        await changeMemberRole(context.db, input.wid, { uid: context.user.id, role: context.role }, input.uid, input.role),
+        memberChangeErrors
+      )
+    ),
+
+  removeMember: authedProcedure
+    .input(z.object({ wid: zId, uid: zId }))
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requirePermission(WorkspaceMembersManagePermission))
+    .handler(async ({ context, input }) =>
+      unwrapOrThrow(
+        await removeMember(context.db, input.wid, { uid: context.user.id, role: context.role }, input.uid),
+        memberChangeErrors
+      )
+    ),
+
+  /** Ends the signed-in user's membership. */
+  leave: authedProcedure.input(z.object({ wid: zId })).handler(async ({ context, input }) =>
+    unwrapOrThrow(await leaveWorkspace(context.db, input.wid, context.user.id), {
+      not_member: { code: 'NOT_FOUND', message: 'Not a member of this workspace' },
+      owner: { code: 'BAD_REQUEST', message: 'The owner cannot leave the workspace' },
+    })
+  ),
+
+  /** Sets how the signed-in member appears in the workspace; `null` falls back to their account's name. */
+  updateMembership: authedProcedure
+    .input(
+      z.object({
+        wid: zId,
+        displayName: z.string().trim().min(1).max(100).nullish(),
+        description: z.string().trim().max(500).nullish(),
+      })
+    )
+    .use(requireWorkspace('guest'), (input) => input.wid)
+    .handler(async ({ context, input }) => {
+      const { wid, ...data } = input;
+      await updateMembershipProfile(context.db, wid, context.user.id, data);
+    }),
+
+  /** Uploads the signed-in member's avatar in the workspace. */
+  setMembershipAvatar: authedProcedure
+    .input(z.object({ wid: zId, file: AvatarInput }))
+    .use(requireWorkspace('guest'), (input) => input.wid)
+    .handler(async ({ context, input }) => {
+      const membership = await findMembership(context.db, input.wid, context.user.id);
+      if (!membership) throw new ORPCError('FORBIDDEN');
+      return unwrapOrThrow(
+        await setAvatar(context.db, context.platform.storage, { kind: 'membership', id: membership.id }, input.file),
+        { invalid_image: { code: 'BAD_REQUEST', message: 'Only JPEG, PNG and WebP images are supported' } }
+      );
     }),
 
   setAvatar: authedProcedure

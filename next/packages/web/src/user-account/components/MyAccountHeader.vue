@@ -1,24 +1,17 @@
 <script lang="ts" setup>
 import { useAuthStore } from '../../auth/stores/auth.store';
-import { useWorkspaceRelationInfosStore } from '../../workspaces/stores/workspace-relation-infos.store';
+import { useMyWorkspacesStore } from '../../workspaces/stores/my-workspaces.store';
 import { storeToRefs } from 'pinia';
 import { ref } from 'vue';
-import { ProfileType } from '@lyvely/legacy-interface';
 import { v2, type Avatar } from '../../core';
 import { UserAvatar } from '../../users';
 import { UpdateAvatarModal } from '../../avatars';
 
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
-const workspaceRelationInfosStore = useWorkspaceRelationInfosStore();
-const profileRelations = await workspaceRelationInfosStore.getRelations();
-const orgCount = profileRelations.profiles.filter(
-  (p) => p.type === ProfileType.Organization
-).length;
-const groupCount = profileRelations.profiles.filter((p) => p.type === ProfileType.Group).length;
-const userWorkspaceCount = profileRelations.profiles.filter(
-  (p) => p.type === ProfileType.User
-).length;
+const workspaces = await useMyWorkspacesStore().getWorkspaces();
+const groupCount = workspaces.filter((w) => w.type === 'group').length;
+const userWorkspaceCount = workspaces.filter((w) => w.type === 'user').length;
 
 const showUpdateAvatarModal = ref(false);
 const uploadAvatar = (file: File) => v2().core.account.setAvatar({ file });
@@ -54,13 +47,9 @@ function onAvatarUpdate(avatar: Avatar) {
           <span class="mr-1 font-bold">{{ userWorkspaceCount }}</span>
           <span class="text-sm">Workspaces</span>
         </div>
-        <div class="mr-2 flex items-center">
+        <div class="flex items-center">
           <span class="mr-1 font-bold">{{ groupCount }}</span>
           <span class="text-sm">Groups</span>
-        </div>
-        <div class="flex items-center">
-          <span class="mr-1 font-bold">{{ orgCount }}</span>
-          <span class="text-sm">Organizations</span>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
-import { getMenuEntries, type IMenuEntry } from '@lyvely/ui';
+
 import { computed, type ComputedRef, type Ref, unref } from 'vue';
-import { sortBySortOrder } from '@lyvely/legacy-interface';
+import { getMenuEntries, sortBySortOrder, type IMenuEntry } from '@lyvely/ui';
 import { useWorkspaceFeatureStore } from '../stores/workspace-feature.store';
 import { isNil } from 'lodash-es';
 

@@ -35,7 +35,7 @@ it('notifies existing users about workspace invitations and pages newest first',
   const alice = await signUp(server.baseUrl, 'notify-invite-alice');
   const carol = await signUp(server.baseUrl, 'notify-invite-carol');
   for (const name of ['One', 'Two']) {
-    const group = await alice.rpc.workspaces.createGroup({ name, handle: `notify-${name.toLowerCase()}` });
+    const group = await alice.rpc.workspaces.create({ name, handle: `notify-${name.toLowerCase()}` });
     await alice.rpc.invitations.send({ wid: group.id, emails: ['notify-invite-carol@lyvely.test'] });
   }
   log.mockRestore();

@@ -31,7 +31,7 @@ const contentOptions = ref<ISelectOptions>([]);
 
 const tags = computed(() => workspaceStore.getTags().filter((tag) => !tag.archived));
 const members = computed(() =>
-  (workspace.value?.userRelations ?? []).map((relation) => ({ uid: relation.uid, name: relation.userInfo.displayName }))
+  (workspace.value?.members ?? []).map((member) => ({ uid: member.uid, name: member.displayName }))
 );
 
 watch(

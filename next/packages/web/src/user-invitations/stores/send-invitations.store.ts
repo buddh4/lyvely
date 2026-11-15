@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia';
-import { loadingStatus, useStatus } from '../../core';
+import { loadingStatus, useStatus, v2 } from '../../core';
 import { ref } from 'vue';
-import { isValidEmail } from '@lyvely/legacy-common';
-import { InvitationRequest, MailInvite, useUserInvitationsClient } from '@lyvely/legacy-interface';
+import { z } from 'zod';
+
+const isValidEmail = (email: string) => z.email().safeParse(email).success;
 
 type InviteStages = 'users' | 'workspace' | 'loading' | 'success';
 
@@ -13,7 +14,6 @@ export const useSendInviteUsersStore = defineStore('send-invitations', () => {
   const emailInput = ref('');
   const stage = ref<InviteStages>('users');
   const workspaceId = ref<string | null>(null);
-  const userInvitationsClient = useUserInvitationsClient();
 
   function addEmails() {
     const emailsArr = emailInput.value
@@ -56,12 +56,7 @@ export const useSendInviteUsersStore = defineStore('send-invitations', () => {
     if (validateUserSelection()) {
       stage.value = 'loading';
       return loadingStatus(
-        userInvitationsClient.sendInvitations(
-          new InvitationRequest({
-            invites: emails.value.map((email) => new MailInvite({ email })),
-            pid: workspaceId.value || undefined,
-          })
-        ),
+        v2().core.invitations.send({ wid: workspaceId.value || undefined, emails: emails.value }),
         status
       ).then(() => stage.value === 'success');
     }

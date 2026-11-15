@@ -24,7 +24,7 @@ const props = defineProps<IProps>();
 const emit = defineEmits(ContentEditModalEmits);
 
 const { showModal, isCreate, model, validator, submit, status } = useContentUpsertModal<typeof TaskType>(props, emit);
-const { isMultiUserProfile } = storeToRefs(useWorkspaceStore());
+const { isMultiUserWorkspace } = storeToRefs(useWorkspaceStore());
 
 const modalTitle = computed(() => (isCreate.value ? 'tasks.create.title' : 'tasks.edit.title'));
 </script>
@@ -52,7 +52,7 @@ const modalTitle = computed(() => (isCreate.value ? 'tasks.create.title' : 'task
           <ly-number-field property="score" :mb="0" :steps="2" :max="100" :min="-100" />
         </div>
       </fieldset>
-      <fieldset v-if="isMultiUserProfile">
+      <fieldset v-if="isMultiUserWorkspace">
         <ly-select property="userStrategy" type="number" :required="true" :options="getUserStrategyOptions()" />
       </fieldset>
       <fieldset>

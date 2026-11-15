@@ -11,19 +11,17 @@ import {
   MENU_WORKSPACE_SETTINGS,
   STACK_WORKSPACE_LAYOUT,
 } from './workspace.constants';
-import {
-  ProfileRelationRole,
-  PROFILES_MODULE_ID,
-  setCurrentProfileIdProvider,
-  useApiRequestInterceptor,
-} from '@lyvely/legacy-interface';
+// Legacy clients not ported yet resolve the active workspace and its id header through these.
+import { setCurrentProfileIdProvider, useApiRequestInterceptor } from '@lyvely/legacy-interface';
 import { useWorkspaceStore } from './stores';
 import { IModule } from '../core';
 import { workspaceIdInterceptor } from './interceptors';
 
+const WORKSPACES_MODULE_ID = 'workspaces';
+
 export const workspacesModule = () => {
   return {
-    id: PROFILES_MODULE_ID,
+    id: WORKSPACES_MODULE_ID,
     i18n: {
       base: (locale: string) => import(`./locales/base.${locale}.json`),
       i18n: (locale: string) => import(`./locales/i18n.${locale}.json`),
@@ -65,16 +63,16 @@ export const workspacesModule = () => {
       registerMenuEntries(MENU_WORKSPACE_DRAWER, [
         () => ({
           id: 'workspaceUsers',
-          moduleId: PROFILES_MODULE_ID,
+          moduleId: WORKSPACES_MODULE_ID,
           to: { name: 'WorkspaceUsers' },
           icon: 'users',
           sortOrder: 3000,
           text: 'workspaces.users.label',
-          condition: useWorkspaceStore().isMultiUserProfile,
+          condition: useWorkspaceStore().isMultiUserWorkspace,
         }),
         () => ({
           id: 'workspaceSettings',
-          moduleId: PROFILES_MODULE_ID,
+          moduleId: WORKSPACES_MODULE_ID,
           to: { name: 'WorkspaceSettings' },
           condition: useWorkspaceStore().isMember(),
           icon: 'settings',
@@ -87,7 +85,7 @@ export const workspacesModule = () => {
       registerMenuEntries(MENU_WORKSPACE_SETTINGS, [
         () => ({
           id: 'workspaceMembership',
-          moduleId: PROFILES_MODULE_ID,
+          moduleId: WORKSPACES_MODULE_ID,
           text: 'workspaces.settings.membership.label',
           condition: useWorkspaceStore().isMember(),
           sortOrder: 1000,
@@ -95,33 +93,33 @@ export const workspacesModule = () => {
         }),
         () => ({
           id: 'generalWorkspaceSettings',
-          moduleId: PROFILES_MODULE_ID,
+          moduleId: WORKSPACES_MODULE_ID,
           text: 'workspaces.settings.general.label',
-          condition: useWorkspaceStore().verifyRoleLevel(ProfileRelationRole.Admin),
+          condition: useWorkspaceStore().verifyRoleLevel('admin'),
           sortOrder: 2000,
           to: { name: 'GeneralWorkspaceSettings' },
         }),
         () => ({
           id: 'workspacePermissions',
-          moduleId: PROFILES_MODULE_ID,
+          moduleId: WORKSPACES_MODULE_ID,
           text: 'workspaces.settings.permissions.label',
-          condition: useWorkspaceStore().verifyRoleLevel(ProfileRelationRole.Admin),
+          condition: useWorkspaceStore().verifyRoleLevel('admin'),
           sortOrder: 3000,
           to: { name: 'WorkspacePermissionsSettings' },
         }),
         () => ({
           id: 'workspaceFeatureSettings',
-          moduleId: PROFILES_MODULE_ID,
+          moduleId: WORKSPACES_MODULE_ID,
           text: 'workspaces.settings.features.label',
-          condition: useWorkspaceStore().verifyRoleLevel(ProfileRelationRole.Admin),
+          condition: useWorkspaceStore().verifyRoleLevel('admin'),
           sortOrder: 4000,
           to: { name: 'WorkspaceFeaturesSettings' },
         }),
         () => ({
           id: 'workspacePreferences',
-          moduleId: PROFILES_MODULE_ID,
+          moduleId: WORKSPACES_MODULE_ID,
           text: 'workspaces.settings.preferences.label',
-          condition: useWorkspaceStore().verifyRoleLevel(ProfileRelationRole.Admin),
+          condition: useWorkspaceStore().verifyRoleLevel('admin'),
           sortOrder: 5000,
           to: { name: 'WorkspacePreferences' },
         }),

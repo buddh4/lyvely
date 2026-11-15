@@ -1,4 +1,3 @@
-import { USER_INVITATIONS_MODULE_ID } from '@lyvely/legacy-interface';
 import { registerComponentStackEntries, registerMenuEntry } from '@lyvely/ui';
 import { STACK_WORKSPACE_LAYOUT } from '../workspaces';
 import { MENU_ACCOUNT_DRAWER } from '../user-account';
@@ -11,7 +10,7 @@ import type { IModule } from '../core';
 
 export default () => {
   return {
-    id: USER_INVITATIONS_MODULE_ID,
+    id: 'user-invitations',
     i18n: {
       base: (locale: string) => import(`./locales/base.${locale}.json`),
       locale: (locale: string) => import(`./locales/${locale}.json`),
@@ -27,7 +26,7 @@ export default () => {
       registerMenuEntry(MENU_ACCOUNT_DRAWER, () => ({
         id: 'account-user-invite',
         sortOrder: 4000,
-        moduleId: USER_INVITATIONS_MODULE_ID,
+        moduleId: 'user-invitations',
         icon: 'paper-plane',
         condition: computed(() => {
           // TODO: Use a policy here

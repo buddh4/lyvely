@@ -1,7 +1,7 @@
 /* eslint-disable */
 import 'vue-router';
 import { Router } from 'vue-router';
-import { ProfileRelationRole } from '@lyvely/legacy-interface';
+import type { WorkspaceRole } from '@lyvely/core/shared';
 
 declare module '*.vue' {
   import type { DefineComponent } from 'vue';
@@ -47,7 +47,7 @@ declare module 'vue-router' {
     showMobileFooter?: boolean;
     baseName?: string;
     feature?: string;
-    role?: ProfileRelationRole;
+    role?: WorkspaceRole;
     isPublic?: boolean;
     title?: () => string;
   }

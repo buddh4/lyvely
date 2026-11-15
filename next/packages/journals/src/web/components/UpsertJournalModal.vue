@@ -27,7 +27,7 @@ const props = defineProps<IProps>();
 const emit = defineEmits(ContentEditModalEmits);
 
 const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<typeof JournalType>(props, emit);
-const { isMultiUserProfile } = storeToRefs(useWorkspaceStore());
+const { isMultiUserWorkspace } = storeToRefs(useWorkspaceStore());
 
 const modalTitle = computed(() => (isCreate.value ? 'journals.create.title' : 'journals.edit.title'));
 
@@ -53,10 +53,10 @@ function setValueType(valueType: DataPointValueType) {
           :auto-validation="false" />
       </fieldset>
       <fieldset>
-        <div :class="isMultiUserProfile ? 'grid grid-cols-2 gap-2' : ''">
+        <div :class="isMultiUserWorkspace ? 'grid grid-cols-2 gap-2' : ''">
           <ly-select property="interval" type="number" :required="true" :options="getCalendarPlanOptions()" />
           <ly-select
-            v-if="isMultiUserProfile"
+            v-if="isMultiUserWorkspace"
             property="userStrategy"
             type="number"
             :required="true"

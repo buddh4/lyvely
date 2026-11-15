@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { isMultiUserProfile, ProfileRelationInfo } from '@lyvely/legacy-interface';
+import type { Workspace } from '../../workspace.types';
 import { storeToRefs } from 'pinia';
 import { useWorkspaceStore } from '../../stores';
 import { isWorkspaceRoute, workspaceIdRoute } from '../../routes';
@@ -7,7 +7,7 @@ import { isNavigationFailure, useRouter } from 'vue-router';
 import WorkspaceAvatar from '../WorkspaceAvatar.vue';
 
 defineProps<{
-  relations: ProfileRelationInfo[];
+  relations: Workspace[];
 }>();
 
 const { workspace } = storeToRefs(useWorkspaceStore());
@@ -25,8 +25,8 @@ async function setWorkspace(pid: string) {
   if (isNavigationFailure(result)) console.error(result);
 }
 
-function getWorkspaceIcon(relation: ProfileRelationInfo) {
-  return isMultiUserProfile(relation.type) ? 'group' : 'private';
+function getWorkspaceIcon(relation: Workspace) {
+  return relation.type === 'group' ? 'group' : 'private';
 }
 </script>
 <template>

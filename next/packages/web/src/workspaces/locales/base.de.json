@@ -9,14 +9,20 @@
       "member": "member",
       "moderator": "moderator",
       "admin": "administrator",
-      "visitor": "visitor"
+      "visitor": "visitor",
+      "guest": "guest"
     },
     "messages": {
       "no-organization-relation": "You are not a member of any organization."
     },
     "users": {
       "title": "Workspace Users",
-      "label": "Users"
+      "label": "Users",
+      "role": "Rolle",
+      "remove": {
+        "title": "Aus dem Workspace entfernen",
+        "confirm": "Möchtest du {name} wirklich aus diesem Workspace entfernen?"
+      }
     },
     "settings": {
       "membership": {
@@ -70,6 +76,10 @@
     },
     "aria": {
       "sidebar": "Navigation of workspace {workspace}"
-    }
+    },
+    "titles": {
+      "add-workspace": "Workspace hinzufügen"
+    },
+    "archived": "Dieser Workspace ist archiviert. Seine Inhalte können angesehen, aber nicht geändert werden."
   }
 }

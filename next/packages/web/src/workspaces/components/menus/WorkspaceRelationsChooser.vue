@@ -1,59 +1,34 @@
 <script lang="ts" setup>
-import { useWorkspaceRelationInfosStore } from '../../stores/workspace-relation-infos.store';
+import { useMyWorkspacesStore } from '../../stores/my-workspaces.store';
 import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 import { useCreateWorkspaceStore } from '../../stores/create-workspace.store';
-import { ProfileRelationInfo, ProfileType } from '@lyvely/legacy-interface';
 import { t } from '../../../i18n';
-import { useGlobalPermissions } from '../../../common/composables';
-import { CreateGroupWorkspacePermission } from '@lyvely/core/shared';
+import type { Workspace } from '../../workspace.types';
 import WorkspaceRelationsChooserList from './WorkspaceRelationsChooserList.vue';
 
-const workspaceRelationInfosStore = useWorkspaceRelationInfosStore();
-
-const { statusError } = storeToRefs(workspaceRelationInfosStore);
-const allWorkspaceRelations = ref(await workspaceRelationInfosStore.getRelations());
+const myWorkspacesStore = useMyWorkspacesStore();
+const { statusError, workspaces: allWorkspaces } = storeToRefs(myWorkspacesStore);
+await myWorkspacesStore.getWorkspaces();
 
 const filterArchived = ref(false);
 const searchInput = ref<HTMLInputElement>();
 const search = ref('');
 
-function filterRelation(relation: ProfileRelationInfo) {
-  if (filterArchived.value !== !!relation.archived) return false;
+function filterWorkspace(workspace: Workspace) {
+  if (filterArchived.value !== workspace.archived) return false;
   if (search.value?.length) {
-    const searchValue = search.value;
-    return relation.name.includes(searchValue) || relation.description?.includes(searchValue);
+    const searchValue = search.value.toLowerCase();
+    return (
+      workspace.name.toLowerCase().includes(searchValue) || !!workspace.description?.toLowerCase().includes(searchValue)
+    );
   }
   return true;
 }
 
-const organizations = computed(() =>
-  allWorkspaceRelations.value.profiles.filter(
-    (r) => r.type === ProfileType.Organization && filterRelation(r)
-  )
-);
+const workspaces = computed(() => allWorkspaces.value.filter(filterWorkspace));
 
-const workspaces = computed(() =>
-  allWorkspaceRelations.value.profiles.filter(
-    (r) => r.type !== ProfileType.Organization && filterRelation(r)
-  )
-);
-
-const { show: showCreateWorkspace, isOrganization } = storeToRefs(useCreateWorkspaceStore());
-
-const createOrganization = () => {
-  isOrganization.value = true;
-  showCreateWorkspace.value = true;
-};
-
-const { isAllowed: canCreateWorkspace } = useGlobalPermissions(CreateGroupWorkspacePermission);
-
-// v2 has no organizations.
-const canCreateOrganization = false;
-
-// TODO: A user might have multiple relations with a single workspace...
-// TODO: (permissions) "Can create organizations" policy
-// TODO: (permissions) "Can create workspace" policy
+const { show: showCreateWorkspace } = storeToRefs(useCreateWorkspaceStore());
 </script>
 <template>
   <ul v-if="statusError" data-id="workspace-relations" class="w-64 divide-y divide-divide md:w-96">
@@ -83,29 +58,13 @@ const canCreateOrganization = false;
         </ly-button>
       </div>
     </li>
-    <li v-if="canCreateOrganization || organizations.length" class="px-4 py-3">
-      <div class="flex items-center">
-        <span class="text-sm font-bold">
-          {{ t('workspaces.labels.organizations') }}
-        </span>
-        <ly-add-button
-          v-if="canCreateOrganization"
-          data-id="btn-create-organization"
-          class="ml-auto"
-          @click="createOrganization" />
-      </div>
-    </li>
-
-    <workspace-relations-chooser-list :relations="organizations" />
-
     <li class="px-4 py-3">
       <div class="flex items-center">
         <span class="text-sm font-bold">
           {{ t('workspaces.labels.workspaces') }}
         </span>
         <ly-add-button
-          v-if="canCreateWorkspace"
-          :title="t('workspaces.titles.add-orga')"
+          :title="t('workspaces.titles.add-workspace')"
           data-id="btn-create-workspace"
           class="ml-auto"
           @click="showCreateWorkspace = true" />

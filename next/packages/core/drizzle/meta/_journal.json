@@ -134,6 +134,13 @@
       "when": 1794150767550,
       "tag": "0018_workspace-scores",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794761242187,
+      "tag": "0019_workspace-settings",
+      "breakpoints": true
     }
   ]
 }

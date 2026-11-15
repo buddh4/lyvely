@@ -17,6 +17,7 @@ const { workspace } = storeToRefs(useWorkspaceStore());
 <template>
   <workspace-top-navigation v-if="workspace" :key="workspace.id" />
   <ly-main-container v-if="workspace" :key="workspace.id" v-bind="props">
+    <ly-alert v-if="workspace.archived" data-id="workspace-archived" type="info" class="mb-2" text="workspaces.archived" />
     <slot></slot>
   </ly-main-container>
 </template>

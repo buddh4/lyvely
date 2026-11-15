@@ -6,3 +6,4 @@ export * from './routes';
 export * from './guards';
 export * from './workspaces.module';
 export * from './workspace.constants';
+export * from './workspace.types';

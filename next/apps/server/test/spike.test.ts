@@ -80,7 +80,7 @@ describe('messages', () => {
   it('runs generic CRUD with typed input and output', async () => {
     const alice = await signUp(server.baseUrl, 'crud-alice');
     // Groups start without a welcome message, so the stream holds only this test's content.
-    const { id: wid } = await alice.rpc.workspaces.createGroup({ name: 'Group', handle: 'crud-group' });
+    const { id: wid } = await alice.rpc.workspaces.create({ name: 'Group', handle: 'crud-group' });
 
     const created = await alice.rpc.messages.create({ wid, data: { text: '  Hello  ' } });
     expect(created).toMatchObject({ type: 'message', content: { text: 'Hello' }, meta: { createdBy: alice.user.id } });
@@ -118,7 +118,7 @@ describe('messages', () => {
   it('pages through the stream with a cursor, newest first', async () => {
     const alice = await signUp(server.baseUrl, 'stream-alice');
     // Groups start without a welcome message, so the stream holds only this test's content.
-    const { id: wid } = await alice.rpc.workspaces.createGroup({ name: 'Group', handle: 'paging-group' });
+    const { id: wid } = await alice.rpc.workspaces.create({ name: 'Group', handle: 'paging-group' });
     const texts = ['one', 'two', 'three', 'four', 'five'];
     for (const text of texts) {
       await alice.rpc.messages.create({ wid, data: { text } });
@@ -180,7 +180,7 @@ describe('permissions', () => {
   it('applies content visibility inside a visible workspace', async () => {
     const alice = await signUp(server.baseUrl, 'vis-alice');
     const carol = await signUp(server.baseUrl, 'vis-carol');
-    const group = await alice.rpc.workspaces.createGroup({ name: 'Open group', handle: 'open-group', visibility: 'user' });
+    const group = await alice.rpc.workspaces.create({ name: 'Open group', handle: 'open-group', visibility: 'user' });
 
     await alice.rpc.messages.create({ wid: group.id, data: { text: 'members only' } });
 
@@ -219,7 +219,7 @@ describe('permissions', () => {
   it('finds workspaces by handle and lists their members', async () => {
     const alice = await signUp(server.baseUrl, 'handle-alice');
     const bob = await signUp(server.baseUrl, 'handle-bob');
-    const group = await alice.rpc.workspaces.createGroup({ name: 'Handles', handle: 'handles-group' });
+    const group = await alice.rpc.workspaces.create({ name: 'Handles', handle: 'handles-group' });
     await alice.rpc.workspaces.setMember({ wid: group.id, email: 'handle-bob@lyvely.test', role: 'member' });
 
     expect(await bob.rpc.workspaces.byHandle({ handle: 'handles-group' })).toMatchObject({ id: group.id, role: 'member' });
@@ -235,7 +235,7 @@ describe('permissions', () => {
   it('lets a workspace grant a permission to another role, within its limits', async () => {
     const alice = await signUp(server.baseUrl, 'grant-alice');
     const bob = await signUp(server.baseUrl, 'grant-bob');
-    const group = await alice.rpc.workspaces.createGroup({ name: 'Guests welcome', handle: 'guests-welcome', visibility: 'guest' });
+    const group = await alice.rpc.workspaces.create({ name: 'Guests welcome', handle: 'guests-welcome', visibility: 'guest' });
     const wid = group.id;
     await alice.rpc.workspaces.setMember({ wid, email: 'grant-bob@lyvely.test', role: 'guest' });
 

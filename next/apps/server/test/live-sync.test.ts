@@ -23,7 +23,7 @@ it('subscribes signed-in sessions to their user and workspaces', async () => {
     expect(await sync.nextFor('$user')).toMatchObject({ kind: 'sync.upsert', model: { id: alice.user.id, displayName: 'Alice' } });
 
     // A new membership changes which workspaces are the user's.
-    const group = await alice.rpc.workspaces.createGroup({ name: 'Sync group', handle: 'sync-group' });
+    const group = await alice.rpc.workspaces.create({ name: 'Sync group', handle: 'sync-group' });
     expect(ids(await sync.nextFor('$workspaces'))).toEqual([alice.workspace.id, group.id].sort());
     await server.app.db.execute(`UPDATE workspaces SET name = 'Renamed' WHERE id = '${group.id}'`);
     expect(await sync.nextFor('$workspaces')).toMatchObject({ kind: 'sync.upsert', model: { id: group.id, name: 'Renamed', role: 'owner' } });
@@ -58,7 +58,7 @@ it('pushes changes matching a DNF filter: edits, filter exits and deletes', asyn
 it('removes rows that move workspaces, but only when a filtered column changed otherwise', async () => {
   const alice = await signUp(server.baseUrl, 'sync-move-alice');
   const wid = alice.workspace.id;
-  const group = await alice.rpc.workspaces.createGroup({ name: 'Move target', handle: 'sync-move-target' });
+  const group = await alice.rpc.workspaces.create({ name: 'Move target', handle: 'sync-move-target' });
   const message = await alice.rpc.messages.create({ wid, data: { text: 'moving' } });
   const { ws, rpc } = await alice.connect();
   try {

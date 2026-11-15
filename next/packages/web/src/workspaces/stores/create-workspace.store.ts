@@ -1,49 +1,49 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { ProfileRelationInfo, ProfileType, useProfilesClient } from '@lyvely/legacy-interface';
 import { z } from 'zod';
-import { useWorkspaceRelationInfosStore } from './workspace-relation-infos.store';
+import { CreateGroupWorkspacePermission } from '@lyvely/core/shared';
+import { useMyWorkspacesStore } from './my-workspaces.store';
 import { createI18nValidator } from '../../i18n';
-import { loadingStatus, useStatus } from '../../core';
+import { loadingStatus, useStatus, v2 } from '../../core';
+import { useGlobalPermissions } from '../../common/composables/use-global-permissions.composable';
 
-// Only the name reaches the server so far; it has no description, usage or organizations yet.
-const CreateWorkspaceForm = z.object({ name: z.string().trim().min(1).max(100) });
-
-const emptyWorkspace = () => ({
-  name: '',
-  description: '',
-  usage: [] as string[],
-  type: ProfileType.Group,
+const CreateWorkspaceForm = z.object({
+  name: z.string().trim().min(1).max(100),
+  description: z.string().trim().max(500),
+  type: z.enum(['user', 'group']),
 });
 
 export const useCreateWorkspaceStore = defineStore('create-workspace', () => {
   const show = ref(false);
-  const isOrganization = ref(false);
+  const { isAllowed: canCreateGroup } = useGlobalPermissions(CreateGroupWorkspacePermission);
+  const emptyWorkspace = () => ({
+    name: '',
+    description: '',
+    type: (canCreateGroup.value ? 'group' : 'user') as 'user' | 'group',
+  });
   const model = ref(emptyWorkspace());
   const validator = ref(createI18nValidator(CreateWorkspaceForm, model.value));
-  const error = ref('');
-  const workspacesClient = useProfilesClient();
   const status = useStatus();
 
   function reset() {
     model.value = emptyWorkspace();
     validator.value.setModel(model.value);
-    isOrganization.value = false;
+    status.resetStatus();
   }
 
-  async function submit(oid?: string) {
-    if (await validator.value.validate()) {
-      const relation = await loadingStatus(
-        workspacesClient.create({ name: model.value.name, oid } as any),
-        status,
-        validator.value as any
-      );
-      useWorkspaceRelationInfosStore().addRelation(new ProfileRelationInfo(relation));
-      show.value = false;
-      reset();
-      return relation;
-    }
-    return Promise.reject();
+  async function submit() {
+    if (!(await validator.value.validate())) return Promise.reject();
+
+    const { name, description, type } = model.value;
+    const workspace = await loadingStatus(
+      v2().core.workspaces.create({ name, description: description || undefined, type }),
+      status,
+      validator.value
+    );
+    useMyWorkspacesStore().put(workspace);
+    show.value = false;
+    reset();
+    return workspace;
   }
 
   return {
@@ -51,9 +51,8 @@ export const useCreateWorkspaceStore = defineStore('create-workspace', () => {
     model,
     validator,
     submit,
-    error,
     reset,
     status,
-    isOrganization,
+    canCreateGroup,
   };
 });

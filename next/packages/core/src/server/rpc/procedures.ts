@@ -1,6 +1,6 @@
 import { ORPCError, os } from '@orpc/server';
 import { readSessionUser } from '../auth/session';
-import { getWorkspaceAccess } from '../workspaces/workspaces.service';
+import { getWorkspaceAccess, hasWorkspacePermission } from '../workspaces/workspaces.service';
 import type { WorkspaceRow } from '../workspaces/workspaces.tables';
 import { hasRole, type Feature, type GlobalPermission, type Permission, type WorkspaceRole } from '@/shared';
 import type { BaseContext, SessionUser } from './context';
@@ -44,7 +44,7 @@ export const requireWorkspace = (required: WorkspaceRole = 'visitor') =>
 
 /** Whether the viewer has a permission in the current workspace. */
 export function can(context: WorkspaceContext, permission: Permission): boolean {
-  return context.platform.hasPermission(context.workspace.settings, context.role, permission);
+  return hasWorkspacePermission(context.platform, context.workspace, context.role, permission);
 }
 
 /** Requires a permission in the current workspace. Must run after `requireWorkspace`. */

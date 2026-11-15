@@ -19,7 +19,7 @@ async function withMembers(profile: V2Profile): Promise<ProfileWithRelationsMode
 class ProfilesClient implements IProfilesClient {
   async create(model: CreateProfileModel): Promise<ProfileWithRelationsModel> {
     const handle = `${model.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}-${Date.now().toString(36)}`;
-    return withMembers(await v2().core.workspaces.createGroup({ name: model.name, handle }));
+    return withMembers(await v2().core.workspaces.create({ name: model.name, handle }));
   }
 
   async update(_id: string, _model: UpdateProfileModel): Promise<ProfileWithRelationsModel> {

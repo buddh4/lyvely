@@ -15,7 +15,7 @@ async function start(config: LyvelyConfig) {
 
 async function publicWorkspace(baseUrl: string, handle: string) {
   const alice = await signUp(baseUrl, `${handle}-owner`);
-  const group = await alice.rpc.workspaces.createGroup({ name: handle, handle, visibility: 'visitor' });
+  const group = await alice.rpc.workspaces.create({ name: handle, handle, visibility: 'visitor' });
   await alice.rpc.messages.create({ wid: group.id, data: { text: 'hello visitors' } });
   return group.id;
 }

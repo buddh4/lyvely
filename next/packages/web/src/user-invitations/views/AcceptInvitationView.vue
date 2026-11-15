@@ -1,34 +1,27 @@
 <script lang="ts" setup>
 import { useRouter } from 'vue-router';
-import {
-  UserInvitationInfo,
-  useUserInvitationsClient,
-  DocumentNotFoundException,
-} from '@lyvely/legacy-interface';
+import { isRpcError, v2 } from '../../core';
+import type { InvitationInfo } from '../user-invitations.types';
 import { computed, onMounted, ref } from 'vue';
-import { workspaceIdPath, workspaceIdRoute } from '../../workspaces/routes/workspace-route.helper';
+import { workspaceIdPath } from '../../workspaces/routes/workspace-route.helper';
 import { LyCenteredPanel } from '@lyvely/ui';
 
 const router = useRouter();
 
-const token = router.currentRoute.value.query.pid as string;
-const userInviteInfo = ref<UserInvitationInfo>();
-const userInvitationsClient = useUserInvitationsClient();
+const wid = router.currentRoute.value.query.pid as string;
+const userInviteInfo = ref<InvitationInfo>();
 const error = ref<string>();
 
 async function accept() {
   if (!userInviteInfo.value) return;
-  const pid = userInviteInfo.value!.pid;
-  await userInvitationsClient.accept(pid);
-  //await router.push(workspaceIdRoute(pid));
+  await v2().core.invitations.accept({ wid });
   // TODO: We do a full refresh in order to reconnect to live, move to router after the live handling is fixed
-  document.location = workspaceIdPath(pid);
+  document.location = workspaceIdPath(wid);
 }
 
 function decline() {
   if (!userInviteInfo.value) return;
   // TODO: as long as the notification is not invalidated we should not invalidate the invitation here
-  //invitationsService.decline(userInviteInfo.value!.pid);
   if (window.history.length) {
     router.back();
   } else {
@@ -41,13 +34,13 @@ function toHome() {
 }
 
 onMounted(async () => {
-  userInvitationsClient
-    .getUserInvitationInfo(token as string)
+  v2()
+    .core.invitations.mine({ wid })
     .then((info) => {
       userInviteInfo.value = info;
     })
     .catch((err: unknown) => {
-      if (err instanceof DocumentNotFoundException) {
+      if (isRpcError(err, 'NOT_FOUND')) {
         error.value = 'invitations.errors.invalid';
       } else {
         error.value = 'error.unknown';
@@ -63,16 +56,16 @@ const title = computed(() => (error.value?.length ? 'error.title' : 'invitations
     <template #body>
       <div v-if="userInviteInfo" class="flex flex-col">
         <div class="flex items-center justify-center gap-1">
-          <ly-avatar :name="userInviteInfo.hostName" :guid="userInviteInfo.hostGuid" />
-          <span class="text-sm font-bold">{{ userInviteInfo.hostName }}</span>
+          <ly-avatar :name="userInviteInfo.inviter.displayName" :guid="userInviteInfo.inviter.id" />
+          <span class="text-sm font-bold">{{ userInviteInfo.inviter.displayName }}</span>
         </div>
         <div class="m-2 flex items-center justify-center">
           <ly-icon name="envelope-open" class="w-12 text-secondary" />
         </div>
 
         <div class="flex items-center justify-center gap-1">
-          <ly-avatar :name="userInviteInfo.profileName" :guid="userInviteInfo.profileGuid" />
-          <span class="text-sm font-bold">{{ userInviteInfo.profileName }}</span>
+          <ly-avatar :name="userInviteInfo.workspaceName ?? ''" :guid="wid" />
+          <span class="text-sm font-bold">{{ userInviteInfo.workspaceName }}</span>
         </div>
       </div>
 

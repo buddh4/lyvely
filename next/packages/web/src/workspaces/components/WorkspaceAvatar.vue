@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import { useWorkspaceStore } from '../stores';
 import { computed } from 'vue';
-import { ProfileModel } from '@lyvely/legacy-interface';
+import type { Workspace } from '../workspace.types';
 
 export interface IProps {
-  workspace?: Pick<ProfileModel, 'id' | 'guid' | 'name' | 'avatar'>;
+  workspace?: Pick<Workspace, 'id' | 'name' | 'avatar'>;
   border?: boolean;
 }
 
@@ -19,9 +19,9 @@ const workspace = computed(() => props.workspace || useWorkspaceStore().workspac
 <template>
   <ly-avatar
     v-if="workspace"
-    :avatar="workspace.avatar"
+    :avatar="workspace.avatar ?? undefined"
     :name="workspace.name"
-    :guid="workspace.guid"
+    :guid="workspace.id"
     :border="border" />
 </template>
 

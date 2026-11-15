@@ -1,7 +1,6 @@
 import { defineStore } from 'pinia';
-import { ref, toRaw } from 'vue';
+import { ref } from 'vue';
 import type { WorkspaceRole } from '@lyvely/core/shared';
-import { getGrantedPermissions } from '@lyvely/legacy-interface';
 import { v2 } from '../../core';
 import { useWorkspaceStore } from './workspace.store';
 import { useGlobalDialogStore } from '../../core';
@@ -13,8 +12,7 @@ export const useWorkspacePermissionsStore = defineStore('workspace-permissions-s
   const permissions = ref<PermissionSetting[]>([]);
 
   function isGranted(permissionId: string) {
-    const { workspace } = useWorkspaceStore();
-    return !!workspace && !!getGrantedPermissions(toRaw(workspace))?.includes(permissionId);
+    return useWorkspaceStore().hasPermission(permissionId);
   }
 
   async function load() {

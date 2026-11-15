@@ -1,24 +1,19 @@
 import { useWorkspaceStore } from '../stores';
 import { workspacePathRoute } from '../routes/workspace-route.helper';
 import { NavigationGuardNext, RouteLocation } from 'vue-router';
-import {
-  isMultiUserProfile,
-  DocumentNotFoundException,
-  ForbiddenServiceException,
-  UnauthorizedServiceException,
-  verifyProfileRoleLevel,
-} from '@lyvely/legacy-interface';
+import { hasRole } from '@lyvely/core/shared';
 import { PATH_LOGOUT } from '../../auth';
 import { PATH_403, PATH_404, PATH_500 } from '../../ui';
 import { isNil } from 'lodash-es';
 import { useWorkspaceFeatures } from '../composables';
+import { isRpcError } from '../../core';
 
 export const ifIsMultiUserWorkspace = async (
   to: RouteLocation,
   from: RouteLocation,
   next: NavigationGuardNext
 ) => {
-  if (!isMultiUserProfile(useWorkspaceStore().workspace)) {
+  if (!useWorkspaceStore().isMultiUserWorkspace) {
     // TODO: Maybe use a workspace internal 404 page here
     next('404');
     return;
@@ -61,7 +56,7 @@ export const loadWorkspaceGuard = async (
 
     const userRole = useWorkspaceStore().workspace!.role;
 
-    if (!isNil(to.meta.role) && !verifyProfileRoleLevel(userRole, to.meta.role)) {
+    if (!isNil(to.meta.role) && !hasRole(userRole, to.meta.role)) {
       next(PATH_403);
     }
 
@@ -71,9 +66,9 @@ export const loadWorkspaceGuard = async (
       next(useWorkspaceStore().getRoute());
     }
   } catch (e) {
-    if (e instanceof UnauthorizedServiceException) next(PATH_LOGOUT);
-    if (e instanceof DocumentNotFoundException) next(PATH_404);
-    if (e instanceof ForbiddenServiceException) next(PATH_403);
+    if (isRpcError(e, 'UNAUTHORIZED')) next(PATH_LOGOUT);
+    else if (isRpcError(e, 'NOT_FOUND')) next(PATH_404);
+    else if (isRpcError(e, 'FORBIDDEN')) next(PATH_403);
     else next(PATH_500);
   }
 };

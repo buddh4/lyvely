@@ -3,7 +3,7 @@ import { usePageStore } from '../../../ui';
 import { computed } from 'vue';
 import { useWorkspaceStore } from '../../stores/workspace.store';
 import WorkspaceRelationsChooser from './WorkspaceRelationsChooser.vue';
-import { getScaledProgress } from '@lyvely/legacy-interface';
+import { getScaledProgress } from '../../helpers';
 import { LyDropdown } from '@lyvely/ui';
 import WorkspaceAvatar from '../WorkspaceAvatar.vue';
 import { t } from '../../../i18n';

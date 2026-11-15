@@ -1,6 +1,5 @@
 import { RouteLocationRaw, LocationQueryRaw, RouteLocation } from 'vue-router';
-import { UrlRoute } from '@lyvely/legacy-interface';
-import { isNotNil } from '@lyvely/legacy-common';
+import { isNil } from 'lodash-es';
 export function workspaceRoot() {
   return '/p';
 }
@@ -48,10 +47,11 @@ export function workspacePath(subPath?: string, handle = ':handle'): string {
 }
 
 export function isWorkspaceRoute(route: RouteLocation): boolean {
-  return isNotNil(route.params.handle) || isNotNil(route.params.pid);
+  return !isNil(route.params.handle) || !isNil(route.params.pid);
 }
 
-export function urlRoute(route: UrlRoute): RouteLocationRaw {
+/** A route sent by the server, e.g. of a notification, to a path within a workspace or of the app. */
+export function urlRoute(route: { path?: string; query?: Record<string, string>; pid?: string }): RouteLocationRaw {
   const { path, query, pid } = route;
   return pid ? workspaceIdRoute(pid, { path }, query) : { path, query };
 }

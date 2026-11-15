@@ -1,25 +1,15 @@
-import { defineStore } from 'pinia';
-import { loadingStatus, localStorageManager, Status, useStatus, useEventBus } from '../../core';
-import {
-  DocumentNotFoundException,
-  isMultiUserProfile as _isMultiUserWorkspace,
-  ProfileRelationDetailsModel,
-  ProfileRelationRole,
-  ProfileRelationUserInfoModel,
-  ProfileWithRelationsModel,
-  TagModel,
-  useProfileRelationInfosClient,
-  useProfilesClient,
-  verifyProfileRoleLevel,
-  useProfileTagsClient,
-} from '@lyvely/legacy-interface';
+import { defineStore, storeToRefs } from 'pinia';
+import { get } from 'lodash-es';
 import { computed, ref, watch } from 'vue';
-import { usePageStore } from '../../ui';
-import { findByPath } from '@lyvely/legacy-common';
-import { workspaceRoute } from '../routes/workspace-route.helper';
 import { LocationQueryRaw } from 'vue-router';
-import { useAuthStore } from '../../auth';
+import { hasRole, type WorkspaceRole } from '@lyvely/core/shared';
 import { loadDateTimeLocale } from '@lyvely/dates';
+import { loadingStatus, localStorageManager, Status, useStatus, useEventBus, v2 } from '../../core';
+import { usePageStore } from '../../ui';
+import { useI18nStore } from '../../i18n';
+import { workspaceRoute } from '../routes/workspace-route.helper';
+import { useAuthStore } from '../../auth';
+import type { ActiveWorkspace, Tag, UserInfo, Workspace, WorkspaceMember } from '../workspace.types';
 
 const LATEST_WORKSPACE_HANDLE = 'latest_workspace_handle';
 const LATEST_WORKSPACE_FEATURES = 'latest_workspace_features';
@@ -27,14 +17,39 @@ export const latestWorkspaceHandle = localStorageManager.getStoredValue(LATEST_W
 export const WORKSPACE_CHANGE_EVENT = 'workspace.store.change';
 
 export type WorkspaceStoreEvents = {
-  [WORKSPACE_CHANGE_EVENT]: [ProfileWithRelationsModel, ProfileWithRelationsModel | null];
+  [WORKSPACE_CHANGE_EVENT]: [ActiveWorkspace, ActiveWorkspace | null];
 };
 
+/** Loads the members and tags most views need next to the workspace itself. */
+async function withRelations(workspace: Workspace): Promise<ActiveWorkspace> {
+  const [members, tags] = await Promise.all([
+    v2().core.workspaces.members({ wid: workspace.id }),
+    v2().core.tags.list({ wid: workspace.id }),
+  ]);
+  return { ...workspace, members, tags };
+}
+
+/** The signed-in user's private workspace, else the first one they are a member of. */
+async function findDefaultWorkspace(): Promise<Workspace> {
+  const workspaces = await v2().core.workspaces.mine();
+  const workspace = workspaces.find((w) => w.type === 'user' && !w.archived) ?? workspaces[0];
+  if (!workspace) throw new Error('The user is a member of no workspace');
+  return workspace;
+}
+
+export function toUserInfo(member: WorkspaceMember): UserInfo {
+  return {
+    displayName: member.displayName,
+    guid: member.avatar?.guid ?? member.uid,
+    avatar: member.avatar ?? undefined,
+  };
+}
+
 export const useWorkspaceStore = defineStore('workspace', () => {
-  const workspace = ref<ProfileWithRelationsModel>();
-  const locale = computed(() => workspace.value?.locale);
+  const workspace = ref<ActiveWorkspace>();
+  // Workspaces have no language of their own; dates follow the user's.
+  const { locale } = storeToRefs(useI18nStore());
   const status = useStatus();
-  const workspaceClient = useProfilesClient();
   const events = useEventBus<WorkspaceStoreEvents>();
 
   /** If set to true, the next workspace path will fall back to the default workspace. **/
@@ -44,36 +59,30 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     resetFlag.value = true;
   }
 
-  async function loadWorkspaceById(pid: string): Promise<ProfileWithRelationsModel> {
-    status.setStatus(Status.LOADING);
-    if (!resetFlag.value && isCurrentWorkspaceId(pid)) return Promise.resolve(workspace.value!);
+  async function loadWorkspaceById(wid: string): Promise<ActiveWorkspace> {
+    if (!resetFlag.value && isCurrentWorkspaceId(wid)) return workspace.value!;
 
-    const result = await loadingStatus(workspaceClient.getProfileById(pid), status);
-
-    if (!result) throw new DocumentNotFoundException();
-
+    const result = await loadingStatus(v2().core.workspaces.get({ wid }).then(withRelations), status);
     await setActiveWorkspace(result);
-    status.setStatus(Status.SUCCESS);
-
     resetFlag.value = false;
     return workspace.value!;
   }
 
-  async function loadWorkspace(handle?: string | false): Promise<ProfileWithRelationsModel> {
+  async function loadWorkspace(handle?: string | false): Promise<ActiveWorkspace> {
     if (handle !== false && !resetFlag.value) {
       handle ??= latestWorkspaceHandle.getValue() || undefined;
     } else {
       handle = undefined;
     }
 
-    if (isCurrentWorkspaceHandle(handle)) return Promise.resolve(workspace.value!);
+    if (isCurrentWorkspaceHandle(handle)) return workspace.value!;
 
     try {
-      const loadedWorkspace = await loadingStatus(
-        handle ? workspaceClient.getProfileByHandle(handle) : workspaceClient.getDefaultProfile(),
+      const loaded = await loadingStatus(
+        (handle ? v2().core.workspaces.byHandle({ handle }) : findDefaultWorkspace()).then(withRelations),
         status
       );
-      await setActiveWorkspace(loadedWorkspace);
+      await setActiveWorkspace(loaded);
       resetFlag.value = false;
     } catch (err: any) {
       // Probably an error with latestWorkspaceHandle e.g. workspace got deleted
@@ -81,9 +90,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       else throw err;
     }
 
-    if (!workspace.value) throw new DocumentNotFoundException();
-
-    return workspace.value;
+    return workspace.value!;
   }
 
   function isCurrentWorkspaceHandle(handle?: string): boolean {
@@ -95,25 +102,21 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   }
 
   function setActiveFeature(featureId: string) {
-    if (!this.workspace.value) return;
-    const storageValue = localStorageManager.getStoredValue(
-      LATEST_WORKSPACE_FEATURES + this.workspace.value.id
-    );
+    if (!workspace.value) return;
+    const storageValue = localStorageManager.getStoredValue(LATEST_WORKSPACE_FEATURES + workspace.value.id);
     const value = storageValue.getJson<string[]>([]).filter((feat) => feat !== featureId);
     value.push(featureId);
     storageValue.setJson(value.splice(0, 5));
   }
 
   function getLatestFeatures(): string[] {
-    if (!this.workspace.value) return [];
-    const storageValue = localStorageManager.getStoredValue(
-      LATEST_WORKSPACE_FEATURES + this.workspace.value.id
-    );
+    if (!workspace.value) return [];
+    const storageValue = localStorageManager.getStoredValue(LATEST_WORKSPACE_FEATURES + workspace.value.id);
     return storageValue.getJson<string[]>([]);
   }
 
-  async function setActiveWorkspace(activeWorkspace: ProfileWithRelationsModel) {
-    await loadDateTimeLocale(activeWorkspace.locale);
+  async function setActiveWorkspace(activeWorkspace: ActiveWorkspace) {
+    await loadDateTimeLocale(locale.value);
 
     const oldWorkspace = workspace.value;
     const sentUpdateEvent = !isCurrentWorkspaceHandle(activeWorkspace.handle);
@@ -126,9 +129,13 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     status.setStatus(Status.SUCCESS);
   }
 
-  function onSwitchWorkspace(
-    handler: (workspace: ProfileWithRelationsModel, oldWorkspace?: ProfileWithRelationsModel) => void
-  ) {
+  /** Applies changes of the workspace itself, e.g. after editing its settings, keeping members and tags. */
+  function updateWorkspace(changed: Workspace) {
+    if (workspace.value?.id !== changed.id) return;
+    workspace.value = { ...workspace.value, ...changed };
+  }
+
+  function onSwitchWorkspace(handler: (workspace: ActiveWorkspace, oldWorkspace?: ActiveWorkspace) => void) {
     watch(workspace, (newWorkspace, oldWorkspace) => {
       if (newWorkspace && newWorkspace?.id !== oldWorkspace?.id) handler(newWorkspace, oldWorkspace);
     });
@@ -140,7 +147,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     }
   }
 
-  function updateTags(tags: TagModel[]) {
+  function updateTags(tags: Tag[]) {
     if (!workspace.value) {
       console.warn('Called updateTags for non existing workspace');
       return;
@@ -148,7 +155,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
     tags.forEach((tag) => {
       const index = workspace.value!.tags.findIndex((workspaceTag) => workspaceTag.id === tag.id);
-      if (index !== undefined && index >= 0) {
+      if (index >= 0) {
         workspace.value!.tags[index] = tag;
       } else {
         workspace.value!.tags.push(tag);
@@ -156,18 +163,18 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     });
   }
 
-  function getTags(): Array<TagModel> {
-    return workspace?.value?.tags || [];
+  function getTags(): Tag[] {
+    return workspace.value?.tags || [];
   }
 
-  function getTagsByName(name: string): TagModel | undefined {
-    return workspace?.value?.tags?.find((tag) => tag.name === name);
+  function getTagsByName(name: string): Tag | undefined {
+    return workspace.value?.tags.find((tag) => tag.name === name);
   }
 
   /** Replaces the tags of the active workspace with the server's. */
   async function reloadTags() {
     if (!workspace.value) return;
-    workspace.value.tags = await useProfileTagsClient().list();
+    workspace.value.tags = await v2().core.tags.list({ wid: workspace.value.id });
   }
 
   function tagIdsToNames(ids?: string[]) {
@@ -178,46 +185,45 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       .map((tag) => tag.name);
   }
 
+  /** Replaces the members of the active workspace with the server's, e.g. after a membership changed. */
+  async function reloadMembers() {
+    if (!workspace.value) return;
+    workspace.value.members = await v2().core.workspaces.members({ wid: workspace.value.id });
+  }
+
+  /** The signed-in user's membership in the active workspace. */
+  const membership = computed(() => {
+    const uid = useAuthStore().user?.id;
+    return workspace.value?.members.find((member) => member.uid === uid);
+  });
+
   function isMember() {
-    if (!workspace.value) return false;
-    return !!workspace.value.getMembership();
+    return !!membership.value;
   }
 
   function isOwner() {
-    return verifyRoleLevel(ProfileRelationRole.Owner);
+    return verifyRoleLevel('owner');
   }
 
-  function verifyRoleLevel(role: ProfileRelationRole) {
+  /** Whether the viewer has at least the privileges of `role` in the active workspace. */
+  function verifyRoleLevel(role: WorkspaceRole) {
     if (!workspace.value) return false;
-    return verifyProfileRoleLevel(workspace.value.role, role);
+    return hasRole(workspace.value.role, role);
   }
 
-  function getUserRole() {
-    const { user } = useAuthStore();
-    return workspace.value?.role || user ? ProfileRelationRole.User : ProfileRelationRole.Visitor;
+  function hasPermission(permission: string | { id: string }) {
+    const id = typeof permission === 'string' ? permission : permission.id;
+    return !!workspace.value?.permissions.includes(id);
   }
 
-  function getMemberUserInfo(uid: string): ProfileRelationUserInfoModel | undefined {
-    const relation = workspace.value?.profileRelations.find((realtion) => realtion.uid === uid);
-    return relation?.userInfo;
+  function getUserRole(): WorkspaceRole {
+    return workspace.value?.role ?? (useAuthStore().user ? 'user' : 'visitor');
   }
 
-  async function getUserInfo(uid: string): Promise<ProfileRelationUserInfoModel | null> {
-    try {
-      const userInfo = getMemberUserInfo(uid);
-      return userInfo
-        ? userInfo
-        : await useProfileRelationInfosClient().getProfileRelationUserInfo(workspace.value!.id, uid);
-    } catch (e) {
-      console.error(e);
-      return null;
-    }
-  }
-
-  function setUserRelations(relations: ProfileRelationDetailsModel[], role: ProfileRelationRole) {
-    if (!workspace.value) return;
-    workspace.value.userRelations = relations;
-    workspace.value.role = role;
+  /** How a member appears in the active workspace, or `undefined` for users who aren't members (anymore). */
+  function getMemberUserInfo(uid: string): UserInfo | undefined {
+    const member = workspace.value?.members.find((m) => m.uid === uid);
+    return member && toUserInfo(member);
   }
 
   function setPageTitle(title: Array<string> | string) {
@@ -230,10 +236,11 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     usePageStore().setTitle(title);
   }
 
+  /** A workspace setting by its path, e.g. `calendar.weekStart`. */
   function getSetting<TResult = any>(key: string, defaultValue: TResult): TResult;
   function getSetting<TResult = any>(key: string, defaultValue?: undefined): TResult | undefined;
   function getSetting<TResult = any>(key: string, defaultValue?: TResult): TResult | undefined {
-    return findByPath(workspace.value?.settings, key, { defaultValue });
+    return get({ calendar: workspace.value?.calendar }, key, defaultValue) as TResult | undefined;
   }
 
   /**
@@ -257,33 +264,35 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return 'stream';
   }
 
-  const isMultiUserProfile = computed(() => workspace.value && _isMultiUserWorkspace(workspace.value));
+  const isMultiUserWorkspace = computed(() => workspace.value?.type === 'group');
 
   return {
     workspace,
     locale,
+    membership,
     loadWorkspace,
     getSetting,
     loadWorkspaceById,
+    updateWorkspace,
     updateScore,
     getTags,
     getTagsByName,
     updateTags,
     tagIdsToNames,
     reloadTags,
-    getUserInfo,
+    reloadMembers,
     setPageTitle,
     getMemberUserInfo,
     getRoute,
-    isMultiUserProfile,
+    isMultiUserWorkspace,
     onSwitchWorkspace,
     getUserRole,
     setActiveFeature,
     getLatestFeatures,
-    setUserRelations,
     isMember,
     isOwner,
     verifyRoleLevel,
+    hasPermission,
     reset,
     ...status,
   };

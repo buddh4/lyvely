@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { uniqueId } from 'lodash-es';
 import { translation } from '../../i18n';
 import { useWorkspaceStore } from '../../workspaces/stores/workspace.store';
-import { TagModel } from '@lyvely/legacy-interface';
+import type { Tag } from '../../workspaces/workspace.types';
 import { storeToRefs } from 'pinia';
 
 export interface IProps {
@@ -26,8 +26,8 @@ const { workspace } = storeToRefs(useWorkspaceStore());
 const options = computed(
   () =>
     workspace
-      .value!.tags?.filter((tag: TagModel) => !tag.archived)
-      .map((tag: TagModel) => ({
+      .value!.tags?.filter((tag: Tag) => !tag.archived)
+      .map((tag: Tag) => ({
         key: props.optionKey === 'id' ? tag.id : tag.name,
         label: tag.name,
         color: tag.color,

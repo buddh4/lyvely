@@ -2,43 +2,24 @@
 import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useWorkspaceStore, useUpdateWorkspaceMembershipSettingsStore } from '../stores';
-import { I18nModelValidator, t } from '../../i18n';
-import { AvatarModel, useProfileMembershipClient } from '@lyvely/legacy-interface';
-import type { Avatar } from '../../core';
+import { t } from '../../i18n';
+import { v2 } from '../../core';
 import UserRelationAvatar from '../components/avatars/UserRelationAvatar.vue';
 import { UpdateAvatarModal } from '../../avatars';
-import { useAuthStore } from '../../auth';
 
 const workspaceStore = useWorkspaceStore();
 const membershipSettingsStore = useUpdateWorkspaceMembershipSettingsStore();
+const { model, validator } = storeToRefs(membershipSettingsStore);
+const { status } = membershipSettingsStore;
+const { membership } = storeToRefs(workspaceStore);
 
-const { model } = storeToRefs(membershipSettingsStore);
-
-const membership = computed(() => workspaceStore.workspace!.getMembership());
+if (membership.value) membershipSettingsStore.setModel(membership.value.displayName, membership.value.description);
 
 const showUpdateAvatarModal = ref(false);
+const canLeave = computed(() => membership.value?.role !== 'owner');
 
-const validator = computed(() => membershipSettingsStore.validator as I18nModelValidator);
-
-const client = useProfileMembershipClient();
-
-const uploadAvatar = (file: File) => {
-  const formData = new FormData();
-  formData.append('file', file, file.name);
-  // The v1 client is replaced when membership settings move to v2.
-  return client.updateAvatar(formData) as unknown as Promise<Avatar>;
-};
-
-const onAvatarUpdate = (avatar: Pick<AvatarModel, 'guid'>) => {
-  const { user } = useAuthStore();
-  if (!user || !membership.value) return;
-
-  membership.value.userInfo.guid = avatar.guid;
-  workspaceStore.getUserInfo(user.id).then((userInfo) => {
-    if (!userInfo) return;
-    userInfo!.guid = avatar.guid;
-  });
-};
+const uploadAvatar = (file: File) => v2().core.workspaces.setMembershipAvatar({ wid: workspaceStore.workspace!.id, file });
+const onAvatarUpdate = () => workspaceStore.reloadMembers();
 </script>
 
 <template>
@@ -46,10 +27,7 @@ const onAvatarUpdate = (avatar: Pick<AvatarModel, 'guid'>) => {
     <ly-list-page-section>
       <div class="flex items-center">
         <ly-icon name="info" class="info mr-1" />
-        <i18n-t
-          keypath="workspaces.settings.membership.your_role"
-          tag="span"
-          class="text-center text-sm text-dimmed">
+        <i18n-t keypath="workspaces.settings.membership.your_role" tag="span" class="text-center text-sm text-dimmed">
           <template #role>
             <b v-if="membership">{{ t(`workspaces.roles.${membership.role}`) }}</b>
           </template>
@@ -62,7 +40,7 @@ const onAvatarUpdate = (avatar: Pick<AvatarModel, 'guid'>) => {
         id="workspace-membership-settings"
         v-model="model"
         :validator="validator"
-        :status="membershipSettingsStore.status"
+        :status="status"
         label-key="workspaces.settings.membership">
         <div class="mb-2 flex flex-row items-stretch">
           <div class="relative w-full">
@@ -75,10 +53,7 @@ const onAvatarUpdate = (avatar: Pick<AvatarModel, 'guid'>) => {
             @click="showUpdateAvatarModal = true">
             <user-relation-avatar data-id="user-relation-avatar" class="m-3" />
           </button>
-          <update-avatar-modal
-            v-model="showUpdateAvatarModal"
-            :upload="uploadAvatar"
-            @success="onAvatarUpdate" />
+          <update-avatar-modal v-model="showUpdateAvatarModal" :upload="uploadAvatar" @success="onAvatarUpdate" />
         </div>
 
         <ly-textarea property="description" />
@@ -88,13 +63,14 @@ const onAvatarUpdate = (avatar: Pick<AvatarModel, 'guid'>) => {
         <ly-button
           data-id="btn-submit-settings"
           class="primary ml-auto text-xs"
+          :loading="status.isStatusLoading()"
           @click="membershipSettingsStore.update">
           {{ t('common.update') }}
         </ly-button>
       </div>
     </ly-list-page-section>
 
-    <ly-list-page-section class="bg-red-200 dark:bg-red-950">
+    <ly-list-page-section v-if="canLeave" class="bg-red-200 dark:bg-red-950">
       <div class="flex">
         <ly-confirm-button
           data-id="btn-revoke"

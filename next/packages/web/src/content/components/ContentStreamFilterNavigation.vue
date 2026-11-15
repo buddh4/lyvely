@@ -2,7 +2,6 @@
 import { useWorkspaceStore } from '@/workspaces';
 import { t } from '@/i18n';
 import { computed, ref, watch } from 'vue';
-import { TagFilter } from '@lyvely/legacy-interface';
 import { onBeforeRouteLeave, useRouter } from 'vue-router';
 import { useDebounceFn } from '@vueuse/core';
 import { useContentStreamFilter } from '../stores';
@@ -19,7 +18,7 @@ watch(query, (newValue) => {
 });
 
 const workspaceStore = useWorkspaceStore();
-const tags = computed(() => new TagFilter({ archived: false }).apply(workspaceStore.getTags()));
+const tags = computed(() => workspaceStore.getTags().filter((tag) => !tag.archived));
 
 const router = useRouter();
 const showFilterDrawer = ref(false);

@@ -4,41 +4,48 @@ import { useWorkspaceStore } from '../../workspaces/stores/workspace.store';
 import { computed, ref, onMounted } from 'vue';
 import EditTagModal from '../components/EditTagModal.vue';
 import { useEditTagStore } from '../stores/edit-tag.store';
-import {
-  TagModel,
-  UpdateTagModel,
-  CreateTagModel,
-  TagFilter,
-} from '@lyvely/legacy-interface';
+import { UpdateTagModel, CreateTagModel } from '@lyvely/legacy-interface';
+import type { Tag } from '../../workspaces/workspace.types';
 import { accessibilityFocus } from '../../accessibility';
 import TagBadge from '../components/TagBadge.vue';
 import { t } from '../../i18n';
 import { useWorkspacePermissions } from '../../workspaces';
 
-const filter = ref(new TagFilter({ archived: false }));
+const filter = ref({
+  query: '',
+  archived: false,
+  isActive() {
+    return !!this.query.length || this.archived;
+  },
+});
 
 const workspaceStore = useWorkspaceStore();
 const editTagStore = useEditTagStore();
 const { setUpdateModel, setCreateModel } = editTagStore;
-const tags = computed(() => filter.value.apply(workspaceStore.workspace?.tags));
+const tags = computed(() => {
+  const query = filter.value.query.toLowerCase();
+  return (workspaceStore.workspace?.tags ?? []).filter(
+    (tag) => tag.archived === filter.value.archived && (!query || tag.name.toLowerCase().includes(query))
+  );
+});
 
-const setEditTag = (tag: TagModel) => {
-  setUpdateModel(tag.id, new UpdateTagModel(tag));
+const setEditTag = (tag: Tag) => {
+  setUpdateModel(tag.id, new UpdateTagModel({ ...tag, description: tag.description ?? undefined }));
 };
 
 const setCreateTag = () => {
   setCreateModel(new CreateTagModel());
 };
 
-function archive(tag: TagModel) {
+function archive(tag: Tag) {
   editTagStore.archiveModel(tag.id, tag);
 }
 
-function restore(tag: TagModel) {
+function restore(tag: Tag) {
   editTagStore.restoreModel(tag.id, tag);
 }
 
-function confirmArchive(tag: TagModel) {
+function confirmArchive(tag: Tag) {
   return tag.archived
     ? { text: 'tags.restore.confirm.text' }
     : { text: 'tags.archive.confirm.text' };

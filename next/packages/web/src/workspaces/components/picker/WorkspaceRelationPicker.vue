@@ -4,7 +4,7 @@ import { uniqueId } from 'lodash-es';
 import { translation } from '../../../i18n';
 import { useWorkspaceStore } from '../../stores/workspace.store';
 import { storeToRefs } from 'pinia';
-import { ProfileRelationModel, isMultiUserProfile } from '@lyvely/legacy-interface';
+import { toUserInfo } from '../../stores/workspace.store';
 
 export interface IProps {
   modelValue: Array<string> | undefined;
@@ -19,14 +19,14 @@ const props = withDefaults(defineProps<IProps>(), {
   max: 100,
 });
 
-const { workspace } = storeToRefs(useWorkspaceStore());
+const { workspace, isMultiUserWorkspace } = storeToRefs(useWorkspaceStore());
 
 const options = computed(
   () =>
-    workspace.value!.profileRelations?.map((relation: ProfileRelationModel) => ({
-      key: relation.uid,
-      label: relation.userInfo.displayName,
-      avatar: { guid: relation.userInfo.guid },
+    workspace.value?.members.map((member) => ({
+      key: member.uid,
+      label: member.displayName,
+      avatar: toUserInfo(member),
     })) || []
 );
 
@@ -40,7 +40,7 @@ const model = computed({
 
 <template>
   <ly-picker
-    v-if="isMultiUserProfile(workspace)"
+    v-if="isMultiUserWorkspace"
     v-model="model"
     :input-id="inputId"
     :max="max"

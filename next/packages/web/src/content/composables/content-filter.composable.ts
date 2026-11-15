@@ -1,4 +1,4 @@
-import { IContentFilter, TagFilter } from '@lyvely/legacy-interface';
+import { IContentFilter } from '@lyvely/legacy-interface';
 import { computed, watch } from 'vue';
 import { LocationQuery, Router } from 'vue-router';
 import { useFilterOption } from '@/core';
@@ -17,7 +17,7 @@ export function useContentFilter<TFilter extends IContentFilter = IContentFilter
   const workspaceStore = useWorkspaceStore();
   const { router, filter, queryHandler } = options;
 
-  const tags = computed(() => new TagFilter({ archived: false }).apply(workspaceStore.getTags()));
+  const tags = computed(() => workspaceStore.getTags().filter((tag) => !tag.archived));
   const activeTagId = computed(() => filter.option('tagId'));
 
   const unwatchFilter = watch(filter, () => {

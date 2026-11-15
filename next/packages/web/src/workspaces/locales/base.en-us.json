@@ -9,8 +9,7 @@
     },
     "titles": {
       "show-archived": "Show archived workspaces",
-      "add-workspace": "Add Workspace",
-      "add-orga": "Add Organization"
+      "add-workspace": "Add workspace"
     },
     "validation": {
       "name_regex": "Name must start with a letter or number and can only contain letters, numbers, single underscores and  single hyphens."
@@ -26,14 +25,20 @@
       "owner": "owner",
       "member": "member",
       "moderator": "moderator",
-      "admin": "administrator"
+      "admin": "administrator",
+      "guest": "guest"
     },
     "messages": {
       "no-organization-relation": "You are not a member of any organization."
     },
     "users": {
       "title": "Workspace Users",
-      "label": "Users"
+      "label": "Users",
+      "role": "Role",
+      "remove": {
+        "title": "Remove from workspace",
+        "confirm": "Do you really want to remove {name} from this workspace?"
+      }
     },
     "settings": {
       "general": {
@@ -103,6 +108,7 @@
     },
     "intro": {
       "private_first": "Great job! You've  successfully created your first private workspace. In the stream section, you can easily jot down notes, links, and other types of content. When you click on a content entry, you'll be able to view more details and even create sub-entries for more organization and clarity."
-    }
+    },
+    "archived": "This workspace is archived. Its content can be viewed but not changed."
   }
 }

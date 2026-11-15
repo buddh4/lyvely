@@ -14,7 +14,7 @@ export const useWorkspaceCalendarPreferencesStore = defineStore(
       save: async (preferences) => {
         const workspace = workspaceStore.workspace!;
         const calendar = await v2().core.workspaces.setCalendarPreferences({ wid: workspace.id, ...preferences });
-        workspace.settings = { ...workspace.settings, calendar };
+        workspace.calendar = calendar;
       },
     });
   }

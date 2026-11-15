@@ -8,22 +8,21 @@ import { ISelectOptions, LyListPageSection, LyConfirmButton } from '@lyvely/ui';
 import { getWorkspaceVisibilityOptions } from '../helpers';
 import { UpdateAvatarModal } from '../../avatars';
 import { computed, ref } from 'vue';
-import { AvatarModel } from '@lyvely/legacy-interface';
 import { v2, type Avatar } from '../../core';
 
 const workspaceStore = useWorkspaceStore();
 const { workspace } = storeToRefs(workspaceStore);
 const updateStore = useUpdateWorkspaceStore();
-const { setUpdateModel, submit, status } = updateStore;
+const { setModel, submit, status } = updateStore;
 const { model, validator } = storeToRefs(updateStore);
 const showUpdateAvatarModal = ref(false);
 const uploadAvatar = (file: File) => v2().core.workspaces.setAvatar({ wid: workspace.value!.id, file });
 
-setUpdateModel(workspace.value!.id, workspace.value!.toEditModel());
+setModel(workspace.value!);
 
 const onAvatarUpdate = (avatar: Avatar) => {
   if (!workspace.value) return;
-  workspace.value.avatar = new AvatarModel(avatar);
+  workspace.value.avatar = avatar;
 };
 
 const canArchive = computed(() => workspaceStore.isOwner());
@@ -38,7 +37,8 @@ const visibilityOptions: ISelectOptions = getWorkspaceVisibilityOptions();
         id="workspace-settings"
         v-model="model"
         label-key="workspaces.settings.general"
-        :validator="validator!">
+        :validator="validator"
+        :status="status">
         <div class="mb-2 flex flex-row items-stretch">
           <div class="w-full">
             <ly-text-field property="name" />

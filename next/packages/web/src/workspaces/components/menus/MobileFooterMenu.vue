@@ -5,7 +5,6 @@ import { type IClickMenuEntry, LyMenuEntry, sortBySortOrder } from '@lyvely/ui';
 import { computed, ref } from 'vue';
 import { useWorkspaceStore } from '../../stores';
 import { useRouter } from 'vue-router';
-import { isNotNil } from '@lyvely/legacy-common';
 import { isNil } from 'lodash-es';
 import { storeToRefs } from 'pinia';
 import { usePageStore } from '../../../ui';
@@ -41,8 +40,8 @@ const latestEntries = computed(() => {
   return [...enabledMenuEntries.value]
     .sort((a, b) => {
       if (isNil(a.feature) && isNil(b.feature)) return sortBySortOrder(a, b);
-      if (isNotNil(a.feature) && currentRoute.value.meta.feature === a.feature) return -1;
-      if (isNotNil(b.feature) && currentRoute.value.meta.feature === b.feature) return 1;
+      if (!isNil(a.feature) && currentRoute.value.meta.feature === a.feature) return -1;
+      if (!isNil(b.feature) && currentRoute.value.meta.feature === b.feature) return 1;
       return latestFeatures.indexOf(a.feature!) - latestFeatures.indexOf(b.feature!);
     })
     .splice(0, 3);

@@ -11,11 +11,6 @@ export const workspaceIdInterceptor = function (config: InternalAxiosRequestConf
     if (config.url?.startsWith('workspaces/:handle')) {
       config.url = config.url.replace('workspaces/:handle', `workspaces/${workspace.handle}`);
     }
-
-    // We add the oid for organization sub workspaces for server side optimization
-    if (workspace.hasOrg) {
-      config.params.oid = workspace.oid;
-    }
   }
   return config;
 };

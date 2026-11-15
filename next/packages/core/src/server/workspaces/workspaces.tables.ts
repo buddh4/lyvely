@@ -17,6 +17,7 @@ export const workspaces = pgTable(
   {
     ...baseColumns(),
     name: text('name').notNull(),
+    description: text('description'),
     handle: text('handle').notNull(),
     type: text('type').$type<WorkspaceType>().notNull(),
     /** Role level that may see the workspace, see `roleLevel()`. */
@@ -27,6 +28,8 @@ export const workspaces = pgTable(
     avatarUpdatedAt: timestamp('avatar_updated_at', { withTimezone: true }),
     /** Sum of the points earned in the workspace, see `addScore`. */
     score: integer('score').notNull().default(0),
+    /** Set while archived: the workspace stays readable, but nothing in it can be changed, see `hasWorkspacePermission`. */
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
     ownerId: uuid('owner_id')
       .notNull()
       .references(() => users.id),
@@ -50,6 +53,11 @@ export const memberships = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     role: text('role').$type<MembershipRole>().notNull(),
+    /** How the member appears in this workspace, instead of their account's name and avatar. */
+    displayName: text('display_name'),
+    description: text('description'),
+    avatarType: text('avatar_type'),
+    avatarUpdatedAt: timestamp('avatar_updated_at', { withTimezone: true }),
   },
   (t) => [uniqueIndex('memberships_wid_uid_idx').on(t.wid, t.uid), index('memberships_uid_idx').on(t.uid)]
 );

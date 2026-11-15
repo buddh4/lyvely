@@ -1,10 +1,7 @@
 <script lang="ts" setup>
 import { useRouter } from 'vue-router';
-import {
-  MailInvitationInfo,
-  useUserInvitationsClient,
-  DocumentNotFoundException,
-} from '@lyvely/legacy-interface';
+import { isRpcError, v2 } from '../../core';
+import type { InvitationInfo } from '../user-invitations.types';
 import { onMounted, ref } from 'vue';
 import { useAuthStore } from '../../auth/stores/auth.store';
 import { storeToRefs } from 'pinia';
@@ -15,7 +12,7 @@ import { PATH_SIGN_UP } from '../../user-registration';
 const router = useRouter();
 
 const token = router.currentRoute.value.query.t as string;
-const mailInviteInfo = ref<MailInvitationInfo>();
+const mailInviteInfo = ref<InvitationInfo>();
 const appName = useAppConfigStore().get('appName');
 const error = ref<string>();
 
@@ -35,13 +32,13 @@ function register() {
 
 onMounted(async () => {
   authStore.loadUser();
-  useUserInvitationsClient()
-    .getMailInvitationInfo(token as string)
+  v2()
+    .core.invitations.byToken({ token })
     .then((info) => {
       mailInviteInfo.value = info;
     })
     .catch((err: unknown) => {
-      if (err instanceof DocumentNotFoundException) {
+      if (isRpcError(err, 'NOT_FOUND')) {
         error.value = 'invitations.errors.invalid';
       } else {
         error.value = 'error.unknown';
@@ -54,18 +51,18 @@ onMounted(async () => {
   <ly-centered-panel title="invitations.headline">
     <template #body>
       <div v-if="mailInviteInfo">
-        <div v-if="mailInviteInfo.pid && isAuthenticated">
+        <div v-if="mailInviteInfo.wid && isAuthenticated">
           <i18n-t keypath="invitations.messages.workspace_invite" tag="p" class="mb-3 text-sm">
             <template #host>
-              <b>{{ mailInviteInfo.hostName }}</b>
+              <b>{{ mailInviteInfo.inviter.displayName }}</b>
             </template>
             <template #workspace>
-              <b>{{ mailInviteInfo.profileName }}</b>
+              <b>{{ mailInviteInfo.workspaceName }}</b>
             </template>
           </i18n-t>
 
           <div class="flex flex-col space-y-1">
-            <ly-button v-if="user?.id !== mailInviteInfo.hostId" class="primary">
+            <ly-button v-if="user?.id !== mailInviteInfo.inviter.id" class="primary">
               <i18n-t keypath="invitations.buttons.join_as_current">
                 <template #username>
                   {{ user?.displayName }}
@@ -81,13 +78,13 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div v-else-if="mailInviteInfo.pid && !isAuthenticated">
+        <div v-else-if="mailInviteInfo.wid && !isAuthenticated">
           <i18n-t keypath="invitations.messages.workspace_invite" tag="p" class="mb-3 text-sm">
             <template #host>
-              <b>{{ mailInviteInfo.hostName }}</b>
+              <b>{{ mailInviteInfo.inviter.displayName }}</b>
             </template>
             <template #workspace>
-              <b>{{ mailInviteInfo.profileName }}</b>
+              <b>{{ mailInviteInfo.workspaceName }}</b>
             </template>
           </i18n-t>
           <div class="flex flex-col space-y-1">
@@ -96,10 +93,10 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div v-else-if="!mailInviteInfo.pid && isAuthenticated">
+        <div v-else-if="!mailInviteInfo.wid && isAuthenticated">
           <i18n-t keypath="invitations.messages.invite_with_auth" tag="p" class="mb-3 text-sm">
             <template #host>
-              <b>{{ mailInviteInfo.hostName }}</b>
+              <b>{{ mailInviteInfo.inviter.displayName }}</b>
             </template>
             <template #appName>
               <b>{{ appName }}</b>
@@ -117,10 +114,10 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div v-else-if="!mailInviteInfo.pid && !isAuthenticated">
+        <div v-else-if="!mailInviteInfo.wid && !isAuthenticated">
           <i18n-t keypath="invitations.messages.invite_no_auth" tag="p" class="mb-3 text-sm">
             <template #host>
-              <b>{{ mailInviteInfo.hostName }}</b>
+              <b>{{ mailInviteInfo.inviter.displayName }}</b>
             </template>
             <template #appName>
               <b>{{ appName }}</b>

@@ -1,10 +1,23 @@
+import { randomBytes } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/database';
 import type { LyvelyPlatform } from '../platform/platform';
 import type { SessionUser } from '../rpc/context';
-import { WORKSPACE_ROLES, canSee, isGrantable, roleLevel, roleOfLevel, type MembershipRole, type WorkspaceRole } from '@/shared';
+import {
+  WORKSPACE_ROLES,
+  WorkspaceSettingsManagePermission,
+  canSee,
+  hasRole,
+  isGrantable,
+  roleLevel,
+  roleOfLevel,
+  type MembershipRole,
+  type Permission,
+  type WorkspaceRole,
+} from '@/shared';
+import { fail, ok, type Result } from '../common/result';
 import { users } from '../users/users.tables';
-import { toAvatarModel } from '../avatars/avatars.service';
+import { toAvatarModel, type AvatarModel } from '../avatars/avatars.service';
 import { memberships, workspaces, type WorkspaceRow, type WorkspaceType } from './workspaces.tables';
 
 export interface WorkspaceAccess {
@@ -51,10 +64,16 @@ export async function getWorkspaceAccess(
   return { workspace: row.workspace, role };
 }
 
+/** A handle for a new workspace from its name, e.g. `book-club-k3x9q2`. The suffix keeps it unique. */
+export function createHandle(name: string) {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'workspace';
+  return `${slug}-${randomBytes(4).readUInt32BE().toString(36)}`;
+}
+
 export async function createWorkspace(
   db: Db,
   owner: SessionUser,
-  data: { name: string; handle: string; type: WorkspaceType; visibility: WorkspaceRole }
+  data: { name: string; description?: string; handle: string; type: WorkspaceType; visibility: WorkspaceRole }
 ): Promise<WorkspaceRow> {
   return db.transaction(async (tx) => {
     const [workspace] = await tx
@@ -75,23 +94,33 @@ export async function findWorkspaceIdByHandle(db: Db, handle: string): Promise<s
 
 export interface WorkspaceMember {
   uid: string;
+  /** The member's name in this workspace, else their account's. */
   displayName: string;
+  description: string | null;
+  /** The member's avatar in this workspace, else their account's. */
+  avatar: AvatarModel | null;
   role: MembershipRole;
   memberSince: Date;
 }
 
 export async function listMembers(db: Db, wid: string): Promise<WorkspaceMember[]> {
-  return db
-    .select({
-      uid: memberships.uid,
-      displayName: users.displayName,
-      role: memberships.role,
-      memberSince: memberships.createdAt,
-    })
+  const rows = await db
+    .select({ membership: memberships, accountName: users.displayName, accountAvatarAt: users.avatarUpdatedAt })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.uid))
-    .where(eq(memberships.wid, wid))
-    .orderBy(users.displayName);
+    .where(eq(memberships.wid, wid));
+
+  return rows
+    .map(({ membership, accountName, accountAvatarAt }) => ({
+      uid: membership.uid,
+      displayName: membership.displayName ?? accountName,
+      description: membership.description,
+      avatar:
+        toAvatarModel(membership.id, membership.avatarUpdatedAt) ?? toAvatarModel(membership.uid, accountAvatarAt),
+      role: membership.role,
+      memberSince: membership.createdAt,
+    }))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
 export async function getMembershipRole(db: Db, wid: string, uid: string): Promise<MembershipRole | null> {
@@ -108,6 +137,120 @@ export async function setMembership(db: Db, wid: string, uid: string, role: Memb
     .insert(memberships)
     .values({ wid, uid, role })
     .onConflictDoUpdate({ target: [memberships.wid, memberships.uid], set: { role } });
+}
+
+export type MemberChangeFailure = 'not_found' | 'self' | 'forbidden';
+
+/**
+ * Checks whether `actorRole` may change the membership of `uid`, optionally to `newRole`. Nobody may touch the owner,
+ * make someone owner, or act on roles above their own; members change their own membership through `leave`.
+ */
+async function checkMemberChange(
+  db: Db,
+  wid: string,
+  actor: { uid: string; role: WorkspaceRole },
+  uid: string,
+  newRole?: MembershipRole
+): Promise<Result<void, MemberChangeFailure>> {
+  if (uid === actor.uid) return fail('self');
+  const current = await getMembershipRole(db, wid, uid);
+  if (!current) return fail('not_found');
+  if (current === 'owner' || newRole === 'owner') return fail('forbidden');
+  if (!hasRole(actor.role, current) || (newRole && !hasRole(actor.role, newRole))) return fail('forbidden');
+  return ok(undefined);
+}
+
+export async function changeMemberRole(
+  db: Db,
+  wid: string,
+  actor: { uid: string; role: WorkspaceRole },
+  uid: string,
+  role: MembershipRole
+): Promise<Result<void, MemberChangeFailure>> {
+  const check = await checkMemberChange(db, wid, actor, uid, role);
+  if (check.ok) await setMembership(db, wid, uid, role);
+  return check;
+}
+
+export async function removeMember(
+  db: Db,
+  wid: string,
+  actor: { uid: string; role: WorkspaceRole },
+  uid: string
+): Promise<Result<void, MemberChangeFailure>> {
+  const check = await checkMemberChange(db, wid, actor, uid);
+  if (check.ok) await db.delete(memberships).where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
+  return check;
+}
+
+/** Ends the user's own membership. The owner can't leave, as nobody would own the workspace anymore. */
+export async function leaveWorkspace(db: Db, wid: string, uid: string): Promise<Result<void, 'not_member' | 'owner'>> {
+  const role = await getMembershipRole(db, wid, uid);
+  if (!role) return fail('not_member');
+  if (role === 'owner') return fail('owner');
+  await db.delete(memberships).where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
+  return ok(undefined);
+}
+
+export async function findMembership(db: Db, wid: string, uid: string) {
+  const [membership] = await db
+    .select()
+    .from(memberships)
+    .where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)))
+    .limit(1);
+  return membership;
+}
+
+/** Sets how the user appears in a workspace; `null` falls back to their account's name. */
+export async function updateMembershipProfile(
+  db: Db,
+  wid: string,
+  uid: string,
+  data: { displayName?: string | null; description?: string | null }
+) {
+  await db
+    .update(memberships)
+    .set(data)
+    .where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
+}
+
+export async function updateWorkspace(
+  db: Db,
+  wid: string,
+  data: { name?: string; description?: string | null; visibility?: WorkspaceRole }
+): Promise<WorkspaceRow> {
+  const { visibility, ...rest } = data;
+  const [workspace] = await db
+    .update(workspaces)
+    .set({ ...rest, ...(visibility ? { visibility: roleLevel(visibility) } : {}) })
+    .where(eq(workspaces.id, wid))
+    .returning();
+  if (!workspace) throw new Error(`Workspace ${wid} not found`);
+  return workspace;
+}
+
+export async function setWorkspaceArchived(db: Db, wid: string, archived: boolean): Promise<WorkspaceRow> {
+  const [workspace] = await db
+    .update(workspaces)
+    .set({ archivedAt: archived ? new Date() : null })
+    .where(eq(workspaces.id, wid))
+    .returning();
+  if (!workspace) throw new Error(`Workspace ${wid} not found`);
+  return workspace;
+}
+
+/**
+ * Whether a role has a permission in a workspace. Archived workspaces are read-only: only their settings can still
+ * be managed, e.g. to restore them.
+ */
+export function hasWorkspacePermission(
+  platform: LyvelyPlatform,
+  workspace: WorkspaceRow,
+  role: WorkspaceRole,
+  permission: Permission
+): boolean {
+  if (workspace.archivedAt && permission.id !== WorkspaceSettingsManagePermission.id) return false;
+  return platform.hasPermission(workspace.settings, role, permission);
 }
 
 /** The user's role in each workspace they are a member of. */
@@ -176,6 +319,7 @@ export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceR
   return {
     id: workspace.id,
     name: workspace.name,
+    description: workspace.description,
     handle: workspace.handle,
     type: workspace.type,
     visibility: roleOfLevel(workspace.visibility),
@@ -190,10 +334,11 @@ export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceR
     /** Ids of permissions the viewer has. */
     permissions: platform
       .listPermissions()
-      .filter((permission) => platform.hasPermission(workspace.settings, role, permission))
+      .filter((permission) => hasWorkspacePermission(platform, workspace, role, permission))
       .map((permission) => permission.id),
     /** Calendar rules of the workspace, which override those of the locale. */
     calendar: workspace.settings.calendar ?? {},
     avatar: toAvatarModel(workspace.id, workspace.avatarUpdatedAt),
+    archived: !!workspace.archivedAt,
   };
 }

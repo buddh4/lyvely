@@ -13,7 +13,7 @@ export interface ContentPolicyContext extends WorkspaceContext {
 
 /** Who may edit and delete content: its author while still a member, or holders of `content.manage`. */
 export const ContentWritePolicy = definePolicy<ContentPolicyContext>('content.write', (context) => {
-  if (!context.user) return false;
+  if (!context.user || context.workspace.archivedAt) return false;
   if (can(context, ContentManagePermission)) return true;
   return context.content.createdBy === context.user.id && hasRole(context.role, 'member');
 });

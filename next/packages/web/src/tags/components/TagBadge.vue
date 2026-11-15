@@ -1,9 +1,9 @@
 <script lang="ts" setup>
-import { TagModel } from '@lyvely/legacy-interface';
+import type { Tag } from '../../workspaces/workspace.types';
 import { LyBadge } from '@lyvely/ui';
 
 export interface IProps {
-  tag: TagModel;
+  tag: Tag;
 }
 
 defineProps<IProps>();
