@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Feature } from './features';
-import type { Permission } from './permissions';
+import type { WorkspacePermission } from './permissions';
 import type { WorkspaceRole } from './roles';
 
 export const zId = z.uuid();
@@ -90,7 +90,7 @@ export interface ContentTypeDefinition<
   update: TUpdate;
   permissions: {
     /** Required to create content of this type. */
-    create: Permission;
+    create: WorkspacePermission;
   };
   /** If set, the type's procedures fail while the feature is disabled in the workspace. */
   feature?: Feature;

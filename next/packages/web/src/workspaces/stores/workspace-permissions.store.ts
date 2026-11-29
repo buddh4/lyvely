@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import type { WorkspaceRole } from '@lyvely/core/shared';
 import { v2 } from '../../core';
 import { useWorkspaceStore } from './workspace.store';
 import { useGlobalDialogStore } from '../../core';
@@ -20,7 +19,7 @@ export const useWorkspacePermissionsStore = defineStore('workspace-permissions-s
     permissions.value = settings.permissions.sort((a, b) => (a.moduleId > b.moduleId ? 1 : -1));
   }
 
-  async function setRole(permission: PermissionSetting, role: WorkspaceRole) {
+  async function setRole(permission: PermissionSetting, role: PermissionSetting['role']) {
     const wid = useWorkspaceStore().workspace!.id;
     try {
       await v2().core.workspaces.setPermission({ wid, permission: permission.id, role });

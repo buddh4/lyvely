@@ -522,7 +522,7 @@ packages:
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
   '@lyvely/core@file:../../.packs/lyvely-core-0.0.0.tgz':
-    resolution: {integrity: sha512-jXkOxtmiDdYQcgntfuaaAgLRY2c8QahIWDI0RadLs3xlwvLaoFed3oRWWbGeqBc8YVpAD3achy4BPdAkJfH1pA==, tarball: file:../../.packs/lyvely-core-0.0.0.tgz}
+    resolution: {integrity: sha512-OLo+F0Uvnm8DngOfpR5FidZOVo0PM3Ilz5FYdi1l7PkzsilBKu/IKnfQcauukOFBvOwGKceD1EIsJhhLplfLCQ==, tarball: file:../../.packs/lyvely-core-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
       '@electric-sql/pglite': ~0.5.14
@@ -531,7 +531,7 @@ packages:
         optional: true
 
   '@lyvely/messages@file:../../.packs/lyvely-messages-0.0.0.tgz':
-    resolution: {integrity: sha512-k9lFf8vLG3u6U2303JYTuYxi26LEzTN837FUevbfRLX1Gmd4xd9pFIp0v7Ju8SK4M8EEiRLheYQyvpq6PtfBeg==, tarball: file:../../.packs/lyvely-messages-0.0.0.tgz}
+    resolution: {integrity: sha512-bUyBe4QkOUxfdhZlbTcN3F9pY5oVmTr1Nz65prfml+iIKAC4X/Jj4f/dtAOEEHLwHQidMz/SI/18lgL7C6g+EQ==, tarball: file:../../.packs/lyvely-messages-0.0.0.tgz}
     version: 0.0.0
 
   '@orpc/client@1.16.1':
@@ -985,6 +985,10 @@ packages:
     resolution: {integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
+
+  nodemailer@8.0.11:
+    resolution: {integrity: sha512-nrO/pDAUKl+wXX+lx16tDLbnm0fW6sK/x8mgohaCpg+CdCEl482bD4tCuAZk2DyliruiNTIZxRCoWkDqJEnAiA==}
+    engines: {node: '>=6.0.0'}
 
   obug@2.2.1:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
@@ -1493,6 +1497,7 @@ snapshots:
       drizzle-orm: 0.45.4(@electric-sql/pglite@0.5.14)(pg@8.23.1)
       hono: 4.13.14
       lodash-es: 4.18.1
+      nodemailer: 8.0.11
       pg: 8.23.1
       uuid: 14.0.3
       ws: 8.22.1
@@ -1958,6 +1963,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   nanoid@3.3.20: {}
+
+  nodemailer@8.0.11: {}
 
   obug@2.2.1: {}
 

@@ -1,7 +1,6 @@
 export * from './roles';
 export * from './auth';
 export * from './permissions';
-export * from './global-permissions';
 export * from './features';
 export * from './content';
 export * from './live';

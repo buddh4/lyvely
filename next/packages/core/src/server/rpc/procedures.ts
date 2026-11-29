@@ -2,7 +2,17 @@ import { ORPCError, os } from '@orpc/server';
 import { readSessionUser } from '../auth/session';
 import { getWorkspaceAccess, hasWorkspacePermission } from '../workspaces/workspaces.service';
 import type { WorkspaceRow } from '../workspaces/workspaces.tables';
-import { hasRole, type Feature, type GlobalPermission, type Permission, type WorkspaceRole } from '@/shared';
+import type { ContentRow } from '../content/content.tables';
+import {
+  contentRole,
+  hasRole,
+  type ContentPermission,
+  type Feature,
+  type GlobalPermission,
+  type Permission,
+  type WorkspacePermission,
+  type WorkspaceRole,
+} from '@/shared';
 import type { BaseContext, SessionUser } from './context';
 
 export interface SessionContext extends BaseContext {
@@ -42,17 +52,54 @@ export const requireWorkspace = (required: WorkspaceRole = 'visitor') =>
     return next({ context: { workspace: access.workspace, role: access.role } });
   });
 
-/** Whether the viewer has a permission in the current workspace. */
-export function can(context: WorkspaceContext, permission: Permission): boolean {
-  return hasWorkspacePermission(context.platform, context.workspace, context.role, permission);
+export interface ContentContext extends WorkspaceContext {
+  content: ContentRow;
 }
 
-/** Requires a permission in the current workspace. Must run after `requireWorkspace`. */
-export const requirePermission = (permission: Permission) =>
-  os.$context<WorkspaceContext>().middleware(({ context, next }) => {
-    if (!can(context, permission)) throw new ORPCError('FORBIDDEN', { message: `Missing permission ${permission.id}` });
+/**
+ * Whether the viewer has a permission: a global permission by their global role, a workspace permission by their role
+ * in `context.workspace`, and a content permission by their role on `context.content`.
+ */
+export function can(context: SessionContext, permission: GlobalPermission): boolean;
+export function can(context: WorkspaceContext, permission: WorkspacePermission): boolean;
+export function can(context: ContentContext, permission: ContentPermission): boolean;
+export function can(context: SessionContext & Partial<ContentContext>, permission: Permission): boolean {
+  const { platform, workspace, role, content, user } = context;
+  switch (permission.type) {
+    case 'global':
+      return platform.hasPermission(permission, user?.role ?? 'visitor');
+    case 'workspace':
+      if (!workspace || !role) throw new Error(`Workspace permission ${permission.id} checked without a workspace`);
+      return hasWorkspacePermission(platform, workspace, role, permission);
+    case 'content':
+      if (!workspace || !role || !content) throw new Error(`Content permission ${permission.id} checked without a content`);
+      if (workspace.archivedAt) return false;
+      const isAuthor = !!user && content.createdBy === user.id;
+      return platform.hasPermission(permission, contentRole(role, isAuthor), workspace.settings);
+  }
+}
+
+function permissionCheck<TContext extends SessionContext>(permission: Permission) {
+  return os.$context<TContext>().middleware(({ context, next }) => {
+    if (!can(context as SessionContext & Partial<ContentContext>, permission as GlobalPermission)) {
+      throw new ORPCError('FORBIDDEN', { message: `Missing permission ${permission.id}` });
+    }
     return next();
   });
+}
+
+type PermissionMiddleware<TContext extends SessionContext> = ReturnType<typeof permissionCheck<TContext>>;
+
+/**
+ * Requires a permission, see `can`. Workspace permissions must run after `requireWorkspace`, and content permissions
+ * after `requireContent`.
+ */
+export function requirePermission(permission: GlobalPermission): PermissionMiddleware<SessionContext>;
+export function requirePermission(permission: WorkspacePermission): PermissionMiddleware<WorkspaceContext>;
+export function requirePermission(permission: ContentPermission): PermissionMiddleware<ContentContext>;
+export function requirePermission(permission: Permission) {
+  return permissionCheck(permission);
+}
 
 /** Requires a feature to be enabled in the current workspace; passes if `feature` is undefined. */
 export const requireFeature = (feature: Feature | undefined) =>
@@ -60,12 +107,5 @@ export const requireFeature = (feature: Feature | undefined) =>
     if (feature && !context.platform.isFeatureEnabled(context.workspace.settings, feature)) {
       throw new ORPCError('FORBIDDEN', { message: `Feature ${feature.id} is disabled` });
     }
-    return next();
-  });
-
-/** Fails unless the signed-in user, or a visitor, has a global permission. */
-export const requireGlobalPermission = (permission: GlobalPermission) =>
-  os.$context<SessionContext>().middleware(({ context, next }) => {
-    if (!context.platform.hasGlobalPermission(context.user, permission)) throw new ORPCError('FORBIDDEN');
     return next();
   });

@@ -4,7 +4,7 @@ import type { Db } from '../db/database';
 import type { LyvelyPlatform } from '../platform/platform';
 import type { SessionUser } from '../rpc/context';
 import {
-  WORKSPACE_ROLES,
+  PERMISSION_ROLES,
   WorkspaceSettingsManagePermission,
   canSee,
   hasRole,
@@ -12,7 +12,8 @@ import {
   roleLevel,
   roleOfLevel,
   type MembershipRole,
-  type Permission,
+  type ContentRole,
+  type WorkspacePermission,
   type WorkspaceRole,
 } from '@/shared';
 import { fail, ok, type Result } from '../common/result';
@@ -247,10 +248,10 @@ export function hasWorkspacePermission(
   platform: LyvelyPlatform,
   workspace: WorkspaceRow,
   role: WorkspaceRole,
-  permission: Permission
+  permission: WorkspacePermission
 ): boolean {
   if (workspace.archivedAt && permission.id !== WorkspaceSettingsManagePermission.id) return false;
-  return platform.hasPermission(workspace.settings, role, permission);
+  return platform.hasPermission(permission, role, workspace.settings);
 }
 
 /** The user's role in each workspace they are a member of. */
@@ -273,7 +274,7 @@ export async function updateWorkspaceSetting(
   db: Db,
   wid: string,
   setting:
-    | { permissions: { id: string; value: WorkspaceRole } }
+    | { permissions: { id: string; value: ContentRole } }
     | { features: { id: string; value: boolean } }
     | { calendar: { id: string; value: number } }
 ) {
@@ -292,15 +293,20 @@ export async function updateWorkspaceSetting(
 export function toWorkspaceSettings(platform: LyvelyPlatform, workspace: WorkspaceRow) {
   const { settings } = workspace;
   return {
-    permissions: platform.listPermissions().map((permission) => ({
-      id: permission.id,
-      moduleId: permission.moduleId,
-      name: permission.name,
-      description: permission.description,
-      role: platform.permissionRole(settings, permission),
-      /** Roles the permission can be granted to. */
-      roles: WORKSPACE_ROLES.filter((role) => isGrantable(permission, role)),
-    })),
+    /** Workspace and content permissions; global permissions are configured by the server. */
+    permissions: platform
+      .listPermissions()
+      .filter((permission) => permission.type !== 'global')
+      .map((permission) => ({
+        id: permission.id,
+        moduleId: permission.moduleId,
+        type: permission.type,
+        name: permission.name,
+        description: permission.description,
+        role: platform.permissionRole(permission, settings),
+        /** Roles the permission can be granted to. */
+        roles: PERMISSION_ROLES[permission.type].filter((role) => isGrantable(permission, role)),
+      })),
     features: platform
       .listFeatures()
       .filter((feature) => feature.configurable !== false)
@@ -331,11 +337,15 @@ export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceR
       .listFeatures()
       .filter((feature) => platform.isFeatureEnabled(workspace.settings, feature))
       .map((feature) => feature.id),
-    /** Ids of permissions the viewer has. */
+    /** Ids of the workspace permissions the viewer has. */
     permissions: platform
-      .listPermissions()
+      .listPermissions('workspace')
       .filter((permission) => hasWorkspacePermission(platform, workspace, role, permission))
       .map((permission) => permission.id),
+    /** The least privileged content role granted each content permission, by id, see `contentRole`. */
+    contentPermissions: Object.fromEntries(
+      platform.listPermissions('content').map((permission) => [permission.id, platform.permissionRole(permission, workspace.settings)])
+    ),
     /** Calendar rules of the workspace, which override those of the locale. */
     calendar: workspace.settings.calendar ?? {},
     avatar: toAvatarModel(workspace.id, workspace.avatarUpdatedAt),

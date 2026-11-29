@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { WorkspaceRole } from '@lyvely/core/shared';
 import { t } from '../../../i18n';
 import { computed } from 'vue';
 import { useWorkspacePermissionsStore, type PermissionSetting } from '../../stores/workspace-permissions.store';
@@ -14,7 +13,7 @@ defineEmits(['toggle', 'select-module-id']);
 
 const activeRole = computed({
   get: () => props.permission.role,
-  set: (role: WorkspaceRole) => useWorkspacePermissionsStore().setRole(props.permission, role),
+  set: (role: PermissionSetting['role']) => useWorkspacePermissionsStore().setRole(props.permission, role),
 });
 
 const options = computed(() =>

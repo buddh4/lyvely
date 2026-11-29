@@ -14,6 +14,7 @@ export const AnalyticsFeature = defineFeature({
 export const CreateChartPermission = definePermission({
   id: 'analytics.create',
   moduleId: ANALYTICS_MODULE_ID,
+  type: 'workspace',
   name: 'analytics.permissions.chart.create.name',
   default: 'member',
   min: 'admin',

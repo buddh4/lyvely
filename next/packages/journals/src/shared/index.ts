@@ -18,6 +18,7 @@ export const JournalsFeature = defineFeature({
 export const CreateJournalPermission = definePermission({
   id: 'journals.create',
   moduleId: JOURNALS_MODULE_ID,
+  type: 'workspace',
   name: 'journals.permissions.journal.create.name',
   default: 'member',
   min: 'admin',

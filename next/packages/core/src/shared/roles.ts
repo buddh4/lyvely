@@ -33,6 +33,48 @@ export function roleOfLevel(level: number): WorkspaceRole {
   return role;
 }
 
+/**
+ * Roles on a content, from most to least privileged. Workspace owners and admins keep their rank, followed by the
+ * roles a user has on the content itself, and then the other workspace roles.
+ *
+ * Only `author` is resolved so far, see `contentRole`; `manager` and `assignee` are reserved for content managers and
+ * assigned users.
+ */
+export const CONTENT_ROLES = [
+  'owner',
+  'admin',
+  'manager',
+  'author',
+  'assignee',
+  'moderator',
+  'member',
+  'guest',
+  'organization',
+  'follower',
+  'user',
+  'visitor',
+] as const;
+
+export type ContentRole = (typeof CONTENT_ROLES)[number];
+
+/** Roles of users on the whole platform, from most to least privileged. Visitors are not signed in. */
+export const GLOBAL_ROLES = ['admin', 'moderator', 'user', 'visitor'] as const;
+
+export type GlobalRole = (typeof GLOBAL_ROLES)[number];
+
+/** Global roles that can be stored on a user. */
+export const USER_GLOBAL_ROLES = ['admin', 'moderator', 'user'] as const;
+
+export type UserGlobalRole = (typeof USER_GLOBAL_ROLES)[number];
+
+/**
+ * The role of a viewer on a content. Its author ranks as `author` while still a member of the workspace, unless their
+ * workspace role ranks higher.
+ */
+export function contentRole(role: WorkspaceRole, isAuthor: boolean): ContentRole {
+  return isAuthor && hasRole(role, 'member') && !hasRole(role, 'admin') ? 'author' : role;
+}
+
 /** Whether `actual` has at least the privileges of `required`. */
 export function hasRole(actual: WorkspaceRole, required: WorkspaceRole): boolean {
   return roleLevel(actual) <= roleLevel(required);

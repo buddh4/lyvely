@@ -24,6 +24,7 @@ export const HabitsFeature = defineFeature({
 export const CreateHabitPermission = definePermission({
   id: 'habits.create',
   moduleId: HABITS_MODULE_ID,
+  type: 'workspace',
   name: 'habits.permissions.habit.create.name',
   default: 'member',
   min: 'admin',

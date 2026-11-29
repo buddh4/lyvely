@@ -1,13 +1,14 @@
 import { index, integer, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { baseColumns } from '../db/columns';
 import { users } from '../users/users.tables';
-import type { CalendarPreferences, MembershipRole, WorkspaceRole } from '@/shared';
+import type { CalendarPreferences, ContentRole, MembershipRole } from '@/shared';
 
 export type WorkspaceType = 'user' | 'group';
 
 /** Per-workspace overrides of registered permissions and features, keyed by their ids. */
 export interface WorkspaceSettings {
-  permissions?: Record<string, WorkspaceRole>;
+  /** Roles of workspace and content permissions, by permission id. */
+  permissions?: Record<string, ContentRole>;
   features?: Record<string, boolean>;
   calendar?: CalendarPreferences;
 }

@@ -26,6 +26,7 @@ export const TasksFeature = defineFeature({
 export const CreateTaskPermission = definePermission({
   id: 'tasks.create',
   moduleId: TASKS_MODULE_ID,
+  type: 'workspace',
   name: 'tasks.permissions.task.create.name',
   default: 'member',
   min: 'admin',

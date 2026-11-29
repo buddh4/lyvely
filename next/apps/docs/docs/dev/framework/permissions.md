@@ -1,130 +1,134 @@
 # Permissions
 
-Lyvely provides a comprehensive permissions system that encompasses three distinct types of permissions:
+Lyvely provides a unified, role-based permissions system that encompasses three types of permissions:
 
-- **Global Permissions:** These permissions apply across the entire platform and are not associated with any specific profile.
-- **Profile Permissions:** These permissions define what actions users can perform within a specific profile.
+- **Global Permissions:** These permissions apply across the entire platform and are not associated with any specific
+  workspace.
+- **Workspace Permissions:** These permissions define what actions users can perform within a specific workspace.
 - **Content Permissions:** These permissions regulate the permissions of a user in a content context.
-- **User Permissions:** These permissions regulate interactions and access between individual users.
 
 :::warning
-**User Permissions** between users are not yet implemented.
+**User Permissions** between users and permissions for **user groups** are not yet implemented.
 :::
 
 ## Overview
 
-The permission system is primarily designed to govern access control for various resources. It accomplishes this by 
-evaluating the permissions granted to a `PermissionSubject`, such as a user, in relation to a `PermissionObject`, 
-which could be a profile, content, another user or the platform itself. The evaluation process involves checking the 
-`PermissionSettings` associated with the `PermissionObject` for a given permission. If no specific settings exist for a 
-particular permission, the permission system then examines the system-wide configuration and, as a last resort, 
-falls back to the default permission definition.
+All permission types work the same way. Each type has its own set of roles, ordered from most to least privileged, and
+the permission system evaluates the role of a user in relation to a global, workspace or content context:
 
-Lyvely's permissions system offers flexibility by allowing permissions to be granted to both roles and user groups. 
-Permission roles are organized hierarchically, with lower-level roles inheriting permissions from higher-level roles. 
-Each type of permission has its own set of roles and user groups, which are elaborated upon in the subsequent section.
+| Type        | Role of the user                                                    | Configured by                          |
+|-------------|---------------------------------------------------------------------|----------------------------------------|
+| `global`    | Their global role, or `visitor` if they are not signed in.          | `globalPermissions` of the server config |
+| `workspace` | Their role in the workspace.                                        | The settings of the workspace          |
+| `content`   | Their role on the content, see [Content Permissions](#content-permissions). | The settings of the workspace |
 
-This permission system is designed to make it easy and intuitive to configure permissions using role-based settings while 
-offering extended flexibility through optional user groups. It unifies permission management across all permission types, 
-streamlining the process.
+A permission is granted to a role and to all roles with more privileges. If no role is configured for a permission,
+the permission system falls back to the default role of the permission definition.
+
+Permissions are checked on the server. The web app receives the global permissions of the signed-in user, the workspace
+permissions of the user in the active workspace and the roles of the content permissions, so it can hide actions the
+user is not allowed to perform without asking the server.
 
 ## Permission Definition
 
-Permissions are typically defined within the interface package of a module. Each permission implements the 
-`IPermission` interface, which supports the following properties:
+Permissions are defined in the `shared` part of a module with `definePermission` from `@lyvely/core/shared`, which
+supports the following properties:
 
-| Field         | Description                                                                            |
-|---------------|----------------------------------------------------------------------------------------|
-| `id`          | A unique permission ID, often prefixed with the module ID.                             |
-| `moduleId`    | The ID of the module exporting the permission.                                         |
-| `type`        | The type of permission, such as `BasePermissionType.Profile`                           |
-| `name`        | A translatable permission name used in the frontend.                                   |
-| `description` | A translatable permission description used in the frontend.                            |
-| `default`     | The default role assigned to this permission, subject to configuration overrides.      |
-| `min`         | The minimum role to which this permission is granted, e.g. `ProfileRelationRole.Admin` |
-| `max`         | The maximum role that can be granted this permission, e.g. `ProfileRelationRole.User`  |
+| Field         | Description                                                                                    |
+|---------------|------------------------------------------------------------------------------------------------|
+| `id`          | A unique permission ID, prefixed with the module ID.                                           |
+| `moduleId`    | The ID of the module exporting the permission.                                                 |
+| `type`        | The type of permission: `global`, `workspace` or `content`.                                    |
+| `name`        | An optional translatable permission name used in the permission settings.                     |
+| `description` | An optional translatable permission description used in the permission settings.              |
+| `default`     | The default role assigned to this permission, subject to configuration overrides.             |
+| `min`         | Roles at least this privileged always keep the permission. (default: the most privileged role) |
+| `max`         | No role less privileged than this can be granted the permission. (default: the least privileged role) |
+
+The roles of `default`, `min` and `max` are checked against the roles of the permission's type.
 
 #### Example:
 
-Let's take a practical example to illustrate how permissions work. We'll define a `CreatePollsPermission`, which has 
+Let's take a practical example to illustrate how permissions work. We'll define a `VotePollPermission`, which has
 specific constraints:
 
-```typescript title=packages/interfaces/permissions/create-polls.permission.ts
-export const CreatePollsPermission: IProfilePermission = {
-  id: 'polls.create-poll',
+```typescript title=src/modules/polls/shared.ts
+import { definePermission } from '@lyvely/core/shared';
+
+export const VotePollPermission = definePermission({
+  id: 'polls.vote',
   moduleId: POLLS_MODULE_ID,
-  name: 'polls.permissions.create.name',
-  description: 'polls.permissions.create.description',
-  type: BasePermissionType.Content,
-  default: ProfileRelationRole.Member,
-  min: ProfileRelationRole.Moderator,
-  max: ProfileRelationRole.User,
-};
+  type: 'workspace',
+  name: 'polls.permissions.vote.name',
+  description: 'polls.permissions.vote.description',
+  default: 'member',
+  min: 'moderator',
+  max: 'user',
+});
 ```
 
-In this example, we defined a `CreatePollsPermission` that must be assigned to the role level `Moderator` at a minimum 
-and can be assigned up to the role level `User`. By default, each `Member` role has this permission, allowing them to 
-create polls. The `max` restriction was chosen in this example because `Visitor` roles are not allowed to create content.
+In this example, we defined a `VotePollPermission` that is always granted to moderators and can be granted up to the
+role `user`. By default, each `member` has this permission, allowing them to vote. The `max` restriction was chosen in
+this example because visitors are not allowed to vote. `definePermission` throws an error if the `default` role is
+outside of `min` and `max`.
 
-## Permission Registry
+## Permission Registration
 
-To make a permission functional within your Lyvely application, you must register it. This registration process is 
-handled internally through the `registerPermissions` function found in the `@lyvely/interfaces` package. 
-When developing your frontend or backend modules, you can export permissions directly, as demonstrated below:
+To make a permission functional, add it to the `permissions` option of your [server module](modules.md#server-module).
+The create permission of a content type, which is a workspace permission, is registered automatically with the
+content type:
 
-##### Backend:
-
-```typescript title=packages/api/src/polls.module.ts
-@LyvelyModule({
+```typescript title=src/modules/polls/server.ts
+export const pollsModule = defineModule({
   id: POLLS_MODULE_ID,
-  permissions: [CreatePollsPermission],
+  contentTypes: [PollType],
+  permissions: [VotePollPermission],
   // Other options...
-})
-export class MyModule {}
+});
 ```
 
-##### Frontend:
+The server fails to start if two different permissions use the same id.
 
-```typescript title=packages/web/src/module.ts
-export default () => ({
-  id: POLLS_MODULE_ID,
-  permissions: [CreatePollsPermission],
-    // Other options...
-})
+## Checking Permissions
+
+In most cases, permission checks in the backend are part of the procedure definition. `requirePermission` checks a
+permission of any type, using the context loaded by the middleware before it:
+
+- Global permissions need no further middleware.
+- Workspace permissions must run after `requireWorkspace`, which loads the workspace and the user's role in it.
+- Content permissions must run after `requireContent` or within a `contentProcedure`, which load the content.
+
+```typescript
+import { z } from 'zod';
+import { authedProcedure, requirePermission, requireWorkspace } from '@lyvely/core/server';
+import { zId } from '@lyvely/core/shared';
+
+const myProcedure = authedProcedure
+  .input(z.object({ wid: zId }))
+  .use(requireWorkspace(), (input) => input.wid)
+  .use(requirePermission(MyWorkspacePermission))
+  .handler(async ({ context }) => {
+    // Some business logic
+  });
 ```
 
-## Configuring Permissions
-
-As long as a particular permission is not overridden, the permission check will fall back to the default permission 
-configuration. The permission configuration provides the ability to override the default permission role and set default
-groups for a permission:
-
-```typescript title=lyvely.config.ts
-export default {
-  // Other options...
-  permissions: {
-    defaults: [
-      { id: CreatePollsPermission.id, role: BasePermissionRole.Moderator },
-      { id: MyGlobalPermission.id, groups: ['SomeGroup'] },
-    ]
-  }
-}
-```
-
-:::info
-The permission configuration is included in the AppConfig sent to the client, enabling frontend permission checks 
-without the need to consult the backend.
+:::tip
+`requireWorkspace` also accepts a fixed role, e.g. `requireWorkspace('member')`. Prefer `requirePermission`, so that
+access can be configured.
 :::
 
-## Permission Settings
+To check a permission manually, use `can` with the context of a procedure. TypeScript ensures that the context
+contains a workspace or content for workspace and content permissions:
 
-Each permission type offers its own mechanism for overriding default and configured values. For instance, profile-level 
-permission settings are utilized to define permission settings that are directly stored within the profile document.
+```typescript
+if (can(context, MyContentPermission)) {
+  // ...
+}
+```
 
 ## Global Permissions
 
 Global permissions encompass platform-wide user permissions and are associated with the following roles:
-
 
 | Role          | Description                          |
 |---------------|--------------------------------------|
@@ -133,153 +137,134 @@ Global permissions encompass platform-wide user permissions and are associated w
 | **User**      | Any "normal" authenticated user.     |
 | **Visitor**   | Non-authenticated platform visitor.  |
 
-### `GlobalPermissionsService`
-
-To manually verify a global permission in the backend, you can use the `GlobalPermissionsService` as demonstrated below:
+The global role of a user is stored with the user, and new users have the role `user`.
 
 ```typescript
-import {GlobalPermissionsService} from "@lyvely/api";
-
-@Injectable()
-export class MyService {
-  constructor(private readonly globalPermissionsService: GlobalPermissionsService);
-  
-  public checKPermission(user: OptionalUser) {
-    return this.globalPermissionsService.verifyPermission(user, MyGLobalPermission.id)
-  }
-}
+export const CreateGroupWorkspacePermission = definePermission({
+  id: 'workspaces.create-group',
+  moduleId: CORE_MODULE_ID,
+  type: 'global',
+  default: 'user',
+});
 ```
 
-:::tip
-For checking multiple permissions simultaneously, consider using the `verifyEveryPermission` or `verifyAnyPermission`
-functions provided by the `GlobalPermissionsService`.
-:::
+### Configuring Global Permissions
 
-In most cases, permission checks in the backend will be integrated into the access control of your controller. To 
-accomplish this, you can employ the `@Permissions` decorator, which can be used at both the controller class and 
-controller function levels:
+The `globalPermissions` option of the server configuration grants a global permission to another role, by permission
+id. The server fails to start if an id is not a registered global permission, or the role is outside of `min` and
+`max`:
 
 ```typescript
-@Controller(API_MY_MODULE)
-@Permissions(MyGLobalPermission.id, AnotherGLobalPermission.id)
-export class MyModuleController {
-  //...
-}
+createLyvelyServer({
+  // Other options...
+  config: {
+    globalPermissions: { 'workspaces.create-group': 'admin' },
+  },
+});
 ```
 
-### `useGlobalPermissions` Composable:
+### `useGlobalPermissions` Composable
 
-In the frontend you can make use of the `useGlobalPermissions` composable for reactive permission checks:
+In the frontend you can make use of the `useGlobalPermissions` composable for reactive permission checks. Visitors have
+no global permissions in the web app:
 
 ```html
 <script lang="ts" setup>
-    const { isAllowed } = useGlobalPermissions(PermissionA, PermissionB);
+const { isAllowed } = useGlobalPermissions(PermissionA, PermissionB);
 </script>
-```
-
-## Profile Permissions
-
-Profile permissions manage access to certain profile features. Profile permissions support the following user roles:
-
-| Role             | Description                                        |
-|------------------|----------------------------------------------------|
-| **Owner**        | Owner of the profile.                              |
-| **Admin**        | Admin of the profile.                              |
-| **Moderator**    | Moderator of the profile.                          |
-| **Member**       | Simple member of the profile.                      |
-| **Guest**        | Guest member of the profile.                       |
-| **Organization** | Organization member of the profiles' organization. |
-| **Follower**     | Follower of the profile.                           |
-| **User**         | An authenticated user.                             |
-| **Visitor**      | An unauthenticated visitor.                        |
-
-### `ProfilePermissionsService`
-
-To manually verify profile permissions in the backend, you can use the `ProfilePermissionsService` as demonstrated below:
-
-```typescript
-import { ProfilePermissionsService } from "@lyvely/api";
-
-@Injectable()
-export class MyService {
-  constructor(private readonly profilePermissionsService: ProfilePermissionsService);
-  
-  public checKPermission(context: ProfileContext) {
-    return this.profilePermissionsService.verifyPermission(context, MyProfilePermission.id)
-  }
-}
-```
-
-You can also check permissions on controller level as follows:
-
-```typescript
-@ProfileController(ENDPOINT_MY_MODULE)
-class MyController {
-  @Get()
-  @Permissions(MyProfilePermission.id)
-  async getMyModels(): Promise<MyModelReponse> {
-    // Some buiness logic
-  }
-}
-```
-
-### `useProfilePermissions` Composable
-
-Within your views or stores you can facilitate the `useProfilePermissions` composable to check for user permissions on
-the currently active profile as in the following example:
-
-```typescript
-const { isAllowed, isAllowedStrict } = useProfilePermissions(CreateMessagePermission);
 ```
 
 The `isAllowed` result ensures **any** given permission was granted, while the `isAllowedStrict` result ensures that
 **all** provided permissions are granted.
 
+## Workspace Permissions
+
+Workspace permissions manage access to certain workspace features. Workspace permissions support the following user
+roles:
+
+| Role             | Description                                             |
+|------------------|---------------------------------------------------------|
+| **Owner**        | Owner of the workspace.                                 |
+| **Admin**        | Admin of the workspace.                                 |
+| **Moderator**    | Moderator of the workspace.                             |
+| **Member**       | Simple member of the workspace.                         |
+| **Guest**        | Guest member of the workspace.                          |
+| **Organization** | Organization member of the workspace's organization.    |
+| **Follower**     | Follower of the workspace.                              |
+| **User**         | An authenticated user.                                  |
+| **Visitor**      | An unauthenticated visitor.                             |
+
+Only the roles from `owner` to `guest` can be assigned through a membership. The others describe users without a
+membership.
+
+### `useWorkspacePermissions` Composable
+
+Within your views or stores you can use the `useWorkspacePermissions` composable to check for permissions of the
+current user in the active workspace:
+
+```typescript
+const { isAllowed, isAllowedStrict } = useWorkspacePermissions(VotePollPermission);
+```
+
 ## Content Permissions
 
-Content permissions manage user access to certain content features. Content permissions support the following user roles:
+Content permissions manage user access to certain content features. Content permissions support the following user
+roles:
 
-| Role             | Description                                        |
-|------------------|----------------------------------------------------|
-| **Owner**        | Owner of the profile.                              |
-| **Admin**        | Admin of the profile.                              |
-| **Manager**      | Manager of the content                             |
-| **Author**       | Author of the content                              |
-| **Assignee**     | Assignee of the content                            |
-| **Moderator**    | Moderator of the profile.                          |
-| **Member**       | Simple member of the profile.                      |
-| **Guest**        | Guest member of the profile.                       |
-| **Organization** | Organization member of the profiles' organization. |
-| **Follower**     | Follower of the profile.                           |
-| **User**         | An authenticated user.                             |
-| **Visitor**      | An unauthenticated visitor.                        |
+| Role             | Description                                             |
+|------------------|---------------------------------------------------------|
+| **Owner**        | Owner of the workspace.                                 |
+| **Admin**        | Admin of the workspace.                                 |
+| **Manager**      | Manager of the content.                                 |
+| **Author**       | Author of the content.                                  |
+| **Assignee**     | Assignee of the content.                                |
+| **Moderator**    | Moderator of the workspace.                             |
+| **Member**       | Simple member of the workspace.                         |
+| **Guest**        | Guest member of the workspace.                          |
+| **Organization** | Organization member of the workspace's organization.    |
+| **Follower**     | Follower of the workspace.                              |
+| **User**         | An authenticated user.                                  |
+| **Visitor**      | An unauthenticated visitor.                             |
 
-### `ContentPermissionsService`
+The content role of a user is their workspace role, unless they have a role on the content itself that ranks higher.
+The author of a content has the role `author` on it while they are a member of the workspace, so authors rank above
+moderators on their own content, but not above admins and owners.
 
-To manually verify content permissions in the backend, you can use the `ProfilePermissionsService` as demonstrated below:
+:::warning
+The **Manager** and **Assignee** roles can already be configured, but are not yet assigned to any user.
+:::
+
+### Core Content Permissions
+
+The core module defines the following content permissions:
+
+| Permission       | Description          | Default     |
+|------------------|----------------------|-------------|
+| `content.write`  | Edit content.        | `moderator` |
+| `content.delete` | Delete content.      | `moderator` |
+
+Both can be granted to roles from `manager` to `member`. For example, granting `content.write` to `author` lets only
+authors edit their content, besides managers, admins and owners, while granting it to `member` lets every member edit
+all content.
+
+`contentProcedure` and the procedures generated by `contentCrud` check them through the `content.write` and
+`content.delete` [policies](policies.md), whose default checks are these permissions. A project can replace the
+policies with `overridePolicy`. Reading content is not a permission: it requires a workspace role at least as
+privileged as the visibility of the content.
+
+### `hasContentPermission`
+
+In the frontend, `hasContentPermission` checks a content permission of the current user on a content of the active
+workspace, and `canWriteContent` checks `content.write`:
 
 ```typescript
-import {ContentPermissionsService} from "@lyvely/api";
-
-@Injectable()
-export class MyService {
-  constructor(private readonly contentPermissionsService: ContentPermissionsService);
-
-  public checKPermission(context: ProfileContentContext) {
-    return this.contentPermissionsService.verifyPermission(context, MyContentPermission.id)
-  }
-}
+const editable = computed(() => hasContentPermission(props.content, ContentWritePermission));
 ```
 
-You can also check permissions on controller level as follows:
+## Permission Settings
 
-```typescript
-@ContentTypeController(ENDPOINT_MY_MODULE, MyContentType)
-class MyController {
-  @Put()
-  @Permissions(UpdateMyContentPermission.id)
-  async updateMyContent(): Promise<MyModelReponse> {
-    // Some buiness logic
-  }
-}
-```
+Users with the `workspaces.settings.manage` permission, by default admins, can grant workspace and content permissions
+to another role in the workspace settings. The role must be a role of the permission's type within `min` and `max` of
+the permission, and is stored in the settings of the workspace.
+
+In an archived workspace, all workspace and content permissions except `workspaces.settings.manage` are denied.

@@ -67,7 +67,7 @@ A module is one package (or folder) with `shared` and `server` parts:
 ```ts
 // shared: definitions used by server and web
 export const PollsFeature = defineFeature({ id: 'polls', moduleId: 'polls', enabledByDefault: false });
-export const CreatePollPermission = definePermission({ id: 'polls.create', moduleId: 'polls', default: 'member' });
+export const CreatePollPermission = definePermission({ id: 'polls.create', moduleId: 'polls', type: 'workspace', default: 'member' });
 export const PollType = defineContentType({ type: 'poll', create, update, config, state,
   permissions: { create: CreatePollPermission }, feature: PollsFeature, build, applyUpdate });
 

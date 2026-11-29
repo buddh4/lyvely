@@ -135,11 +135,11 @@ the selector of the element to mount the app on. Below is an example of how to i
 import 'reflect-metadata';
 import './tailwind.css';
 import { LyvelyWebApp } from '@lyvely/web';
+import { tasksModule } from '@lyvely/tasks/web';
+import { journalsModule } from '@lyvely/journals/web';
 
 new LyvelyWebApp({
-  modules: [
-    // Add feature modules here
-  ],
+  modules: [tasksModule(), journalsModule()],
 })
   .init('#app')
   .catch((err) => console.error(err));
@@ -149,17 +149,19 @@ The `LyvelyWebApp` constructor accepts the following options:
 
 | Option           | Description                                                                                       |
 |------------------|---------------------------------------------------------------------------------------------------|
-| `modules`        | An array of additional [feature modules](./modules.md) to include in the application.             |
+| `modules`        | An array of the [web modules](./modules.md#web-part) of additional feature modules.               |
 | `baseUrl`        | The url of the web application itself. (default: `VITE_APP_BASEURL` or `window.location.origin`)  |
 | `apiUrl`         | The absolute url of the `/rpc` endpoint of the server. (default: `VITE_APP_API_URL` or `baseUrl/rpc`) |
 | `fallbackLocale` | The fallback locale, either `en-us` or `de`. (default: `en-us`)                                   |
 | `env`            | `production` or `development`. (default: `VITE_APP_ENV` or `production`)                          |
 
-The url of the WebSocket connection is derived from `apiUrl` by replacing its `/rpc` path with `/ws`, so `apiUrl` must
-end with `/rpc`.
+The urls of the WebSocket connection and of avatars are derived from `apiUrl` by replacing its `/rpc` path with `/ws`
+and `/avatars`, so `apiUrl` must end with `/rpc`.
 
-The core modules of the web app, such as authentication, workspaces, content and messages, are always registered and
-are not part of the `modules` option. The messages screens also require the `messagesModule` on the server.
+Each web module requires the server part of the same module, which is installed with the `modules` option of
+`createLyvelyServer`. The core modules of the web app, such as authentication, workspaces, content and messages, are
+always registered and are not part of the `modules` option. The messages screens also require the `messagesModule` on
+the server.
 
 The `init` function returns a promise for the application instance, which provides the `vueApp`, `pinia`, `i18n`,
 `events` and `options` properties. If `init` is called without a selector, use `mount` to mount the app later. The
@@ -178,12 +180,14 @@ requires a new build:
 
 An option passed to the constructor takes precedence over its variable. The default distribution in `apps/web` sets
 `baseUrl` and `env` itself, so only `VITE_APP_API_URL` applies there. In development, `pnpm dev:web` serves the app on
-port 3000 and proxies `/rpc` and `/ws` to `http://localhost:8080`, or to the url in the `LYVELY_API` variable.
+port 3000 and proxies `/rpc`, `/ws` and `/avatars` to `http://localhost:8080`, or to the url in the `LYVELY_API`
+variable.
 
 :::info
 `@lyvely/web` and `@lyvely/ui` are private workspace packages that are compiled as part of the application, so a custom
 web app must currently live in the monorepository. Use `apps/web` as a template: its `vite.config.ts` contains
-required aliases, and its `tailwind.config.cjs` scans the sources of both packages for the styles they use.
+required aliases, and its `tailwind.config.cjs` scans the sources of both packages and the web part of each installed
+module for the styles they use.
 :::
 
 ### PWA

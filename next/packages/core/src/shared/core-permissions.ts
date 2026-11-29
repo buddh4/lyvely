@@ -1,20 +1,31 @@
-import { defineGlobalPermission } from './global-permissions';
 import { definePermission } from './permissions';
 
 export const CORE_MODULE_ID = 'core';
 
-/** Edit and delete other users' content. Authors can always edit their own content while they are members. */
-export const ContentManagePermission = definePermission({
-  id: 'content.manage',
+/** Edit content. By default moderators and authors, who rank above moderators on their own content. */
+export const ContentWritePermission = definePermission({
+  id: 'content.write',
   moduleId: CORE_MODULE_ID,
+  type: 'content',
   default: 'moderator',
-  min: 'admin',
+  min: 'manager',
+  max: 'member',
+});
+
+/** Delete content, with the same defaults as `ContentWritePermission`. */
+export const ContentDeletePermission = definePermission({
+  id: 'content.delete',
+  moduleId: CORE_MODULE_ID,
+  type: 'content',
+  default: 'moderator',
+  min: 'manager',
   max: 'member',
 });
 
 export const WorkspaceMembersManagePermission = definePermission({
   id: 'workspaces.members.manage',
   moduleId: CORE_MODULE_ID,
+  type: 'workspace',
   default: 'admin',
   min: 'owner',
   max: 'moderator',
@@ -24,6 +35,7 @@ export const WorkspaceMembersManagePermission = definePermission({
 export const WorkspaceSettingsManagePermission = definePermission({
   id: 'workspaces.settings.manage',
   moduleId: CORE_MODULE_ID,
+  type: 'workspace',
   default: 'admin',
   min: 'owner',
   max: 'admin',
@@ -33,23 +45,25 @@ export const WorkspaceSettingsManagePermission = definePermission({
 export const TagsManagePermission = definePermission({
   id: 'tags.manage',
   moduleId: CORE_MODULE_ID,
+  type: 'workspace',
   default: 'moderator',
   min: 'admin',
   max: 'member',
 });
 
 /** Create group workspaces. Private workspaces are created on registration. */
-export const CreateGroupWorkspacePermission = defineGlobalPermission({
+export const CreateGroupWorkspacePermission = definePermission({
   id: 'workspaces.create-group',
   moduleId: CORE_MODULE_ID,
+  type: 'global',
   default: 'user',
 });
 
-export const CoreGlobalPermissions = [CreateGroupWorkspacePermission];
-
 export const CorePermissions = [
-  ContentManagePermission,
+  ContentWritePermission,
+  ContentDeletePermission,
   WorkspaceMembersManagePermission,
   WorkspaceSettingsManagePermission,
   TagsManagePermission,
+  CreateGroupWorkspacePermission,
 ];

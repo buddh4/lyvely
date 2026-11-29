@@ -2,8 +2,8 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import {
   authedProcedure,
+  can,
   publicProcedure,
-  requireGlobalPermission,
   requirePermission,
   requireWorkspace,
 } from '../rpc/procedures';
@@ -11,6 +11,7 @@ import { findUserByEmail } from '../users/users.service';
 import { AvatarInput, setAvatar } from '../avatars/avatars.service';
 import { unwrapOrThrow } from '../rpc/errors';
 import {
+  CONTENT_ROLES,
   MEMBERSHIP_ROLES,
   WORKSPACE_ROLES,
   WorkspaceMembersManagePermission,
@@ -89,7 +90,7 @@ export const workspacesRouter = {
       })
     )
     .handler(async ({ context, input }) => {
-      if (input.type === 'group' && !context.platform.hasGlobalPermission(context.user, CreateGroupWorkspacePermission)) {
+      if (input.type === 'group' && !can(context, CreateGroupWorkspacePermission)) {
         throw new ORPCError('FORBIDDEN');
       }
       const handle = input.handle ?? createHandle(input.name);
@@ -238,14 +239,14 @@ export const workspacesRouter = {
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(({ context }) => toWorkspaceSettings(context.platform, context.workspace)),
 
-  /** Grants a registered permission to another role, within the permission's min and max. */
+  /** Grants a workspace or content permission to another role of its type, within the permission's min and max. */
   setPermission: authedProcedure
-    .input(z.object({ wid: zId, permission: z.string(), role: z.enum(WORKSPACE_ROLES) }))
+    .input(z.object({ wid: zId, permission: z.string(), role: z.enum(CONTENT_ROLES) }))
     .use(requireWorkspace(), (input) => input.wid)
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
       const permission = context.platform.getPermission(input.permission);
-      if (!permission) throw new ORPCError('NOT_FOUND', { message: 'Unknown permission' });
+      if (!permission || permission.type === 'global') throw new ORPCError('NOT_FOUND', { message: 'Unknown permission' });
       if (!isGrantable(permission, input.role)) {
         throw new ORPCError('BAD_REQUEST', { message: `Permission ${permission.id} can't be granted to ${input.role}` });
       }

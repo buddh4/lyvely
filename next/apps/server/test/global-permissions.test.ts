@@ -30,3 +30,11 @@ it('moves a global permission to another role through the configuration', async 
   expect(await bob.rpc.account.get()).toMatchObject({ role: 'admin', globalPermissions: ['workspaces.create-group'] });
   await expect(bob.rpc.workspaces.create({ name: 'Team', handle: 'bob-team' })).resolves.toMatchObject({ type: 'group' });
 });
+
+it('fails to start with global permission settings it cannot apply', async () => {
+  const create = (globalPermissions: LyvelyConfig['globalPermissions']) =>
+    createApp({ env: { NODE_ENV: 'test' }, config: { globalPermissions }, database: 'postgres://localhost/unused' });
+
+  expect(() => create({ 'tags.manage': 'admin' })).toThrow('globalPermissions.tags.manage: not a global permission');
+  expect(() => create({ 'unknown.permission': 'admin' })).toThrow('not a global permission');
+});

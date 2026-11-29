@@ -14,8 +14,8 @@ export const accountRouter = {
     const { platform } = context;
     /** Ids of the global permissions the user has. */
     const globalPermissions = platform
-      .listGlobalPermissions()
-      .filter((permission) => platform.hasGlobalPermission(account, permission))
+      .listPermissions('global')
+      .filter((permission) => platform.hasPermission(permission, account.role))
       .map((permission) => permission.id);
     return { ...account, globalPermissions };
   }),

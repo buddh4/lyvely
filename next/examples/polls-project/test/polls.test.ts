@@ -41,7 +41,7 @@ async function signUp(baseUrl: string, name: string) {
     password: 'correct-horse-battery',
     displayName: name,
   });
-  const group = await client.core.workspaces.createGroup({ name: `${name}'s group`, handle: `${name}-group` });
+  const group = await client.core.workspaces.create({ name: `${name}'s group`, handle: `${name}-group` });
 
   return {
     user,
@@ -156,7 +156,7 @@ describe('project configuration', () => {
   });
 
   it('lets the project replace a core policy', async () => {
-    // Freeze all content: nobody may edit or delete, not even authors.
+    // Freeze all content: nobody may edit it, not even authors.
     const frozen = await startProject({ policies: [overridePolicy(ContentWritePolicy, () => false)] });
     const alice = await signUp(frozen.baseUrl, 'policy-alice');
     const wid = alice.group.id;

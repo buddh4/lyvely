@@ -2,19 +2,18 @@ import { findMigrations } from '../db/migrations';
 import { ContentCreatedEvent } from '../content/content.events';
 import { findContent } from '../content/content.service';
 import { notify } from '../notifications/notifications.service';
-import { ContentWritePolicy } from '../content/content.middleware';
+import { ContentDeletePolicy, ContentWritePolicy } from '../content/content.middleware';
 import { contentLive } from '../content/content.live';
 import { usersLive } from '../users/users.live';
 import { workspacesLive } from '../workspaces/workspaces.live';
 import { defineModule } from '../modules/define-module';
-import { CORE_MODULE_ID, CoreGlobalPermissions, CorePermissions } from '@/shared';
+import { CORE_MODULE_ID, CorePermissions } from '@/shared';
 
 /** Core registrations. Its router is mounted at the root, see `coreRouter`. */
 export const coreModule = defineModule({
   id: CORE_MODULE_ID,
   permissions: CorePermissions,
-  globalPermissions: CoreGlobalPermissions,
-  policies: [ContentWritePolicy],
+  policies: [ContentWritePolicy, ContentDeletePolicy],
   liveEntities: [contentLive, workspacesLive, usersLive],
   migrations: findMigrations(import.meta.url),
 

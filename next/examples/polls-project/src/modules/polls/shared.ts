@@ -15,6 +15,7 @@ export const PollsFeature = defineFeature({ id: 'polls', moduleId: POLLS_MODULE_
 export const CreatePollPermission = definePermission({
   id: 'polls.create',
   moduleId: POLLS_MODULE_ID,
+  type: 'workspace',
   default: 'member',
   min: 'admin',
   max: 'member',
@@ -23,6 +24,7 @@ export const CreatePollPermission = definePermission({
 export const VotePollPermission = definePermission({
   id: 'polls.vote',
   moduleId: POLLS_MODULE_ID,
+  type: 'workspace',
   default: 'member',
   min: 'moderator',
   max: 'user',

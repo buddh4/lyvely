@@ -22,6 +22,7 @@ export const MilestonesFeature = defineFeature({
 export const CreateMilestonePermission = definePermission({
   id: 'milestones.create',
   moduleId: MILESTONES_MODULE_ID,
+  type: 'workspace',
   name: 'milestones.permissions.milestone.create.name',
   default: 'member',
   min: 'admin',

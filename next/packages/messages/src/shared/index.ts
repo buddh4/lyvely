@@ -6,6 +6,7 @@ export const MESSAGES_MODULE_ID = 'messages';
 export const CreateMessagePermission = definePermission({
   id: 'messages.create',
   moduleId: MESSAGES_MODULE_ID,
+  type: 'workspace',
   default: 'member',
   min: 'admin',
   max: 'user',

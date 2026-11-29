@@ -8,20 +8,36 @@ consists of up to three parts:
 - `server`: The module definition with its procedures, services, tables and migrations.
 - `web`: The user interface of the module.
 
-The fundamental structure of the server and shared parts of a module follows this general outline:
+A module package exports each part separately, as `./shared`, `./server` and `./web`, and follows this general outline:
 
 ```
-├── polls
+├── tasks
 │   ├── drizzle
-│   ├── polls.service.ts
-│   ├── server.ts
-│   ├── shared.ts
-│   ├── tables.ts
+│   ├── src
+│   │   ├── server
+│   │   ├── shared
+│   │   ├── web
+│   ├── drizzle.config.ts
+│   ├── package.json
 ```
+
+```json title=package.json
+{
+  "exports": {
+    "./shared": "./src/shared/index.ts",
+    "./server": "./src/server/index.ts",
+    "./web": "./src/web/index.ts"
+  }
+}
+```
+
+Within a project, a module can also be a folder with files such as `shared.ts`, `server.ts`, `tables.ts` and a
+`drizzle` folder, as in `examples/polls-project`.
 
 :::tip
-The `packages/messages` package is a minimal module that is just a content type. For a module with its own procedures,
-tables, configuration and tests, see `examples/polls-project`, which the examples on this page are based on.
+The `packages/messages` package is a minimal module that is just a content type. `packages/tasks` is a complete module
+with all three parts. For a server module with its own procedures, tables, configuration and tests in a project outside
+of the monorepository, see `examples/polls-project`, which the server examples on this page are based on.
 :::
 
 :::note
@@ -210,17 +226,18 @@ and from a built package. The migrations of a module are tracked in a separate t
 
 ## Web Part
 
-The `web` part is responsible for implementing the module's user interface, and is installed by adding it to the
-`modules` option of [`LyvelyWebApp`](application.md#web). It relies on the following packages:
+The `web` part implements the user interface of the module and exports a function returning its web module. It is
+installed by adding it to the `modules` option of [`LyvelyWebApp`](application.md#web). It relies on the following
+packages, which modules list as peer dependencies:
 
 - `@lyvely/web`: The core web package is used for:
   - Module registration
-  - Registration of menu entries
-  - UI layout registrations
-  - Registration of routes and guards
-  - Registration of specific interfaces as content types and features, among other functionalities.
+  - Registration of routes, layouts and content types
+  - The typed API client
   - Provides the `LyvelyWebApp` for starting the web application.
-- `@lyvely/ui`: This package contains core UI components for a seamless integration.
+- `@lyvely/ui`: This package contains core UI components and the menu registry.
+
+The web part also imports the module's own `shared` part, and its `server` part as a type only, to get a typed client.
 
 ### Web Module
 
@@ -231,66 +248,116 @@ A frontend module consists of the following properties:
 | id           | A unique module identifier.                             |
 | i18n         | Locale file registration.                               |
 | icon         | An optional module related icon name.                   |
-| dependencies | Array of dependent modules.                             |
-| features     | An array of feature definitions.                        |
-| permissions  | An array of permission definitions.                     |
+| dependencies | Array of dependent web modules.                         |
 | routes       | An array of `RouteRecordRaw` or function returning one. |
 | init         | An initializer function for manual installation logic.  |
 | install      | Can be used to install vue app extensions and plugins.  |
 
-Content types are registered in `init` with `registerContentType`, which takes the content type of the `shared` part.
-Its `definition` provides the type, the feature and the form schemas, so the web part only adds how the type is shown.
-The following example shows the web module of the messages module:
+Features and permissions are not registered by the web module. The web app receives the enabled features and the
+granted permissions of a workspace from the server, and routes and menu entries refer to features by their id.
 
-```typescript
-export default () => {
-  return {
-    id: MESSAGES_MODULE_ID,
-    permissions: MessagePermissions,
-    i18n: {
-      base: (locale: string) => import(`./locales/base.${locale}.json`),
+The following example shows a shortened version of the web module of the tasks module:
+
+```typescript title=packages/tasks/src/web/index.ts
+import { registerMenuEntry } from '@lyvely/ui';
+import {
+  LAYOUT_WORKSPACE,
+  MENU_WORKSPACE_DRAWER,
+  registerContentType,
+  t,
+  translation,
+  workspacePath,
+  type IModule,
+} from '@lyvely/web';
+import { CalendarInterval } from '@lyvely/dates';
+import { UserStrategy } from '@lyvely/core/shared';
+import { calendarPlanModule } from '@lyvely/calendar-plan/web';
+import { TASKS_MODULE_ID, TasksFeature, TaskType, type TaskModel } from '../shared';
+
+export const tasksModule = (): IModule => ({
+  id: TASKS_MODULE_ID,
+  icon: 'task',
+  dependencies: [calendarPlanModule()],
+  i18n: {
+    base: (locale: string) => import(`./locales/base.${locale}.json`),
+  },
+  routes: [
+    {
+      name: 'Tasks',
+      path: workspacePath('/tasks'),
+      meta: {
+        feature: TasksFeature.id,
+        layout: LAYOUT_WORKSPACE,
+        title: () => t('tasks.title'),
+      },
+      component: () => import('./components/TasksView.vue'),
     },
-    init: () => {
-      registerContentType({
-        definition: MessageType,
-        moduleId: MESSAGES_MODULE_ID,
-        name: translation('messages.content.name'),
-        icon: 'stream',
-        meta: {
-          isCollaborative: false,
+  ],
+  init: () => {
+    registerMenuEntry(MENU_WORKSPACE_DRAWER, {
+      id: 'workspace-tasks',
+      moduleId: TASKS_MODULE_ID,
+      text: 'tasks.title',
+      sortOrder: 1520,
+      feature: TasksFeature.id,
+      icon: 'task',
+      to: { name: 'Tasks' },
+    });
+
+    registerContentType({
+      definition: TaskType,
+      moduleId: TASKS_MODULE_ID,
+      name: translation('tasks.name'),
+      icon: 'task',
+      route: { name: 'Tasks' },
+      interfaces: {
+        upsert: {
+          createModel: (init) => ({
+            title: init?.title ?? '',
+            text: init?.text ?? '',
+            interval: init?.interval ?? CalendarInterval.Daily,
+            score: 1,
+            userStrategy: UserStrategy.Shared,
+          }),
+          editModel: (task: TaskModel) => ({
+            title: task.content.title ?? '',
+            text: task.content.text ?? '',
+            interval: task.config.interval,
+            score: task.config.score,
+            userStrategy: task.config.userStrategy,
+          }),
+          component: () => import('./components/UpsertTaskModal.vue'),
         },
-        interfaces: {
-          upsert: {
-            createModel: (init) => ({ text: init?.text ?? init?.title ?? '' }),
-            editModel: (message) => ({ text: message.content.text ?? '' }),
-            component: () => import('./components/UpsertMessageModal.vue'),
-          },
-          stream: {
-            entryOptions: {
-              layout: StreamEntryLayout.Message,
-            },
-            details: () => import('./components/MessageDetails.vue'),
-          },
+        stream: {
+          details: () => import('./components/TaskDetails.vue'),
         },
-      });
-    },
-  } as IModule;
-};
+      },
+    });
+  },
+});
 ```
 
-Content is a plain object of the type `ContentModel`, or `ModelOf<typeof PollType>` for a specific type. `createModel`
-and `editModel` return the plain form of new and existing content. The form is validated against the `create` or
-`update` schema of the definition and sent as the `data` of the module's procedures, which `useContentUpsertModal`
-handles for the modal component:
+`registerContentType` takes the content type definition of the `shared` part, which provides the type, its feature
+and the schemas that the create and edit forms are validated against. `createModel` and `editModel` return the initial
+form values.
 
-```typescript
-const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<typeof PollType>(props, emit);
+### Calling Procedures
+
+The `v2` function of `@lyvely/web` returns the API client of the web app. Use it with a type-only import of your server
+module to get a client for its procedures:
+
+```typescript title=packages/tasks/src/web/tasks.store.ts
+import { v2 } from '@lyvely/web';
+import type { tasksModule } from '../server';
+import { TASKS_MODULE_ID } from '../shared';
+
+export const useTasksClient = () => v2().module<typeof tasksModule>(TASKS_MODULE_ID);
 ```
 
 :::info
-The web app is still being moved to the new API. Web modules therefore still use the `IFeature` and `IPermission`
-definitions re-exported by `@lyvely/web`, not the definitions of the `shared` part. To call other procedures of a
-module, use `v2().module<typeof pollsModule>('polls')`, which is also exported by `@lyvely/web`.
+The Tailwind configuration of the web app must include the sources of the module's web part, for example
+`'../../packages/tasks/src/web/**/*.{vue,ts}'`, otherwise the styles of its components are missing. As `@lyvely/web` is
+not published yet, modules with a web part must live in the monorepository, see [Web](application.md#web).
 :::
 
 #### Module `init`

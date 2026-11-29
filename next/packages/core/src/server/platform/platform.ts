@@ -3,7 +3,14 @@ import { LiveBus } from '../live/live.bus';
 import { LiveSync } from '../live/live-sync';
 import type { AnyLyvelyModule, LyvelyModule } from '../modules/define-module';
 import type { WorkspaceSettings } from '../workspaces/workspaces.tables';
-import { hasGlobalRole, hasRole, isGrantable, type GlobalPermission, type GlobalRole, type Feature, type Permission, type WorkspaceRole } from '@/shared';
+import {
+  hasPermissionRole,
+  isGrantable,
+  type Feature,
+  type Permission,
+  type PermissionRole,
+  type PermissionType,
+} from '@/shared';
 import type { ResolvedConfig } from './config';
 import { Mailer, type MailTransport } from '../mail/mailer';
 import { LocalFileStorage, type FileStorage } from '../storage/file-storage';
@@ -23,7 +30,6 @@ export class LyvelyPlatform {
   readonly modules: readonly AnyLyvelyModule[];
 
   private readonly permissions = new Map<string, Permission>();
-  private readonly globalPermissions = new Map<string, GlobalPermission>();
   private readonly features = new Map<string, Feature>();
   private readonly policyChecks = new Map<string, Policy<any>['check']>();
   private readonly moduleConfigs = new Map<string, unknown>();
@@ -44,10 +50,6 @@ export class LyvelyPlatform {
       const permissions = [...(module.permissions ?? []), ...(module.contentTypes ?? []).map((t) => t.permissions.create)];
       for (const permission of permissions) {
         register(this.permissions, permission, 'permission');
-      }
-
-      for (const permission of module.globalPermissions ?? []) {
-        register(this.globalPermissions, permission, 'global permission');
       }
 
       const features = [...(module.features ?? []), ...(module.contentTypes ?? []).flatMap((t) => t.feature ?? [])];
@@ -74,35 +76,44 @@ export class LyvelyPlatform {
     for (const override of policyOverrides) {
       this.policyChecks.set(override.id, override.check);
     }
-    if (errors.length) throw new Error(`Invalid module configuration:\n${errors.join('\n')}`);
+    for (const [id, role] of Object.entries(config.globalPermissions)) {
+      const permission = this.permissions.get(id);
+      if (permission?.type !== 'global') {
+        errors.push(`globalPermissions.${id}: not a global permission of an installed module`);
+      } else if (!isGrantable(permission, role)) {
+        errors.push(`globalPermissions.${id}: can't be granted to ${role}`);
+      }
+    }
+    if (errors.length) throw new Error(`Invalid configuration:\n${errors.join('\n')}`);
   }
 
   getPermission(id: string): Permission | undefined {
     return this.permissions.get(id);
   }
 
-  listPermissions(): Permission[] {
-    return [...this.permissions.values()];
+  /** Registered permissions, optionally of one type only. */
+  listPermissions<T extends PermissionType>(type?: T): Permission<T>[] {
+    const permissions = [...this.permissions.values()];
+    return (type ? permissions.filter((permission) => permission.type === type) : permissions) as Permission<T>[];
   }
 
-  /** The least privileged role granted `permission` in a workspace. */
-  permissionRole(settings: WorkspaceSettings, permission: Permission): WorkspaceRole {
-    const configured = settings.permissions?.[permission.id];
-    return configured && isGrantable(permission, configured) ? configured : permission.default;
+  /**
+   * The least privileged role granted `permission`: for global permissions from `config.globalPermissions`, for
+   * workspace and content permissions from the settings of the workspace, and otherwise its default.
+   */
+  permissionRole<T extends PermissionType>(permission: Permission<T>, settings?: WorkspaceSettings): PermissionRole<T> {
+    const p = permission as Permission;
+    const configured = p.type === 'global' ? this.config.globalPermissions[p.id] : settings?.permissions?.[p.id];
+    return (configured && isGrantable(p, configured) ? configured : p.default) as PermissionRole<T>;
   }
 
-  hasPermission(settings: WorkspaceSettings, role: WorkspaceRole, permission: Permission): boolean {
-    return hasRole(role, this.permissionRole(settings, permission));
-  }
-
-  listGlobalPermissions(): GlobalPermission[] {
-    return [...this.globalPermissions.values()];
-  }
-
-  /** Whether a user, or a visitor for `null`, has a global permission, with its role from `config.globalPermissions`. */
-  hasGlobalPermission(user: { role: GlobalRole } | null, permission: GlobalPermission): boolean {
-    const required = this.config.globalPermissions[permission.id] ?? permission.default;
-    return hasGlobalRole(user?.role ?? 'visitor', required);
+  /** Whether `role`, a role of the permission's type, has `permission`. Use `can` in procedures. */
+  hasPermission<T extends PermissionType>(
+    permission: Permission<T>,
+    role: PermissionRole<T>,
+    settings?: WorkspaceSettings
+  ): boolean {
+    return hasPermissionRole(permission.type, role, this.permissionRole(permission, settings));
   }
 
   getFeature(id: string): Feature | undefined {
