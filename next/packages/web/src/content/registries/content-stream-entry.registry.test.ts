@@ -6,7 +6,7 @@ import { getContentFormModels, getContentTypeOptions, getStreamEntryLayout, regi
 vi.mock('@lyvely/ui', () => ({ resolveComponentRegistration: (component: unknown) => component }));
 vi.mock('../../core', () => ({ getModule: () => undefined }));
 
-const feature = defineFeature({ id: 'notes', moduleId: 'notes', enabledByDefault: true });
+const feature = defineFeature({ id: 'notes', moduleId: 'notes', type: 'workspace', enabledByDefault: true });
 const createModel = () => ({ text: '' });
 const editModel = () => ({ text: 'edit' });
 

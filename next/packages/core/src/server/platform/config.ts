@@ -1,6 +1,22 @@
 import { isArray, mergeWith } from 'lodash-es';
 import { z } from 'zod';
 
+/** Feature ids; `^` in the list of a workspace type also includes the list of `default`. */
+const featureIds = z.array(z.string()).optional();
+
+const workspaceFeatureConfig = z.object({
+  /** Enabled in workspaces that did not switch them. */
+  enabled: featureIds,
+  /** Disabled in workspaces that did not switch them. */
+  disabled: featureIds,
+  /** Workspaces may switch these, even if their definition is not installable. */
+  installable: featureIds,
+  /** Workspaces may not switch these, so their state comes from the configuration or their default. */
+  nonInstallable: featureIds,
+});
+
+export type WorkspaceFeatureConfig = z.output<typeof workspaceFeatureConfig>;
+
 const configSchema = z.object({
   appName: z.string().default('Lyvely'),
   /** Public URL of the web app, for links in mails. */
@@ -57,6 +73,20 @@ const configSchema = z.object({
     /** Folder for uploaded files such as avatars. */
     dir: z.string().default('.data/files'),
   }).prefault({}),
+  /** Changes the defaults of features, see `FeatureType`. */
+  features: z
+    .object({
+      global: z.object({ enabled: featureIds, disabled: featureIds }).prefault({}),
+      /** Per workspace type; `user` and `group` replace the lists of `default` they set. */
+      workspaces: z
+        .object({
+          default: workspaceFeatureConfig.prefault({}),
+          user: workspaceFeatureConfig.prefault({}),
+          group: workspaceFeatureConfig.prefault({}),
+        })
+        .prefault({}),
+    })
+    .prefault({}),
   /** Changes the role a global permission is granted to, by permission id. */
   globalPermissions: z.record(z.string(), z.enum(['admin', 'moderator', 'user', 'visitor'])).default({}),
   /** Configuration per module id, validated against each module's `config` schema. */

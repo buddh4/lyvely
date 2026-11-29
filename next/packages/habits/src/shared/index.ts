@@ -16,6 +16,7 @@ export const HABIT_VALUE_SERIES = 'habit-value';
 export const HabitsFeature = defineFeature({
   id: 'habits',
   moduleId: HABITS_MODULE_ID,
+  type: 'workspace',
   title: 'habits.features.habits.name',
   description: 'habits.features.habits.description',
   enabledByDefault: true,

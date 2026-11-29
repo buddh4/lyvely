@@ -10,7 +10,7 @@ import {
 export const POLLS_MODULE_ID = 'polls';
 
 /** Off by default: workspaces opt in. */
-export const PollsFeature = defineFeature({ id: 'polls', moduleId: POLLS_MODULE_ID, enabledByDefault: false });
+export const PollsFeature = defineFeature({ id: 'polls', moduleId: POLLS_MODULE_ID, type: 'workspace', enabledByDefault: false });
 
 export const CreatePollPermission = definePermission({
   id: 'polls.create',

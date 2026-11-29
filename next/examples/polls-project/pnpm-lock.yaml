@@ -522,7 +522,7 @@ packages:
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
   '@lyvely/core@file:../../.packs/lyvely-core-0.0.0.tgz':
-    resolution: {integrity: sha512-OLo+F0Uvnm8DngOfpR5FidZOVo0PM3Ilz5FYdi1l7PkzsilBKu/IKnfQcauukOFBvOwGKceD1EIsJhhLplfLCQ==, tarball: file:../../.packs/lyvely-core-0.0.0.tgz}
+    resolution: {integrity: sha512-h1HgwIqKahTadPfK7UDeaXRXLLuU8+xtiCO/dqmRO/Rn5X2fK1HnI5LksklfRpOKS3WBOAr9S9PeahPOM8LVCA==, tarball: file:../../.packs/lyvely-core-0.0.0.tgz}
     version: 0.0.0
     peerDependencies:
       '@electric-sql/pglite': ~0.5.14

@@ -10,6 +10,7 @@ export const JOURNAL_VALUE_SERIES = 'journal-value';
 export const JournalsFeature = defineFeature({
   id: 'journals',
   moduleId: JOURNALS_MODULE_ID,
+  type: 'workspace',
   title: 'journals.features.journals.name',
   description: 'journals.features.journals.description',
   enabledByDefault: true,

@@ -7,7 +7,8 @@ import {
   contentRole,
   hasRole,
   type ContentPermission,
-  type Feature,
+  type GlobalFeature,
+  type WorkspaceFeature,
   type GlobalPermission,
   type Permission,
   type WorkspacePermission,
@@ -101,11 +102,25 @@ export function requirePermission(permission: Permission) {
   return permissionCheck(permission);
 }
 
-/** Requires a feature to be enabled in the current workspace; passes if `feature` is undefined. */
-export const requireFeature = (feature: Feature | undefined) =>
-  os.$context<WorkspaceContext>().middleware(({ context, next }) => {
-    if (feature && !context.platform.isFeatureEnabled(context.workspace.settings, feature)) {
+function featureCheck<TContext extends SessionContext>(feature: GlobalFeature | WorkspaceFeature | undefined) {
+  return os.$context<TContext>().middleware(({ context, next }) => {
+    const { workspace } = context as SessionContext & Partial<WorkspaceContext>;
+    if (feature && !context.platform.isFeatureEnabled(feature, workspace)) {
       throw new ORPCError('FORBIDDEN', { message: `Feature ${feature.id} is disabled` });
     }
     return next();
   });
+}
+
+type FeatureMiddleware<TContext extends SessionContext> = ReturnType<typeof featureCheck<TContext>>;
+
+/**
+ * Requires a feature to be enabled; passes if `feature` is undefined. Workspace features must run after
+ * `requireWorkspace` and are checked in its workspace.
+ */
+export function requireFeature(feature: GlobalFeature): FeatureMiddleware<SessionContext>;
+export function requireFeature(feature: WorkspaceFeature | undefined): FeatureMiddleware<WorkspaceContext>;
+export function requireFeature(feature: GlobalFeature | WorkspaceFeature | undefined) {
+  return featureCheck(feature);
+}
+

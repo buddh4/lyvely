@@ -18,6 +18,7 @@ export const TASKS_MODULE_ID = 'tasks';
 export const TasksFeature = defineFeature({
   id: 'tasks',
   moduleId: TASKS_MODULE_ID,
+  type: 'workspace',
   title: 'tasks.features.tasks.name',
   description: 'tasks.features.tasks.description',
   enabledByDefault: true,

@@ -2,20 +2,39 @@ import { z } from 'zod';
 import { LiveBus } from '../live/live.bus';
 import { LiveSync } from '../live/live-sync';
 import type { AnyLyvelyModule, LyvelyModule } from '../modules/define-module';
-import type { WorkspaceSettings } from '../workspaces/workspaces.tables';
+import type { WorkspaceSettings, WorkspaceType } from '../workspaces/workspaces.tables';
 import {
   hasPermissionRole,
   isGrantable,
   type Feature,
+  type FeatureType,
+  type WorkspaceFeature,
   type Permission,
   type PermissionRole,
   type PermissionType,
 } from '@/shared';
-import type { ResolvedConfig } from './config';
+import type { ResolvedConfig, WorkspaceFeatureConfig } from './config';
 import { Mailer, type MailTransport } from '../mail/mailer';
 import { LocalFileStorage, type FileStorage } from '../storage/file-storage';
 import { EventBus } from './events';
 import type { Policy, PolicyOverride } from './policies';
+
+/** What feature checks need of a workspace. */
+export interface FeatureScope {
+  type: WorkspaceType;
+  settings: WorkspaceSettings;
+}
+
+type FeatureLists = { [K in keyof WorkspaceFeatureConfig]-?: Set<string> };
+
+const WORKSPACE_TYPES: WorkspaceType[] = ['user', 'group'];
+const FEATURE_LISTS = ['enabled', 'disabled', 'installable', 'nonInstallable'] as const;
+const FEATURE_LIST_OPPOSITES = [
+  ['enabled', 'disabled'],
+  ['disabled', 'enabled'],
+  ['installable', 'nonInstallable'],
+  ['nonInstallable', 'installable'],
+] as const;
 
 /**
  * Registries and services shared by all modules, available in every procedure as `context.platform`.
@@ -33,6 +52,8 @@ export class LyvelyPlatform {
   private readonly features = new Map<string, Feature>();
   private readonly policyChecks = new Map<string, Policy<any>['check']>();
   private readonly moduleConfigs = new Map<string, unknown>();
+  /** `config.features.workspaces` merged per workspace type. */
+  private readonly workspaceFeatureLists: Record<WorkspaceType, FeatureLists>;
 
   constructor(
     readonly config: ResolvedConfig,
@@ -76,6 +97,8 @@ export class LyvelyPlatform {
     for (const override of policyOverrides) {
       this.policyChecks.set(override.id, override.check);
     }
+    this.workspaceFeatureLists = mergeWorkspaceFeatureLists(config.features.workspaces);
+    errors.push(...this.validateFeatureConfig());
     for (const [id, role] of Object.entries(config.globalPermissions)) {
       const permission = this.permissions.get(id);
       if (permission?.type !== 'global') {
@@ -120,23 +143,74 @@ export class LyvelyPlatform {
     return this.features.get(id);
   }
 
-  listFeatures(): Feature[] {
-    return [...this.features.values()];
+  /** Registered features, optionally of one type only. */
+  listFeatures<T extends FeatureType>(type?: T): Feature<T>[] {
+    const features = [...this.features.values()];
+    return (type ? features.filter((feature) => feature.type === type) : features) as Feature<T>[];
   }
 
-  /** Whether a feature and all features it depends on are enabled in a workspace. */
-  isFeatureEnabled(settings: WorkspaceSettings, feature: Feature, visited = new Set<string>()): boolean {
+  /** Whether workspaces of a type may enable or disable a feature, by `config.features.workspaces` and its definition. */
+  isFeatureInstallable(feature: WorkspaceFeature, type: WorkspaceType): boolean {
+    const lists = this.workspaceFeatureLists[type];
+    if (lists.nonInstallable.has(feature.id)) return false;
+    if (lists.installable.has(feature.id)) return true;
+    return feature.installable ?? true;
+  }
+
+  /**
+   * Whether a feature is switched on, regardless of its dependencies: by the workspace's setting if it may switch it,
+   * then by the configuration, then by `enabledByDefault`. Workspace features are off without a workspace.
+   */
+  featureState(feature: Feature, workspace?: FeatureScope): boolean {
+    if (feature.type === 'global') {
+      const { enabled, disabled } = this.config.features.global;
+      if (disabled?.includes(feature.id)) return false;
+      if (enabled?.includes(feature.id)) return true;
+      return feature.enabledByDefault;
+    }
+
+    if (!workspace) return false;
+    const configured = workspace.settings.features?.[feature.id];
+    if (configured !== undefined && this.isFeatureInstallable(feature, workspace.type)) return configured;
+    const lists = this.workspaceFeatureLists[workspace.type];
+    if (lists.disabled.has(feature.id)) return false;
+    if (lists.enabled.has(feature.id)) return true;
+    return feature.enabledByDefault;
+  }
+
+  /** Whether a feature and all features it depends on are switched on, see `featureState`. */
+  isFeatureEnabled(feature: Feature, workspace?: FeatureScope, visited = new Set<string>()): boolean {
     if (visited.has(feature.id)) return true;
     visited.add(feature.id);
 
-    const enabled = settings.features?.[feature.id] ?? feature.enabledByDefault;
     return (
-      enabled &&
+      this.featureState(feature, workspace) &&
       (feature.dependencies ?? []).every((id) => {
         const dependency = this.features.get(id);
-        return dependency ? this.isFeatureEnabled(settings, dependency, visited) : false;
+        return dependency ? this.isFeatureEnabled(dependency, workspace, visited) : false;
       })
     );
+  }
+
+  private validateFeatureConfig(): string[] {
+    const errors: string[] = [];
+    const check = (path: string, ids: Iterable<string> | undefined, type: FeatureType) => {
+      for (const id of ids ?? []) {
+        if (id !== '^' && this.features.get(id)?.type !== type) {
+          errors.push(`${path}: "${id}" is not a ${type} feature of an installed module`);
+        }
+      }
+    };
+
+    const { global, workspaces } = this.config.features;
+    check('features.global.enabled', global.enabled, 'global');
+    check('features.global.disabled', global.disabled, 'global');
+    for (const [scope, lists] of Object.entries(workspaces)) {
+      for (const key of FEATURE_LISTS) {
+        check(`features.workspaces.${scope}.${key}`, lists[key], 'workspace');
+      }
+    }
+    return errors;
   }
 
   /** Runs a policy, or the check a project registered for it with `overridePolicy`. */
@@ -156,4 +230,29 @@ function register<T extends { id: string }>(registry: Map<string, T>, entry: T, 
   const existing = registry.get(entry.id);
   if (existing && existing !== entry) throw new Error(`Duplicate ${kind} id "${entry.id}"`);
   registry.set(entry.id, entry);
+}
+
+/**
+ * Merges `default` into each workspace type: a type's list replaces the default one, unless it contains `^`. A feature
+ * a type lists as enabled or installable is no longer disabled or non-installable by `default`, and vice versa.
+ */
+function mergeWorkspaceFeatureLists(
+  config: Record<'default' | WorkspaceType, WorkspaceFeatureConfig>
+): Record<WorkspaceType, FeatureLists> {
+  const result = {} as Record<WorkspaceType, FeatureLists>;
+  for (const type of WORKSPACE_TYPES) {
+    const lists = {} as FeatureLists;
+    for (const key of FEATURE_LISTS) {
+      const own = config[type][key];
+      const merged = !own ? config.default[key] ?? [] : own.includes('^') ? [...(config.default[key] ?? []), ...own] : own;
+      lists[key] = new Set(merged.filter((id) => id !== '^'));
+    }
+    for (const [key, opposite] of FEATURE_LIST_OPPOSITES) {
+      for (const id of config[type][key] ?? []) {
+        if (!config[type][opposite]?.includes(id)) lists[opposite].delete(id);
+      }
+    }
+    result[type] = lists;
+  }
+  return result;
 }

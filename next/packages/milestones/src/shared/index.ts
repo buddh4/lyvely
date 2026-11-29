@@ -14,6 +14,7 @@ export const MILESTONES_MODULE_ID = 'milestones';
 export const MilestonesFeature = defineFeature({
   id: 'milestones',
   moduleId: MILESTONES_MODULE_ID,
+  type: 'workspace',
   title: 'milestones.features.milestones.name',
   description: 'milestones.features.milestones.description',
   enabledByDefault: true,

@@ -6,6 +6,7 @@ export const ANALYTICS_MODULE_ID = 'analytics';
 export const AnalyticsFeature = defineFeature({
   id: 'analytics',
   moduleId: ANALYTICS_MODULE_ID,
+  type: 'workspace',
   title: 'analytics.features.analytics.name',
   description: 'analytics.features.analytics.description',
   enabledByDefault: true,

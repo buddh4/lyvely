@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Feature } from './features';
+import type { WorkspaceFeature } from './features';
 import type { WorkspacePermission } from './permissions';
 import type { WorkspaceRole } from './roles';
 
@@ -93,7 +93,7 @@ export interface ContentTypeDefinition<
     create: WorkspacePermission;
   };
   /** If set, the type's procedures fail while the feature is disabled in the workspace. */
-  feature?: Feature;
+  feature?: WorkspaceFeature;
   /** Default visibility of new content. Defaults to `member`. */
   visibility?: WorkspaceRole;
   /** Maps validated create input to the stored parts of the row. */

@@ -259,8 +259,10 @@ export const workspacesRouter = {
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
       const feature = context.platform.getFeature(input.feature);
-      if (!feature) throw new ORPCError('NOT_FOUND', { message: 'Unknown feature' });
-      if (feature.configurable === false) throw new ORPCError('BAD_REQUEST', { message: 'Feature is not configurable' });
+      if (!feature || feature.type === 'global') throw new ORPCError('NOT_FOUND', { message: 'Unknown feature' });
+      if (!context.platform.isFeatureInstallable(feature, context.workspace.type)) {
+        throw new ORPCError('BAD_REQUEST', { message: 'Feature is not installable' });
+      }
       await updateWorkspaceSetting(context.db, input.wid, { features: { id: feature.id, value: input.enabled } });
     }),
 };

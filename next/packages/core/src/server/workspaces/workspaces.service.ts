@@ -307,16 +307,17 @@ export function toWorkspaceSettings(platform: LyvelyPlatform, workspace: Workspa
         /** Roles the permission can be granted to. */
         roles: PERMISSION_ROLES[permission.type].filter((role) => isGrantable(permission, role)),
       })),
+    /** Workspace features this workspace may switch, by the configuration and their definition. */
     features: platform
-      .listFeatures()
-      .filter((feature) => feature.configurable !== false)
+      .listFeatures('workspace')
+      .filter((feature) => platform.isFeatureInstallable(feature, workspace.type))
       .map((feature) => ({
         id: feature.id,
         moduleId: feature.moduleId,
         title: feature.title,
         description: feature.description,
         dependencies: feature.dependencies ?? [],
-        enabled: settings.features?.[feature.id] ?? feature.enabledByDefault,
+        enabled: platform.featureState(feature, workspace),
       })),
   };
 }
@@ -332,10 +333,10 @@ export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceR
     role,
     /** Sum of the points earned in the workspace. */
     score: workspace.score,
-    /** Ids of enabled features. */
+    /** Ids of the enabled features, including enabled global features. */
     features: platform
       .listFeatures()
-      .filter((feature) => platform.isFeatureEnabled(workspace.settings, feature))
+      .filter((feature) => platform.isFeatureEnabled(feature, workspace))
       .map((feature) => feature.id),
     /** Ids of the workspace permissions the viewer has. */
     permissions: platform
