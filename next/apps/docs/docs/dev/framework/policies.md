@@ -1,126 +1,120 @@
 # Policies
 
-Through the use of policies, you can establish configurable rules to govern your platform. Much like permissions, 
-policies serve as a means of access control, allowing you to restrict access to specific features or endpoints. However,
-while permissions primarily focus on determining whether a user has permission for certain actions based on one or multiple
-permissions, policies can perform more intricate checks, including interactions with other services or server configurations.
+Through the use of policies, you can establish replaceable rules to govern your platform. Much like permissions,
+policies serve as a means of access control, allowing you to restrict access to specific features or procedures.
+However, while [permissions](permissions.md) determine whether a role is granted a certain action, policies can perform
+more intricate checks, including database queries or checks of the server configuration.
 
-To illustrate, consider the example of write access to content documents. This access cannot rely solely on permission 
-checks. For instance, content should be writable by its author, but not if the content is locked or the content type
-does not allow being written. Some content types may also define specific rules for writing or deleting content—all of which can
-be addressed using Policies.
+To illustrate, consider the example of write access to content. This access cannot always rely solely on permission
+checks. For instance, content should be writable by users with the `content.write` permission, but a project may want to
+prevent changes to content that is locked or older than a year. Some content types may also define specific rules for
+writing or deleting content, all of which can be addressed using policies.
 
-Policies are globally accessible and can be integrated into your services or used in conjunction with 
-controller guards.
+Policies are defined by modules and identified by an id. A project can replace the check of any policy with its own,
+without changing the module that defines it.
 
-It's worth noting that policies are mainly employed in the backend. If there's a need to access certain policies 
-in the frontend, your module should provide access either through API endpoints or by injecting policies into the 
-app configuration.
+It's worth noting that policies are only checked on the server. If the web app needs the result of a policy, your
+module should provide it through a procedure or include it in the models it returns.
 
-## `IPolicy` Interface
+## Policy Definition
 
-All policy classes implement the base  `IPolicy` interface, which consists of the following:
+A policy is created with `definePolicy` from `@lyvely/core/server`, which takes a unique id, prefixed with the module ID,
+and a check function. The check receives a context and returns `true` to grant access, either directly or as a
+promise:
 
 ```typescript
-export interface IPolicy<C> {
-  verify(context: C): Promise<boolean>;
-}
+export type PolicyCheck<TContext> = (context: TContext) => boolean | Promise<boolean>;
 ```
+
+The context is usually the context of a procedure:
+
+| Context            | Contains                                                         | Available after                        |
+|--------------------|------------------------------------------------------------------|----------------------------------------|
+| `SessionContext`   | `user`, which is `null` for visitors, plus `db` and `platform`   | Any procedure                          |
+| `WorkspaceContext` | Additionally the `workspace` and the user's `role` in it         | `requireWorkspace`                     |
+| `ContentContext`   | Additionally the `content`                                       | `requireContent`, `contentProcedure`   |
 
 ## Implement a Custom Policy
 
-A policy typically requires specific context information to verify an access rule. This context may include properties 
-such as the user, profile, or a content instance.
+Consider the following policy that manages access to closing a poll. By default, it grants access to the author of the
+poll and to users with the `polls.manage` content permission:
 
-Consider the following simplified policy that manages access to closing a poll. This policy will only grant access 
-to the author of a poll and implements the `IContentPolicy`, which requires the context to contain an optional user, 
-a profile, and a content instance within its context.
+```typescript title=src/modules/polls/server.ts
+import { can, definePolicy, type ContentContext } from '@lyvely/core/server';
 
-```typescript title=api/src/policies/close-poll.policy.ts
-export class ClosePollPolicy implements IContentPolicy<Poll> {
-    async verify(context: ProfileContentContext): Promise<boolean> {
-        if (!context.user) return false;
-        return context.content._id.equals(context.user._id);
-    }
-}
+export const ClosePollPolicy = definePolicy<ContentContext>('polls.close', (context) => {
+  if (!context.user) return false;
+  return context.content.createdBy === context.user.id || can(context, ManagePollsPermission);
+});
 ```
 
-:::warning
-When injecting dependencies into your policy, it's advisable to utilize the 
-[NestJS ModuleRef](https://docs.nestjs.com/fundamentals/module-ref) mechanism. This is recommended since 
-your policy will be part of a global policy module rather than the module where it is defined. 
-Using `ModuleRef` ensures that dependencies can be correctly resolved within the NestJS application context. Also, make 
-sure your module exports all services consumed by your policies.
-:::
+Since the context contains `db`, a policy can also call [services](modules.md#procedures-and-services) to load further
+data.
 
-## Export a Policy
+## Register a Policy
 
-To make your policy globally available and configurable, you need to export it within your module as follows:
+To make your policy replaceable, add it to the `policies` option of your server module:
 
-```typescript title=api/src/polls.module.ts
-@LyvelyModule({
-    id: POLLS_MODULE_ID,
-    path: __dirname,
-    policies: [ClosePollPolicy]
-})
-class PollsModule {}
+```typescript title=src/modules/polls/server.ts
+export const pollsModule = defineModule({
+  id: POLLS_MODULE_ID,
+  policies: [ClosePollPolicy],
+  // Other options...
+});
 ```
 
-## Inject a Policy
+## Check a Policy
 
-We can now manually inject and verify the policy as follows:
+In most cases, policy checks are part of the procedure definition. `requirePolicy` fails with `FORBIDDEN` unless the
+policy, or the check a project registered for it, grants access. It must run after the middleware that provides the
+policy's context:
 
 ```typescript
-@Injectable()
-export class PollsService {
-    @InjectPolicy(ClosePollPolicy.name)
-    private closePollPolicy: IContentPolicy<Poll>
-    
-    async canClosePoll(context: ProfileContext, content: MyContent): Promise<boolean> {
-        const { user, profile } = context;
-        return this.contentWritePolicy.verify({ user, profile, content })
-    }
-}
+import { contentProcedure, requirePolicy } from '@lyvely/core/server';
+
+const pollsRouter = {
+  close: contentProcedure(PollType, 'read', {})
+    .use(requirePolicy(ClosePollPolicy))
+    .handler(async ({ context }) => {
+      // Close the poll...
+    }),
+};
 ```
 
-## Policy Guards
-
-Policies can also be employed in the controller layer through the `@Policies` decorator, which accepts one or multiple 
-policies. To ensure this functionality works as intended, it's important to have the correct controller context set, 
-as illustrated in the table below:
-
-| Policy                | Context                     | Controller                           | Description                                             |
-|-----------------------|-----------------------------|--------------------------------------|---------------------------------------------------------|
-| `IOptionalUserPolicy` | `IOptionalUserContext`      | any                                  | Any endpoint supporting visitor access                  |
-| `IUserPolicy`         | `IUserContext`              | any user only endpoint | Any endpoint requiring user authentication              |
-| `IProfilePolicy`      | `IProfileContext`           | `@ProfileController`                 | Any profile endpoint supporting visitor access          |
-| `IProfileUserPolicy`  | `IProfileUserContext`       | `@ProfileController`                 | Any profile endpoint requiring user authentication      |
-| `IContentPolicy`  | `ProfileContentContext`     | `@ContentTypeController`             | Any content type endpoint supporting visitor access     |
-| `IContentUserPolicy`  | `ProfileContentUserContext` | `@ContentTypeController`             | Any content type endpoint requiring user authentication |
-
-These Policy Guards allow you to control access to various controllers based on the specified policies and their 
-associated contexts.
-
-In the following example, we utilize the `ClosePollPolicy` at the controller function level to protect the `closePoll` 
-endpoint. This approach is effective because the `@ContentTypeController` is responsible for establishing the required 
-request context.
+To check a policy manually, for example to apply it only in some cases, use `checkPolicy` of the platform:
 
 ```typescript
-@ContentTypeController(API_POLLS, Poll)
-export class PollsController {
-    constructor(private pollsService: PollsService) {}
-    
-    @Policies(ClosePollPolicy)
-    @Post(PollsEndpoints.close(':cid'))
-    closePoll(request: ProfileContentRequest<Poll>) {
-        const { context } = request;
-        this.pollsService.close(context);
-    }
+if (!(await context.platform.checkPolicy(ClosePollPolicy, context))) {
+  throw new ORPCError('FORBIDDEN');
 }
 ```
 
-:::note
-When using a `IContentUserPolicy` instead of `IContentPolicy`, we would need an additional guard like
-`@Visibility(VisibilityLevel.User)` or `@Visibility(VisibilityLevel.Member)` in order to assure an user instance
-is present in our policy context.
-:::
+## Replace a Policy
+
+A project replaces the check of a policy with `overridePolicy`, using the `policies` option of `createLyvelyServer`.
+The following example freezes all content, so nobody may edit it, not even its authors:
+
+```typescript
+import { ContentWritePolicy, createLyvelyServer, overridePolicy } from '@lyvely/core/server';
+
+createLyvelyServer({
+  // Other options...
+  policies: [overridePolicy(ContentWritePolicy, () => false)],
+});
+```
+
+The replacement receives the same context as the original check, so it can also extend the default rule, for example
+by calling `can` with the permission the default check uses.
+
+## Core Policies
+
+The core module defines the following policies, which are checked by `requireContent`, `contentProcedure` and the
+procedures generated by `contentCrud`:
+
+| Policy                | Id               | Context          | Default check                         |
+|-----------------------|------------------|------------------|---------------------------------------|
+| `ContentWritePolicy`  | `content.write`  | `ContentContext` | The `content.write` content permission  |
+| `ContentDeletePolicy` | `content.delete` | `ContentContext` | The `content.delete` content permission |
+
+Modules that change content in their own procedures should check `ContentWritePolicy` as well, so that projects
+replacing it also cover them.

@@ -15,6 +15,7 @@ import {
   type WorkspaceRole,
 } from '@/shared';
 import type { BaseContext, SessionUser } from './context';
+import type { Policy } from '../platform/policies';
 
 export interface SessionContext extends BaseContext {
   user: SessionUser | null;
@@ -124,3 +125,15 @@ export function requireFeature(feature: GlobalFeature | WorkspaceFeature | undef
   return featureCheck(feature);
 }
 
+/**
+ * Requires a policy, or the check a project registered for it with `overridePolicy`, to grant access. Runs after the
+ * middleware that provides the policy's context, e.g. `requireContent` for `ContentWritePolicy`.
+ */
+export function requirePolicy<TContext extends SessionContext>(policy: Policy<TContext>) {
+  return os.$context<TContext>().middleware(async ({ context, next }) => {
+    if (!(await context.platform.checkPolicy(policy, context))) {
+      throw new ORPCError('FORBIDDEN', { message: `Denied by policy ${policy.id}` });
+    }
+    return next();
+  });
+}
