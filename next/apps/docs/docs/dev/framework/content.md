@@ -234,7 +234,7 @@ export const usePollsClient = useSingleton(() => new PollsService());
 ```
 
 :::info
-Please refer to the [Endpoints Section](endpoints.md) for further information about the use and implementation
+Please refer to the [Procedures Section](procedures.md) for further information about the use and implementation
 of endpoints and endpoint interfaces.
 :::
 
