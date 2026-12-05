@@ -161,7 +161,7 @@ export const useLiveStore = defineStore('live', () => {
     return `live.${module}.${name}`;
   }
 
-  function on<TEvent extends ILiveEvent = ILiveEvent>(
+  function on<TEvent = ILiveEvent>(
     module: string,
     topic: string,
     handler: (event: TEvent) => void
@@ -169,7 +169,7 @@ export const useLiveStore = defineStore('live', () => {
     return useEventBus<any>().on(createLiveEventType(module, topic), handler);
   }
 
-  function off<TEvent extends ILiveEvent = ILiveEvent>(
+  function off<TEvent = ILiveEvent>(
     module: string,
     topic: string,
     handler: (event: TEvent) => void

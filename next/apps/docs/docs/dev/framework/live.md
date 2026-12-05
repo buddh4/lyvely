@@ -1,151 +1,182 @@
 # Live
 
-The Live module enables real-time UI updates using Server-Sent Events (SSE). While updates are performed through API 
-calls, SSE allows clients to receive updates via long-running HTTP connections.
+Lyvely keeps the web app up to date in real time over a single WebSocket connection to `/ws`. It provides two
+mechanisms:
 
-## Global Events
+- **Live sync:** clients subscribe to entities, such as content, workspaces or the signed-in user, and the server
+  pushes every change of a matching row. Content and its procedures need no further code for this.
+- **Live events:** modules publish their own events to the members of a workspace or to a single user, e.g. that
+  someone voted in a poll.
 
-Global events are broadcasted to every active user on the platform. Here’s an example of how to emit a global event:
+## Live Sync
 
-```typescript
-@Injectable()
-export class TestService {
+### Subscribing to Entities
 
-  constructor(
-    private readonly liveService: LiveService
-  ) {
-  }
-
-  async sentTestEvent() {
-    this.liveService.emitGlobalEvent({
-      module: 'my-module',
-      name: 'testEvent'
-    });
-  }
-}
-```
-
-To listen for global events, subscribe as follows:
+In the web app, `useLiveEntities` subscribes to the entities matching a subscription and keeps them up to date. A
+subscription names an entity, a scope with its params and an optional filter:
 
 ```typescript
-const live = useLiveStore();
-live.on('my-module', 'testEvent', (evt: ILiveEvent) => {
-  // Handle event here
-});
+const { entities, ready, error, resyncs } = useLiveEntities(() => ({
+  entity: 'content',
+  scope: 'workspace',
+  params: { wid: workspaceId.value },
+  filter: [{ id: visibleIds.value }],
+}));
 ```
-:::tip
-You can include any custom fields in your event data for more flexibility.
+
+Reactive subscriptions resubscribe when they change, and the subscription ends with the component or effect scope
+that created it. Unless `snapshot` is `false`, the subscription first loads all matching rows; without a snapshot, it
+only delivers rows created or changed from now on:
+
+```typescript
+// New root entries of a stream
+const { entities: incoming } = useLiveEntities(() => ({
+  entity: 'content',
+  scope: 'workspace',
+  params: { wid: workspaceId.value },
+  filter: [{ parentId: null }],
+  snapshot: false,
+}));
+```
+
+`useLiveUser` and `useLiveWorkspaces` return the signed-in user and their workspaces, which are synced for every
+signed-in user.
+
+The core module provides the following entities:
+
+| Entity       | Scopes                      | Description                                        |
+|--------------|-----------------------------|----------------------------------------------------|
+| `content`    | `workspace`                 | Content of all types in a workspace.               |
+| `workspaces` | `mine`, `workspace`         | The workspaces of the user, or a single workspace. |
+| `users`      | `me`                        | The signed-in user.                                |
+
+### Filters
+
+Filters are written in disjunctive normal form over the filterable fields of an entity: the outer array is OR, the
+fields within a clause are AND, and array values mean IN. For example, `[{ id: [a, b], type: 'message' }, { id: c }]`
+matches the messages `a` and `b`, and `c`. An omitted filter, or `[{}]`, matches the whole scope, while `[]` and
+`{ id: [] }` match nothing. Snapshots are limited to 1000 rows.
+
+### How Changes Are Delivered
+
+Triggers of the live tables notify the server about every change. For each change, the server checks the subscriptions
+of the affected workspace and sends the row only to the sessions that may see it and whose filter matches:
+
+- `sync.upsert` when a row was created or changed and matches the subscription
+- `sync.remove` when a row no longer matches, e.g. because it was deleted, filtered out or is no longer visible
+- `sync.resync` when changes may have been missed, e.g. after a reconnect; subscriptions without a snapshot reload
+- `sync.closed` when access was lost, e.g. because a membership was removed
+
+Users who cannot see a row learn nothing about its changes. The client keeps one reactive object per entity, shared by
+all subscriptions that contain it. Signing in or out clears all synced data.
+
+:::info
+Every server listens to the database itself and serves its own sessions, so live sync works with several servers.
 :::
 
-## User Events
+### Making a Table Live
 
-User events target a specific user. Below is an example of sending a user-specific event:
+A module can make its own tables live. First, declare the entity in the `LiveEntities` interface of
+`@lyvely/core/shared`, which types its model, its filterable fields and its scopes with their params:
 
-```typescript
-@Injectable()
-export class TestService {
-
-  constructor(private readonly liveService: LiveService) {}
-
-  async sentUserTestEvent(uid?: DocumentIdentity<User>) {
-    this.liveService.emitUserEvent({
-      module: 'my-module',
-      name: 'testEvent',
-      uid: assureStringId(uid)
-    });
+```typescript title=src/modules/notes/shared.ts
+declare module '@lyvely/core/shared' {
+  interface LiveEntities {
+    notes: {
+      model: NoteModel;
+      filterable: 'id' | 'wid' | 'title';
+      scopes: { workspace: { wid: string } };
+    };
   }
 }
 ```
 
-To listen for user events, subscribe as follows:
+Then define the entity with `defineLiveEntity` and list it in the `liveEntities` option of the server module:
 
-```typescript
-const live = useLiveStore();
-live.on('my-module', 'testEvent', (evt: ILiveUserEvent) => {
-  // Handle event here
+```typescript title=src/modules/notes/server.ts
+export const notesLive = defineLiveEntity({
+  name: 'notes',
+  table: notes,
+  // What `matches` reads besides `id`; the trigger sends their old and new values.
+  accessColumns: ['wid', 'visibility'],
+  partitionField: 'wid',
+  deletedAt: notes.deletedAt,
+  toModel: (row) => toNoteModel(row),
+  scopes: {
+    workspace: defineLiveScope({
+      ...workspaceAccessScope, // params { wid }, authorization, partition and revalidation
+      where: ({ wid }, role) => and(eq(notes.wid, wid), gte(notes.visibility, roleLevel(role)))!,
+      matches: (values, { wid }, role) => values.wid === wid && (values.visibility as number) >= roleLevel(role),
+    }),
+  },
 });
 ```
 
-## Profile Events
+`where` and `matches` express the same condition: `where` in SQL for snapshots, and `matches` in memory for changes,
+where it only sees the access columns. Finally, add a trigger to a migration of the module, whose payload contains
+`id` and every access column, keyed by property:
 
-Profile events are sent to all subscribers of a specific profile. For example, the following code emits a test event to 
-profile subscribers with the roles `Owner`, `Admin` or `Moderator`.
-
-```typescript
-@Injectable()
-export class TestService {
-
-  constructor(private readonly liveService: LiveService) {}
-
-  async sentProfileTestEvent(pid?: DocumentIdentity<Profile>) {
-    this.liveService.emitProfileEvent({
-      module: 'my-module',
-      name: 'testEvent',
-      pid: assureStringId(pid),
-      roles: [ProfileMembershipRole.Owner, ProfileMembershipRole.Admin, ProfileMembershipRole.Moderator]
-    });
-  }
-}
+```sql
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE ON notes
+FOR EACH ROW EXECUTE FUNCTION notify_entity_change(
+  'lyvely_entities', '{"id":"id","wid":"wid","visibility":"visibility"}', 'deleted_at'
+);
 ```
 
-:::tip
-The `roles` filter is optional. If omitted, the event will be sent to all subscribers of the profile.
-:::
+The third argument names a soft-delete column. Keep payloads to identifiers and access columns, since PostgreSQL
+limits notifications to 8000 bytes.
 
-To subscribe to profile events, use the following code:
+## Live Events
+
+### Workspace Events
+
+Workspace events are sent to all subscribers of a workspace whose role is at least as privileged as the event's
+`visibility`. The `kind` of an event is prefixed with the module id:
 
 ```typescript
-const live = useLiveStore();
-live.on('my-module', 'testEvent', (evt: ILiveProfileEvent) => {
-  // Handle event here
+export interface PollVotedEvent extends WorkspaceLiveEvent {
+  kind: 'polls.voted';
+  cid: string;
+  counts: Record<string, number>;
+}
+
+context.platform.live.publishWorkspaceEvent<PollVotedEvent>({
+  kind: 'polls.voted',
+  wid: context.workspace.id,
+  cid: context.content.id,
+  visibility: roleOfLevel(context.content.visibility),
+  counts,
 });
 ```
 
-## Content Events
+Use the visibility of the content an event is about, so that users who cannot see the content do not receive it.
 
-For many use cases, you’ll want to synchronize content updates in your view. You can emit content update events using 
-the `LiveService` as shown in the example below:
+### User Events
+
+User events are only delivered to a single user, e.g. for changes to their own data:
 
 ```typescript
-@Injectable()
-export class PollsService {
-
-  constructor(
-    private readonly pollsDao: PollsDao,
-    private readonly liveService: LiveService
-  ) {}
-
-  async closePoll(context: ProtectedProfileContext, poll: Poll) {
-    await this.pollsDao.closePoll(poll);
-    this.liveService.emitProfileEvent(new ContentUpdateStateLiveEvent(poll.toModel()));
-  }
-}
+context.platform.live.publishUserEvent<TaskUserStateEvent>({
+  kind: 'tasks.userState',
+  uid: context.user.id,
+  wid: context.workspace.id,
+  state,
+});
 ```
-In this example, a generic content update event is emitted. You can subscribe to content update events in a store or 
-view as shown:
+
+### Listening to Events
+
+In the web app, the live store subscribes to the active workspace and the signed-in user. Listen to events by module
+id and event name, which is the `kind` without the module prefix:
 
 ```typescript
-const contentStore = useContentStore()
-contentStore.onContentUpdated<Polls>(PollsModel.contentType, (content: Polls) => {
+const live = useLiveStore();
+live.on('polls', 'voted', (event: PollVotedEvent) => {
   // Update your store or view state here
 });
 ```
 
-## Custom Event Classes
-
-For more complex use cases where additional data is needed, you can create custom event classes. Here’s an example:
-
-```typescript
-export class MyCustomLiveEvent implements ILiveEvent {
-  static eventName = 'customEvent';
-  name = MyCustomLiveEvent.eventName;
-  module = 'my-module';
-  value: string;
-
-  constructor(value: string) {
-    this.value = value;
-  }
-}
-```
-
-With custom event classes, you can structure event data more precisely according to your needs.
+:::warning
+Live events are delivered by the server that published them, so with several servers, only the clients connected to
+that server receive them.
+:::
