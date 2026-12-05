@@ -1,57 +1,120 @@
 # Testing
 
-When working on the Lyvely core platform or implementing a feature, you can effortlessly set up a testing environment
-by launching both the web and API servers. The test API will be accessible at `127.0.0.1:8080`, and the web server will
-be active at `127.0.0.1:3000`.
+Lyvely uses [Vitest](https://vitest.dev) for its tests. Most tests are integration tests: they start a real server on
+an in-process database and call its procedures through a typed client, just as the web app does.
 
-## Core Development
+## Running Lyvely Locally
 
-For testing the web or pwa packages there are convenient ways of starting a web server:
+When working on the Lyvely core platform or implementing a feature, you can start a local environment from the `next`
+folder of the monorepository:
 
-- `rush web`: Runs a test web server for the core web package.
-- `rush pwa`: Runs a test web server for the pwa application, which includes all features.
+```bash
+pnpm install
+pnpm db:up         # PostgreSQL 17 in Docker
+pnpm dev:server    # server on http://localhost:8080
+pnpm dev:web       # web app on http://localhost:3000
+```
 
-For testing the api or server packages there are convenient ways of starting a web server:
+The development server of the web app proxies `/rpc`, `/ws` and `/avatars` to the server, so both share one origin and
+the session cookie works without further configuration. Outside of production, the server uses convenient defaults,
+such as public registration without email verification, and prints mails to the console.
 
-- `rush api`: Runs the api on `127.0.0.1:8080`.
-- `rush api:debug`: Runs the api in debug mode on `127.0.0.1:8080`.
-- `rush server`: Runs server application including all features on `127.0.0.1:8080`.
-- `rush server:debug`: Runs server application including all features in debug mode on `127.0.0.1:8080`.
+## Running Tests
 
-## Web Testing
+Run all tests and the type checks of the monorepository from the `next` folder:
 
-To initiate the test environment for a `web` package, run the `rush -t <web-package> -s dev` command.
-This will launch a Lyvely test web server with default test configuration on `127.0.0.1:3000`.
+```bash
+pnpm test
+pnpm typecheck
+```
 
-:::note
-Please note that the test environment uses `127.0.0.1` instead of `localhost`. This choice is made because some modern web
-browsers, such as Chrome, may reject setting cookies if the backend operates on a different localhost port.
+By default, tests run against [PGlite](https://pglite.dev), an in-process PostgreSQL, so they need no database server.
+To run them against a real PostgreSQL server, as in continuous integration, set `TEST_DATABASE_URL`:
+
+```bash
+TEST_DATABASE_URL=postgres://lyvely:lyvely@localhost:5432/lyvely pnpm test
+```
+
+Each test run then creates and drops its own `lyvely_test_*` database, so the database user needs the `CREATEDB`
+privilege.
+
+## Testing a Module
+
+`createTestDatabase` from `@lyvely/core/testing` provides a fresh database for a test run, using PGlite or a throwaway
+database on `TEST_DATABASE_URL`. Pass it to `createLyvelyServer` together with your modules, and start the server on a
+random port:
+
+```typescript title=test/polls.test.ts
+import { createLyvelyClient } from '@lyvely/core/client';
+import { createLyvelyServer } from '@lyvely/core/server';
+import { createTestDatabase } from '@lyvely/core/testing';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { pollsModule } from '../src/modules/polls/server';
+
+let server: Awaited<ReturnType<ReturnType<typeof createLyvelyServer>['start']>>;
+let baseUrl: string;
+
+beforeAll(async () => {
+  server = await createLyvelyServer({
+    modules: [pollsModule],
+    env: { NODE_ENV: 'test' },
+    database: await createTestDatabase(),
+  }).start({ port: 0 });
+  baseUrl = `http://127.0.0.1:${server.address.port}`;
+});
+
+afterAll(async () => {
+  await server?.stop();
+});
+
+/** A client that keeps the session cookie, like a browser does. */
+function createClient() {
+  let cookie = '';
+  return createLyvelyClient({
+    url: `${baseUrl}/rpc`,
+    fetch: async (request, init) => {
+      const req = new Request(request, init);
+      if (cookie) req.headers.set('cookie', cookie);
+      const response = await fetch(req);
+      cookie = response.headers.getSetCookie()[0]?.split(';')[0] ?? cookie;
+      return response;
+    },
+  });
+}
+
+it('lets members create polls once the feature is enabled', async () => {
+  const client = createClient();
+  await client.core.auth.register({ email: 'alice@polls.test', password: 'correct-horse-battery', displayName: 'Alice' });
+  const [workspace] = await client.core.workspaces.mine();
+  const wid = workspace!.id;
+  const polls = client.module<typeof pollsModule>('polls');
+
+  await expect(polls.create({ wid, data: { question: 'Lunch?', options: ['Pizza', 'Sushi'] } })).rejects.toMatchObject({
+    code: 'FORBIDDEN',
+  });
+  await client.core.workspaces.setFeature({ wid, feature: 'polls', enabled: true });
+  expect(await polls.create({ wid, data: { question: 'Lunch?', options: ['Pizza', 'Sushi'] } })).toMatchObject({
+    content: { title: 'Lunch?' },
+  });
+});
+```
+
+The server applies all migrations on start, so the database contains the tables of core and of your modules. Sign up
+users through `auth.register`, which also creates their private workspace, and use one client per user.
+
+:::tip
+PGlite is an optional peer dependency of `@lyvely/core`. Add `@electric-sql/pglite` to the dev dependencies of your
+project to use it in tests.
 :::
 
-## API Testing
+`createLyvelyServer` also accepts `config`, e.g. to test the configuration of your module, and `policies`, e.g. to
+test a project that replaces a policy. Pass `mailTransport` to capture mails instead of printing them.
 
-To initiate the test environment for an `api` package, run one of the following commands:
+## Web Tests
 
-- `rush run -t <api-package> -s dev`: Runs a test api server of the selected package.
-- `rush run -t <api-package> -s dev:debug`: Runs a test api server in debug mode of the selected package.
-
-Just replace the `<api-package>` with the api package you want to test. This will launch a Lyvely API server with the
-default test configuration on `127.0.0.1:8080`.
-
-For some core packages the monorepo provides a more convenient way of running a test server:
-
-- `rush api`: Runs the core api test server.
-- `rush api:debug`: Runs the core api test server in debug mode.
-
-- `rush server`: Runs a test server for the server application, which includes all feature modules.
-- `rush server:debug`: Runs a test server for the server application including all feature modules in debug mode.
-
-## E2E Testing
-
-Lyvely uses [Cypress.io] for end-to-end testing and provides many additional cypress plugins and fixtures for convenient
-test development.
+Tests of the web app, such as tests of composables, stores and registries, are located next to the code they test, e.g.
+`live-sync.test.ts` in `packages/web/src/live`, and run with the other tests.
 
 :::warning
-This documentation is under construction, please refer to the [Lyvely repository](https://github.com/buddh4/lyvely)
-for examples.
+Tests of Vue components and end-to-end tests in a browser are not set up yet.
 :::
