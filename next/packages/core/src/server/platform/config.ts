@@ -42,7 +42,7 @@ const configSchema = z.object({
    */
   registrationMode: z.enum(['public', 'invite', 'none']).default('none'),
   auth: z.object({
-    /** Secret for signing session tokens. */
+    /** Secret for signing purpose-specific tokens. */
     jwtSecret: z.string({ error: 'Set LYVELY_JWT_SECRET or auth.jwtSecret' }).min(16),
     cookieName: z.string().default('lyvely_session'),
     /** Set the `Secure` flag on the session cookie. Enable behind HTTPS. */

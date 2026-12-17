@@ -1,8 +1,9 @@
+import { once } from 'node:events';
 import { createTestDatabase } from '@lyvely/core/testing';
 import { promoteAdmins, type LyvelyConfig } from '@lyvely/core/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/lyvely';
-import { createClient, signUp } from './helpers';
+import { createClient, signUp, withTimeout } from './helpers';
 
 const apps: Awaited<ReturnType<ReturnType<typeof createApp>['start']>>[] = [];
 afterAll(async () => { await Promise.all(apps.map((app) => app.stop())); });
@@ -55,14 +56,20 @@ describe('user administration', () => {
 
   it('disables accounts, which ends their sessions and sign-ins until re-enabled', async () => {
     const frank = await signUp(baseUrl, 'users-frank');
+    const socket = await frank.connect();
+    const events = await socket.rpc.live.user();
+    await events.next();
+    const closed = once(socket.ws, 'close');
     expect(await admin.rpc.users.setDisabled({ uid: frank.user.id, disabled: true })).toMatchObject({ disabled: true });
 
+    await withTimeout(closed, 3000);
     await expect(frank.rpc.account.get()).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
     const { rpc } = createClient(baseUrl);
     const credentials = { email: 'users-frank@lyvely.test', password: 'correct-horse-battery' };
     await expect(rpc.auth.login(credentials)).rejects.toMatchObject({ code: 'FORBIDDEN', data: { reason: 'account_disabled' } });
 
     await admin.rpc.users.setDisabled({ uid: frank.user.id, disabled: false });
+    expect(await frank.rpc.auth.me()).toBeNull();
     await rpc.auth.login(credentials);
     expect(await rpc.account.get()).toMatchObject({ id: frank.user.id });
   });

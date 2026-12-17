@@ -4,6 +4,7 @@ export * from './db/migrations';
 export * from './users/users.tables';
 export * from './users/users.service';
 export * from './auth/auth.service';
+export type { SessionOptions } from './auth/session';
 export * from './auth/tokens';
 export * from './workspaces/workspaces.tables';
 export * from './workspaces/workspaces.service';

@@ -1,3 +1,4 @@
+import { SessionConnections } from '../auth/session-connections';
 import { z } from 'zod';
 import { LiveBus } from '../live/live.bus';
 import { LiveSync } from '../live/live-sync';
@@ -52,6 +53,7 @@ export class LyvelyPlatform {
   readonly tokens: TokenService;
   readonly events: EventBus;
   readonly live = new LiveBus();
+  readonly sessionConnections: SessionConnections;
   /** Entity subscriptions of connected clients. */
   readonly liveSync: LiveSync;
   readonly mail: Mailer;
@@ -74,6 +76,7 @@ export class LyvelyPlatform {
     logger?: Logger
   ) {
     this.log = logger ?? createLogger(config.log);
+    this.sessionConnections = new SessionConnections(this.log);
     this.tokens = new TokenService(config.auth.jwtSecret);
     this.events = new EventBus(this.log);
     this.liveSync = new LiveSync(this.log);

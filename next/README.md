@@ -145,12 +145,18 @@ pnpm pack:local                       # builds packages/* with tsdown into .pack
 cd examples/polls-project && pnpm install --force && pnpm test
 ```
 
+## Upgrading sessions
+
+Core migration `0025_sessions` creates the session table and a PostgreSQL revocation trigger. Replace all servers
+together when upgrading from JWT cookies. Existing cookies will require a fresh sign-in, and old servers would
+still accept JWTs. Keep `LYVELY_JWT_SECRET` configured for purpose-specific signed links.
+
 ## Not done yet
 
 - Remaining v1 screens: registration, account settings, workspace settings, tags, notifications, invitations, avatars
 - Moving stores from the bridge to the v2 clients, then removing `legacy-interface` and `legacy-common`
 - Distributed transport for custom module/user live events (content updates already use PostgreSQL)
-- Session refresh and revocation (sessions are 30-day JWT cookies)
+- Optional session renewal (sessions currently have a fixed lifetime)
 - Global (non-workspace) permissions and features
 - Invitations (`workspaces.setMember` stands in), tags, archiving, streams, files, notifications, mails, i18n
 - Package names are `@lyvely/*` until the v2 packages replace the v1 ones on npm

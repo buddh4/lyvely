@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import type { IncomingHttpHeaders, Server } from 'node:http';
+import type { IncomingHttpHeaders, IncomingMessage, Server } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { join, resolve, sep } from 'node:path';
+import type { Duplex } from 'node:stream';
 import { createAdaptorServer, type HttpBindings } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { ORPCError, onError, type Router } from '@orpc/server';
@@ -15,6 +16,7 @@ import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
 import { COMPRESSIBLE_CONTENT_TYPE_REGEX } from 'hono/utils/compress';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { readSession } from '../auth/session';
 import type { Db } from '../db/database';
 import { getAvatar } from '../avatars/avatars.service';
 import type { ResolvedConfig } from '../platform/config';
@@ -138,7 +140,9 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
   const alive = new WeakSet<WebSocket>();
   const wsOrigins = [...platform.config.allowedOrigins, ...(corsConfig?.origin ?? [])];
 
-  server.on('upgrade', (req, socket, head) => {
+  const pending = new Set<Duplex>();
+
+  async function upgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
     const { pathname } = new URL(req.url ?? '/', 'http://localhost');
     const origin = req.headers.origin;
     if (pathname !== '/ws' || (origin != null && !wsOrigins.includes(origin))) {
@@ -146,11 +150,51 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
       return;
     }
 
+    const clientIp = resolveClientIp(req.socket.remoteAddress, req.headers['x-forwarded-for'], http.trustProxy);
+    const ctx = context(toHeaders(req.headers), clientIp);
+    const auth = await readSession(ctx);
+    if (socket.destroyed) return;
+
+    if (auth) {
+      // Register and revalidate before sending 101. Revocation can happen during either database read.
+      const controller = new AbortController();
+      const detach = await platform.sessionConnections.attach(db, auth.session, () => {
+        controller.abort();
+        socket.destroy();
+      });
+      if (socket.destroyed) {
+        detach();
+        return;
+      }
+      // The raw socket also closes if the WebSocket handshake is rejected.
+      socket.once('close', () => {
+        controller.abort();
+        detach();
+      });
+      ctx.socketSession = { id: auth.session.id, signal: controller.signal };
+    }
+
     wss.handleUpgrade(req, socket, head, (ws) => {
       alive.add(ws);
       ws.on('pong', () => alive.add(ws));
-      const clientIp = resolveClientIp(req.socket.remoteAddress, req.headers['x-forwarded-for'], http.trustProxy);
-      void wsHandler.upgrade(ws, { context: context(toHeaders(req.headers), clientIp) });
+      void wsHandler.upgrade(ws, { context: ctx }).catch((error) => {
+        logUnexpectedError(error);
+        ws.terminate();
+      });
+    });
+  }
+
+  server.on('upgrade', (req, socket, head) => {
+    // Until ws takes ownership, handle disconnects and shutdown during authentication.
+    const onError = () => socket.destroy();
+    socket.once('error', onError);
+    pending.add(socket);
+    void upgrade(req, socket, head).catch((error) => {
+      logUnexpectedError(error);
+      socket.destroy();
+    }).finally(() => {
+      pending.delete(socket);
+      socket.off('error', onError);
     });
   });
 
@@ -174,6 +218,10 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
     },
     async close() {
       clearInterval(heartbeat);
+      for (const socket of pending) {
+        socket.destroy();
+      }
+      platform.sessionConnections.closeAll();
       for (const ws of wss.clients) {
         ws.terminate();
       }

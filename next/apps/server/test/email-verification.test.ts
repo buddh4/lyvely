@@ -1,7 +1,8 @@
+import { once } from 'node:events';
 import { createTestDatabase } from '@lyvely/core/testing';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createApp } from '../src/lyvely';
-import { createClient } from './helpers';
+import { accountStatusWithCookie, connectWs, createClient, openSync, withTimeout } from './helpers';
 
 const mails: { to: string; text: string }[] = [];
 const codeOf = (email: string) => mails.findLast((mail) => mail.to === email)?.text.match(/\d{6}/)?.[0] ?? '';
@@ -32,6 +33,27 @@ it('signs users in only after they verified their email', async () => {
   await rpc.auth.verifyEmail({ email, code: codeOf(email) });
   expect(await rpc.auth.me()).toMatchObject({ email });
   await expect(rpc.auth.login({ email, password })).resolves.toMatchObject({ email });
+});
+
+it('preserves the current session until a new account is successfully verified', async () => {
+  const { rpc, jar } = createClient(baseUrl);
+  const original = 'original@lyvely.test';
+  await rpc.auth.register({ email: original, password, displayName: 'Original' });
+  await rpc.auth.verifyEmail({ email: original, code: codeOf(original) });
+  const previous = jar.header();
+
+  const email = 'pending@lyvely.test';
+  await rpc.auth.register({ email, password, displayName: 'Pending' });
+  expect(await rpc.auth.me()).toMatchObject({ email: original });
+  const code = codeOf(email);
+  const wrong = code === '000000' ? '000001' : '000000';
+  await expect(rpc.auth.verifyEmail({ email, code: wrong })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  expect(jar.header()).toBe(previous);
+  expect(await rpc.auth.me()).toMatchObject({ email: original });
+
+  await rpc.auth.verifyEmail({ email, code });
+  expect(await accountStatusWithCookie(baseUrl, previous)).toBe(401);
+  expect(await rpc.auth.me()).toMatchObject({ email });
 });
 
 it('rejects wrong codes and uses a code up after too many attempts', async () => {
@@ -79,9 +101,17 @@ it('resets a password with the mailed link, once', async () => {
   await rpc.auth.register({ email, password, displayName: 'Reset' });
   await rpc.auth.verifyEmail({ email, code: codeOf(email) });
 
+  const other = createClient(baseUrl);
+  await other.rpc.auth.login({ email, password });
+  const socket = await connectWs(baseUrl, { cookie: other.jar.header() });
+  await openSync(socket.rpc);
+  const closed = once(socket.ws, 'close');
   await rpc.auth.sendPasswordReset({ email });
   const token = new URL(mails.findLast((mail) => mail.to === email)!.text.match(/http\S+/)![0]).searchParams.get('t')!;
   await rpc.auth.resetPassword({ token, password: 'a-new-password' });
+  await withTimeout(closed, 3000);
+  expect(await rpc.auth.me()).toBeNull();
+  expect(await other.rpc.auth.me()).toBeNull();
 
   await expect(rpc.auth.login({ email, password })).rejects.toMatchObject({ data: { reason: 'invalid_credentials' } });
   await expect(rpc.auth.login({ email, password: 'a-new-password' })).resolves.toMatchObject({ email });

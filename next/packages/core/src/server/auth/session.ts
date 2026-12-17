@@ -1,11 +1,51 @@
-import { and, eq, isNull } from 'drizzle-orm';
-import { sign, verify } from 'hono/jwt';
+import { createHash, randomBytes } from 'node:crypto';
+import { and, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm';
+import type { Db } from '../db/database';
+import type { AuthSession, BaseContext, SessionUser } from '../rpc/context';
 import { users } from '../users/users.tables';
-import type { BaseContext, SessionUser } from '../rpc/context';
+import { sessions } from './sessions.tables';
 
-export async function createSessionToken(context: BaseContext, uid: string): Promise<string> {
-  const exp = Math.floor(Date.now() / 1000) + context.platform.config.auth.sessionTtlSeconds;
-  return sign({ sub: uid, exp }, context.platform.config.auth.jwtSecret, 'HS256');
+function tokenHash(token: string) {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+export interface SessionOptions {
+  ttlSeconds: number;
+  previousSessionId?: string;
+}
+
+/** Replace only the session presented by this browser, inside the sign-in transaction. */
+export async function createSession(db: Db, uid: string, { ttlSeconds, previousSessionId }: SessionOptions) {
+  if (previousSessionId) {
+    await revokeSession(db, previousSessionId);
+  }
+  const token = randomBytes(32).toString('base64url');
+  const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
+  await db.insert(sessions).values({ uid, tokenHash: tokenHash(token), expiresAt });
+  return token;
+}
+
+export async function revokeSession(db: Db, id: string) {
+  await db.delete(sessions).where(eq(sessions.id, id));
+}
+
+export async function revokeUserSessions(db: Db, uid: string) {
+  const revoked = await db.delete(sessions).where(eq(sessions.uid, uid)).returning({ id: sessions.id });
+  return revoked.map(({ id }) => id);
+}
+
+export async function deleteExpiredSessions(db: Db) {
+  await db.delete(sessions).where(lte(sessions.expiresAt, sql`now()`));
+}
+
+const active = and(gt(sessions.expiresAt, sql`now()`), isNull(users.disabledAt));
+
+export async function activeSessionIds(db: Db, ids: string[]) {
+  const rows = await db.select({ id: sessions.id })
+    .from(sessions)
+    .innerJoin(users, eq(sessions.uid, users.id))
+    .where(and(active, inArray(sessions.id, ids)));
+  return new Set(rows.map(({ id }) => id));
 }
 
 export function setSessionCookie(context: BaseContext, token: string) {
@@ -29,26 +69,20 @@ function cookieAttributes(context: BaseContext) {
   return `Path=/; HttpOnly; SameSite=${cookieSameSite}${cookieSecure ? '; Secure' : ''}`;
 }
 
-/** Resolves the user from the session cookie, or `null` for guests, invalid sessions and disabled users. */
-export async function readSessionUser(context: BaseContext): Promise<SessionUser | null> {
+export async function readSession(context: BaseContext): Promise<{ user: SessionUser; session: AuthSession } | null> {
   const token = readCookie(context.reqHeaders.get('cookie'), context.platform.config.auth.cookieName);
-  if (!token) return null;
+  if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
 
-  let uid: unknown;
-  try {
-    ({ sub: uid } = await verify(token, context.platform.config.auth.jwtSecret, 'HS256'));
-  } catch {
-    return null;
-  }
-  if (typeof uid !== 'string') return null;
-
-  const [user] = await context.db
-    .select({ id: users.id, email: users.email, displayName: users.displayName, role: users.role })
-    .from(users)
-    .where(and(eq(users.id, uid), isNull(users.disabledAt)))
+  const [result] = await context.db
+    .select({
+      user: { id: users.id, email: users.email, displayName: users.displayName, role: users.role },
+      session: { id: sessions.id, expiresAt: sessions.expiresAt },
+    })
+    .from(sessions)
+    .innerJoin(users, eq(sessions.uid, users.id))
+    .where(and(active, eq(sessions.tokenHash, tokenHash(token))))
     .limit(1);
-
-  return user ?? null;
+  return result ?? null;
 }
 
 function readCookie(header: string | null, name: string): string | undefined {

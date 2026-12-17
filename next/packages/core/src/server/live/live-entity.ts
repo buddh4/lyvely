@@ -12,6 +12,7 @@ export interface LiveViewer {
   db: Db;
   platform: LyvelyPlatform;
   user: SessionUser | null;
+  authSessionId?: string;
 }
 
 /**

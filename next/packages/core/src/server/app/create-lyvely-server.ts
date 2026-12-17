@@ -1,3 +1,4 @@
+import { watchSessions } from '../auth/session-connections';
 import { createDatabase, type Database } from '../db/database';
 import { migrationsTable } from '../db/migrations';
 import type { MailTransport } from '../mail/mailer';
@@ -63,10 +64,12 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
     async start({ port = Number(env.PORT ?? 8080), host }: { port?: number; host?: string } = {}) {
       const database = typeof databaseSource === 'string' ? createDatabase(databaseSource) : databaseSource;
       let stopWatching: (() => Promise<void>) | undefined;
+      let stopSessions: (() => Promise<void>) | undefined;
       let server: ReturnType<typeof createRpcServer> | undefined;
       const stop = async () => {
         await server?.close();
         await stopWatching?.();
+        await stopSessions?.();
         await database.close();
       }
       try {
@@ -77,6 +80,7 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
         }
         await promoteAdmins(database.db, platform.config.admins);
         stopWatching = await watchEntityChanges(database, platform.liveSync);
+        stopSessions = await watchSessions(database, platform.sessionConnections, platform.log);
         for (const module of modules) {
           await module.setup?.(platform);
         }

@@ -46,6 +46,15 @@ export function createCookieJar() {
   };
 }
 
+export async function accountStatusWithCookie(baseUrl: string, cookie: string) {
+  const response = await fetch(`${baseUrl}/rpc/account/get`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-csrf-token': 'orpc', cookie },
+    body: '{}',
+  });
+  return response.status;
+}
+
 export function createClient(baseUrl: string) {
   const jar = createCookieJar();
   return { jar, rpc: createHttpClient<AppRouter>({ url: `${baseUrl}/rpc`, fetch: jar.fetch }) };

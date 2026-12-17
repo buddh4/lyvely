@@ -1,3 +1,4 @@
+import { revokeUserSessions } from '../auth/session';
 import { asc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { hasPermissionRole, type CalendarPreferences, type UserGlobalRole } from '@/shared';
 import { fail, ok, type Result } from '../common/result';
@@ -107,20 +108,23 @@ export async function changeUser(
   actor: { id: string; role: UserGlobalRole },
   uid: string,
   change: { role?: UserGlobalRole; disabled?: boolean }
-): Promise<Result<ReturnType<typeof toUserAdminModel>, UserChangeFailure>> {
+): Promise<Result<{ user: ReturnType<typeof toUserAdminModel>; revokedSessionIds: string[] }, UserChangeFailure>> {
   if (uid === actor.id) return fail('self');
-  const [user] = await db.select().from(users).where(eq(users.id, uid)).limit(1);
-  if (!user) return fail('not_found');
-  if (!hasPermissionRole('global', actor.role, user.role)) return fail('forbidden');
-  if (change.role && !hasPermissionRole('global', actor.role, change.role)) return fail('forbidden');
+  return db.transaction(async (tx) => {
+    const [user] = await tx.select().from(users).where(eq(users.id, uid)).for('update');
+    if (!user) return fail('not_found');
+    if (!hasPermissionRole('global', actor.role, user.role)) return fail('forbidden');
+    if (change.role && !hasPermissionRole('global', actor.role, change.role)) return fail('forbidden');
 
-  const [updated] = await db
-    .update(users)
-    .set({
-      ...(change.role ? { role: change.role } : {}),
-      ...(change.disabled === undefined ? {} : { disabledAt: change.disabled ? (user.disabledAt ?? new Date()) : null }),
-    })
-    .where(eq(users.id, uid))
-    .returning();
-  return ok(toUserAdminModel(updated!));
+    const [updated] = await tx
+      .update(users)
+      .set({
+        ...(change.role ? { role: change.role } : {}),
+        ...(change.disabled === undefined ? {} : { disabledAt: change.disabled ? (user.disabledAt ?? new Date()) : null }),
+      })
+      .where(eq(users.id, uid))
+      .returning();
+    const revokedSessionIds = change.disabled ? await revokeUserSessions(tx, uid) : [];
+    return ok({ user: toUserAdminModel(updated!), revokedSessionIds });
+  });
 }

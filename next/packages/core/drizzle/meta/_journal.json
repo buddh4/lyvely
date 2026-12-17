@@ -176,6 +176,13 @@
       "when": 1797545309124,
       "tag": "0024_user-profile",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797546339758,
+      "tag": "0025_sessions",
+      "breakpoints": true
     }
   ]
 }

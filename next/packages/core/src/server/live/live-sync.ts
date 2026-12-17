@@ -153,10 +153,10 @@ export class LiveSync {
     session.close();
   }
 
-  /** The session, if it exists and belongs to the same user. */
-  findSession(id: string, userId: string | undefined): LiveSession | undefined {
+  /** The session, if it exists and belongs to the same sign-in. */
+  findSession(id: string, userId: string | undefined, authSessionId?: string): LiveSession | undefined {
     const session = this.sessions.get(id);
-    return session && session.viewer.user?.id === userId ? session : undefined;
+    return session && session.viewer.user?.id === userId && session.viewer.authSessionId === authSessionId ? session : undefined;
   }
 
   get sessionCount() {

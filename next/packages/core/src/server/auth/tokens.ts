@@ -9,7 +9,7 @@ export class TokenService {
   private readonly secret: string;
 
   constructor(jwtSecret: string) {
-    // A key of its own, so session cookies are never accepted as tokens, and tokens never as session cookies.
+    // Keep the signing key stable for outstanding links.
     this.secret = createHmac('sha256', jwtSecret).update('lyvely.tokens').digest('base64url');
   }
 

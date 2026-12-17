@@ -5,6 +5,9 @@ v1's style until they are reworked; new v2 code follows these rules.
 
 ## Code style
 
+- Use `@module/...` imports for code from other modules whenever the alias is available. Use relative imports
+  for files within the same module.
+
 - Always use braces for loops and conditional blocks. A brace-less single line is only allowed for early exits:
   `if (!valid) return null;`, `if (!user) throw new ORPCError('UNAUTHORIZED');`, `continue` and `break`.
 

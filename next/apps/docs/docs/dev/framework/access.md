@@ -14,9 +14,28 @@ The web app hides what the user may not do, but the server decides on every call
 
 ## Users and Sessions
 
-Users sign in with their email and password. The server sets an `HttpOnly` session cookie containing a signed token,
-which is valid for 30 days by default (`auth.sessionTtlSeconds`). With `auth.verifyEmail`, which is enabled by
-default except in development, new users confirm their email with a mailed code before they can sign in.
+Registration, email verification, login, logout and password reset require HTTP. These operations set or
+clear the session cookie or can close the calling WebSocket before it receives a response.
+With `auth.verifyEmail`, enabled by default except in development, new users confirm their email with a mailed
+code before they can sign in.
+
+A successful sign-in replaces the session in the browser's cookie, even when switching accounts. Other
+sessions stay active. Failed attempts and registration pending email verification leave the cookie unchanged.
+
+The cookie contains a random 32-byte token. PostgreSQL stores its
+SHA-256 hash and a fixed expiration, 30 days by default (`auth.sessionTtlSeconds`). Each authenticated RPC
+loads the active session and its user together. Expired sessions are rejected immediately and removed on
+startup and hourly.
+
+`auth.logout` revokes the current session. Resetting the password or disabling the account revokes all its
+sessions. The server closes affected local WebSockets and HTTP event streams after the transaction commits.
+Other servers receive PostgreSQL deletion notifications. Each server also rechecks connected sessions
+every minute and on listener reconnect.
+
+Before accepting a WebSocket upgrade, the server looks up the cookie and registers any active session for
+revocation. All live streams on that socket share the registration. Each RPC still checks the cookie against
+the database so changes to the account or its role take effect on the next call. HTTP event streams register
+independently. Visitors can open a WebSocket and use public procedures.
 
 Procedures based on `publicProcedure` can be called by anyone, with `context.user` set to `null` for visitors.
 `authedProcedure` requires a signed-in user and fails with `UNAUTHORIZED` otherwise.
@@ -37,12 +56,12 @@ Holders of the global `users.manage` permission, by default admins, administer u
 | `users.setDisabled` | Disables or re-enables the account of another user.                                      |
 
 Nobody changes their own account this way, or a user with a more privileged role than their own. Disabled users can't
-sign in, and their existing sessions stop working, since the server checks the account on every request.
+sign in. Re-enabling an account requires a fresh sign-in.
 
 ### Signed Tokens
 
 `platform.tokens` signs short-lived tokens for one purpose, e.g. a link in a mail that confirms an action. They are
-signed with a key derived from `auth.jwtSecret`, so they are never accepted as session cookies:
+signed with a key derived from `auth.jwtSecret`. Session cookies use a separate opaque token format.
 
 ```typescript
 const token = await context.platform.tokens.sign('polls.close', { subject: poll.id }, 60 * 60);

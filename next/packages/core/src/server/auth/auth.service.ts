@@ -8,11 +8,13 @@ import { acceptInvitation, findInvitationByToken } from '../invitations/invitati
 import { findUserByEmail, toSessionUser } from '../users/users.service';
 import { users } from '../users/users.tables';
 import { randomBytes } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { consumeOtp, issueOtp, otpInfo, type OtpInfo } from './otp.service';
 import { hashPassword, verifyPassword } from './password';
+import { createSession, revokeUserSessions, type SessionOptions } from './session';
 
+type SignIn = { user: SessionUser; token: string };
 type RegisterFailure = 'email_taken' | 'registration_closed';
 
 function isConfiguredAdmin(platform: LyvelyPlatform, email: string) {
@@ -35,8 +37,9 @@ async function sendVerificationCode(platform: LyvelyPlatform, email: string, cod
 export async function registerUser(
   db: Db,
   platform: LyvelyPlatform,
-  input: { email: string; password: string; displayName: string; inviteToken?: string; locale?: string; timezone?: string }
-): Promise<Result<{ user: SessionUser; otp: OtpInfo | null }, RegisterFailure>> {
+  input: { email: string; password: string; displayName: string; inviteToken?: string; locale?: string; timezone?: string },
+  session: SessionOptions
+): Promise<Result<{ user: SessionUser; otp: OtpInfo | null; token: string | null }, RegisterFailure>> {
   const { registrationMode } = platform.config;
   const found = input.inviteToken ? await findInvitationByToken(db, input.inviteToken) : undefined;
   // An invitation only counts for the email it was sent to.
@@ -71,14 +74,16 @@ export async function registerUser(
       visibility: 'member',
     });
     await createSystemMessage(tx, { workspace, uid: user.id, text: 'workspaces.intro.private_first' });
+    if (verifyEmail) {
+      const { code, info } = await issueOtp(tx, user.id, 'verify-email');
+      await sendVerificationCode(platform, user.email, code!);
+      return ok({ user, otp: info, token: null });
+    }
     if (invitation) {
       await acceptInvitation(tx, invitation, user.id);
     }
-    if (!verifyEmail) return ok({ user, otp: null });
-
-    const { code, info } = await issueOtp(tx, user.id, 'verify-email');
-    await sendVerificationCode(platform, user.email, code!);
-    return ok({ user, otp: info });
+    const token = await createSession(tx, user.id, session);
+    return ok({ user, otp: null, token });
   });
 }
 
@@ -86,15 +91,23 @@ export async function registerUser(
 export async function verifyUserEmail(
   db: Db,
   email: string,
-  code: string
-): Promise<Result<SessionUser, 'invalid_code'>> {
+  code: string,
+  session: SessionOptions
+): Promise<Result<SignIn, 'invalid_code'>> {
   const user = await findUserByEmail(db, email);
   if (!user || user.emailVerifiedAt) return fail('invalid_code');
 
-  const result = await consumeOtp(db, user.id, 'verify-email', code);
-  if (!result.ok) return result;
-  await db.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, user.id));
-  return ok(toSessionUser(user));
+  return db.transaction(async (tx) => {
+    const result = await consumeOtp(tx, user.id, 'verify-email', code);
+    if (!result.ok) return result;
+    const [verified] = await tx.update(users)
+      .set({ emailVerifiedAt: new Date() })
+      .where(and(eq(users.id, user.id), isNull(users.emailVerifiedAt), isNull(users.disabledAt)))
+      .returning();
+    if (!verified) return fail('invalid_code');
+    const token = await createSession(tx, user.id, session);
+    return ok({ user: toSessionUser(verified), token });
+  });
 }
 
 /** Mails a new code. Answers the same for any email, so that it doesn't reveal who has an account. */
@@ -137,19 +150,18 @@ export async function resetPassword(
   db: Db,
   token: string,
   password: string
-): Promise<Result<void, 'invalid_token'>> {
+): Promise<Result<string[], 'invalid_token'>> {
   const [uid = '', code = ''] = token.split('.');
   if (!z.uuid().safeParse(uid).success) return fail('invalid_token');
 
-  const result = await consumeOtp(db, uid, 'reset-password', code);
-  if (!result.ok) return fail('invalid_token');
-
-  const [user] = await db.select().from(users).where(eq(users.id, uid)).limit(1);
-  await db
-    .update(users)
-    .set({ passwordHash: await hashPassword(password), emailVerifiedAt: user?.emailVerifiedAt ?? new Date() })
-    .where(eq(users.id, uid));
-  return ok(undefined);
+  return db.transaction(async (tx) => {
+    const result = await consumeOtp(tx, uid, 'reset-password', code);
+    if (!result.ok) return fail('invalid_token');
+    await tx.update(users)
+      .set({ passwordHash: await hashPassword(password), emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
+      .where(eq(users.id, uid));
+    return ok(await revokeUserSessions(tx, uid));
+  });
 }
 
 type LoginFailure = 'invalid_credentials' | 'email_not_verified' | 'account_disabled';
@@ -157,13 +169,20 @@ type LoginFailure = 'invalid_credentials' | 'email_not_verified' | 'account_disa
 export async function authenticate(
   db: Db,
   email: string,
-  password: string
-): Promise<Result<SessionUser, LoginFailure>> {
+  password: string,
+  session: SessionOptions
+): Promise<Result<SignIn, LoginFailure>> {
   const user = await findUserByEmail(db, email);
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     return fail('invalid_credentials');
   }
-  if (user.disabledAt) return fail('account_disabled');
-  if (!user.emailVerifiedAt) return fail('email_not_verified');
-  return ok(toSessionUser(user));
+  // Verify the expensive hash outside the lock. Serialize issuance with password changes and disablement.
+  return db.transaction(async (tx) => {
+    const [current] = await tx.select().from(users).where(eq(users.id, user.id)).for('update');
+    if (!current || current.passwordHash !== user.passwordHash) return fail('invalid_credentials');
+    if (current.disabledAt) return fail('account_disabled');
+    if (!current.emailVerifiedAt) return fail('email_not_verified');
+    const token = await createSession(tx, current.id, session);
+    return ok({ user: toSessionUser(current), token });
+  });
 }

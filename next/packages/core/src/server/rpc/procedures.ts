@@ -1,5 +1,5 @@
 import { ORPCError, os } from '@orpc/server';
-import { readSessionUser } from '../auth/session';
+import { readSession } from '../auth/session';
 import { getWorkspaceAccess, hasWorkspacePermission } from '../workspaces/workspaces.service';
 import type { WorkspaceRow } from '../workspaces/workspaces.tables';
 import type { ContentRow } from '../content/content.tables';
@@ -14,11 +14,12 @@ import {
   type WorkspacePermission,
   type WorkspaceRole,
 } from '@/shared';
-import type { BaseContext, SessionUser } from './context';
+import type { AuthSession, BaseContext, SessionUser } from './context';
 import type { Policy } from '../platform/policies';
 
 export interface SessionContext extends BaseContext {
   user: SessionUser | null;
+  session: AuthSession | null;
 }
 
 export interface WorkspaceContext extends SessionContext {
@@ -31,13 +32,14 @@ const base = os.$context<BaseContext>();
 
 /** Callable by anyone; `context.user` is `null` for guests. */
 export const publicProcedure = base.use(async ({ context, next }) =>
-  next({ context: { user: await readSessionUser(context) } })
+  next({ context: (await readSession(context)) ?? { user: null, session: null } })
 );
 
-/** Requires a signed-in user. */
+/** Requires a signed-in user and an active session. */
 export const authedProcedure = publicProcedure.use(({ context, next }) => {
-  if (!context.user) throw new ORPCError('UNAUTHORIZED');
-  return next({ context: { user: context.user } });
+  const { user, session } = context;
+  if (!user || !session) throw new ORPCError('UNAUTHORIZED');
+  return next({ context: { user, session } });
 });
 
 /**
