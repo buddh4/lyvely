@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { z } from 'zod';
-import { CreateGroupWorkspacePermission } from '@lyvely/core/shared';
+import { CreateGroupWorkspacePermission, CreateOrganizationPermission } from '@lyvely/core/shared';
 import { useMyWorkspacesStore } from './my-workspaces.store';
 import { createI18nValidator } from '../../i18n';
 import { loadingStatus, useStatus, v2 } from '../../core';
@@ -10,16 +10,17 @@ import { useGlobalPermissions } from '../../common/composables/use-global-permis
 const CreateWorkspaceForm = z.object({
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().max(500),
-  type: z.enum(['user', 'group']),
+  type: z.enum(['user', 'group', 'organization']),
 });
 
 export const useCreateWorkspaceStore = defineStore('create-workspace', () => {
   const show = ref(false);
   const { isAllowed: canCreateGroup } = useGlobalPermissions(CreateGroupWorkspacePermission);
+  const { isAllowed: canCreateOrganization } = useGlobalPermissions(CreateOrganizationPermission);
   const emptyWorkspace = () => ({
     name: '',
     description: '',
-    type: (canCreateGroup.value ? 'group' : 'user') as 'user' | 'group',
+    type: (canCreateGroup.value ? 'group' : 'user') as 'user' | 'group' | 'organization',
   });
   const model = ref(emptyWorkspace());
   const validator = ref(createI18nValidator(CreateWorkspaceForm, model.value));
@@ -54,5 +55,6 @@ export const useCreateWorkspaceStore = defineStore('create-workspace', () => {
     reset,
     status,
     canCreateGroup,
+    canCreateOrganization,
   };
 });

@@ -59,6 +59,8 @@ Tokens are stateless and stay valid until they expire, so use short lifetimes. P
 `requireWorkspace` loads the workspace given by the mapped input and resolves the role of the user in it:
 
 - Members have the role of their membership, from `owner` to `guest`.
+- Members of the organization the workspace belongs to have the role `organization`.
+- Followers of the workspace have the role `follower`.
 - Other signed-in users have the role `user`.
 - Visitors have the role `visitor`.
 
@@ -76,6 +78,24 @@ const myProcedure = publicProcedure
 
 `requireWorkspace` also accepts a minimum role, e.g. `requireWorkspace('member')`, and fails with `FORBIDDEN` for
 less privileged roles. Prefer [permissions](permissions.md), so that workspaces can configure the access.
+
+### Organizations and Follows
+
+An organization is a workspace of the type `organization`, which other workspaces can belong to. Its members get the
+role `organization` in each of these workspaces, so workspaces and content with the visibility `organization` are
+visible to them. They don't get further rights there.
+
+| Procedure                       | Description                                                                                                          |
+|---------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| `workspaces.create`             | With `type: 'organization'`, creates an organization. Needs the global `workspaces.create-organization` permission.  |
+| `organizations.addWorkspace`    | Adds a workspace to an organization. Needs `workspaces.settings.manage` in the workspace and `organizations.add-workspace` in the organization. |
+| `organizations.removeWorkspace` | Takes a workspace out of its organization, by those who manage the settings of either.                               |
+| `organizations.workspaces`      | Lists the workspaces of an organization that the user can see.                                                       |
+| `workspaces.follow`             | Follows a visible workspace, which gives the role `follower` there. Needs the `workspaces.follow` permission.        |
+| `workspaces.unfollow`           | Stops following a workspace.                                                                                         |
+| `workspaces.followers`          | Lists the followers of a workspace, for those who may manage its members.                                            |
+
+A workspace belongs to at most one organization, whose id the workspace model contains as `organizationId`.
 
 ### Visitor Access
 

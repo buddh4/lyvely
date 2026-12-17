@@ -3,7 +3,8 @@ import { baseColumns } from '../db/columns';
 import { users } from '../users/users.tables';
 import type { CalendarPreferences, ContentRole, MembershipRole } from '@/shared';
 
-export type WorkspaceType = 'user' | 'group';
+/** A private workspace of one user, a group, or an organization that other workspaces belong to. */
+export type WorkspaceType = 'user' | 'group' | 'organization';
 
 /** Per-workspace overrides of registered permissions and features, keyed by their ids. */
 export interface WorkspaceSettings {
@@ -65,3 +66,15 @@ export const memberships = pgTable(
 
 export type WorkspaceRow = typeof workspaces.$inferSelect;
 export type MembershipRow = typeof memberships.$inferSelect;
+
+/** Users following a workspace, who get the role `follower` there unless they are members. */
+export const follows = pgTable(
+  'follows',
+  {
+    ...workspaceColumns(),
+    uid: uuid('uid')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (t) => [uniqueIndex('follows_wid_uid_idx').on(t.wid, t.uid), index('follows_uid_idx').on(t.uid)]
+);

@@ -10,6 +10,7 @@ import {
   MENU_WORKSPACE_DRAWER,
   MENU_WORKSPACE_SETTINGS,
   STACK_WORKSPACE_LAYOUT,
+  STACK_WORKSPACE_TOP_RIGHT_NAVIGATION,
 } from './workspace.constants';
 // Legacy clients not ported yet resolve the active workspace and its id header through these.
 import { setCurrentProfileIdProvider, useApiRequestInterceptor } from '@lyvely/legacy-interface';
@@ -60,6 +61,13 @@ export const workspacesModule = () => {
           component: () => import('./components/modals/CreateWorkspaceModal.vue'),
         },
       ]);
+      registerComponentStackEntries(STACK_WORKSPACE_TOP_RIGHT_NAVIGATION, [
+        {
+          id: 'follow-workspace',
+          component: () => import('./components/FollowButton.vue'),
+          sortOrder: 100,
+        },
+      ]);
       registerMenuEntries(MENU_WORKSPACE_DRAWER, [
         () => ({
           id: 'workspaceUsers',
@@ -69,6 +77,15 @@ export const workspacesModule = () => {
           sortOrder: 3000,
           text: 'workspaces.users.label',
           condition: useWorkspaceStore().isMultiUserWorkspace,
+        }),
+        () => ({
+          id: 'organizationWorkspaces',
+          moduleId: WORKSPACES_MODULE_ID,
+          to: { name: 'OrganizationWorkspaces' },
+          icon: 'users',
+          sortOrder: 3100,
+          text: 'workspaces.organization.label',
+          condition: useWorkspaceStore().workspace?.type === 'organization',
         }),
         () => ({
           id: 'workspaceSettings',

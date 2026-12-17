@@ -27,7 +27,7 @@ it('moves a global permission to another role through the configuration', async 
   await expect(bob.rpc.workspaces.create({ name: 'Team', handle: 'bob-team' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
 
   await app.db.execute(`UPDATE users SET role = 'admin' WHERE id = '${bob.user.id}'`);
-  expect(await bob.rpc.account.get()).toMatchObject({ role: 'admin', globalPermissions: ['workspaces.create-group', 'users.manage'] });
+  expect(await bob.rpc.account.get()).toMatchObject({ role: 'admin', globalPermissions: ['workspaces.create-group', 'users.manage', 'workspaces.create-organization'] });
   await expect(bob.rpc.workspaces.create({ name: 'Team', handle: 'bob-team' })).resolves.toMatchObject({ type: 'group' });
 });
 

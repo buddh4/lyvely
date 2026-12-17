@@ -29,6 +29,15 @@ export const workspaceRoutes = [
     beforeEnter: [ifIsMultiUserWorkspace],
   },
   {
+    path: workspacePath('/workspaces'),
+    name: 'OrganizationWorkspaces',
+    meta: {
+      layout: LAYOUT_WORKSPACE,
+      title: translation('workspaces.organization.title'),
+    },
+    component: () => import('../views/OrganizationWorkspaces.vue'),
+  },
+  {
     path: workspacePath('/settings'),
     name: 'WorkspaceSettings',
     meta: {

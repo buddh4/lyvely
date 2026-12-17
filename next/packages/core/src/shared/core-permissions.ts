@@ -107,6 +107,42 @@ export const UsersManagePermission = definePermission({
   max: 'moderator',
 });
 
+/** Create organizations, which other workspaces can belong to. */
+export const CreateOrganizationPermission = definePermission({
+  id: 'workspaces.create-organization',
+  moduleId: CORE_MODULE_ID,
+  name: 'workspaces.permissions.create_organization.name',
+  description: 'workspaces.permissions.create_organization.description',
+  type: 'global',
+  default: 'moderator',
+  min: 'admin',
+  max: 'user',
+});
+
+/** In an organization: add workspaces to it, which also needs `workspaces.settings.manage` in the workspace. */
+export const OrganizationAddWorkspacePermission = definePermission({
+  id: 'organizations.add-workspace',
+  moduleId: CORE_MODULE_ID,
+  name: 'workspaces.permissions.organization_add_workspace.name',
+  description: 'workspaces.permissions.organization_add_workspace.description',
+  type: 'workspace',
+  default: 'member',
+  min: 'admin',
+  max: 'member',
+});
+
+/** Follow a workspace, which gives the role `follower` in it. */
+export const FollowWorkspacePermission = definePermission({
+  id: 'workspaces.follow',
+  moduleId: CORE_MODULE_ID,
+  name: 'workspaces.permissions.follow.name',
+  description: 'workspaces.permissions.follow.description',
+  type: 'workspace',
+  default: 'user',
+  min: 'admin',
+  max: 'user',
+});
+
 export const CorePermissions = [
   ContentWritePermission,
   ContentDeletePermission,
@@ -117,4 +153,7 @@ export const CorePermissions = [
   TagsManagePermission,
   CreateGroupWorkspacePermission,
   UsersManagePermission,
+  CreateOrganizationPermission,
+  OrganizationAddWorkspacePermission,
+  FollowWorkspacePermission,
 ];

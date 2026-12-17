@@ -25,7 +25,7 @@ it('tracks workspaces without content-specific columns and only exposes access v
   try {
     await database.db.insert(workspaces).values({ id: wid, name: 'Not in payload', handle: 'metadata', type: 'user', visibility: 8, ownerId: uid });
     await expect.poll(() => received.length).toBe(1);
-    const initial = { id: wid, visibility: 8, deleted: false };
+    const initial = { id: wid, visibility: 8, oid: null, deleted: false };
     expect(received[0]).toEqual({ schema: 'public', table: 'workspaces', operation: 'INSERT', previous: null, current: initial, changed: null });
 
     await expect(database.db.transaction(async (tx) => {

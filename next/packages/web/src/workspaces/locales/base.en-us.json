@@ -146,6 +146,35 @@
       "content_manage": {
         "name": "Manage content permissions",
         "description": "Allows users to change the permissions of a single content."
+      },
+      "create_organization": {
+        "name": "Create organizations",
+        "description": "Allows users to create organizations, which other workspaces can belong to."
+      },
+      "organization_add_workspace": {
+        "name": "Add workspaces",
+        "description": "Allows users to add workspaces they manage to this organization."
+      },
+      "follow": {
+        "name": "Follow workspace",
+        "description": "Allows users to follow this workspace."
+      }
+    },
+    "follow": {
+      "follow": "Follow",
+      "unfollow": "Unfollow"
+    },
+    "organization": {
+      "label": "Workspaces",
+      "title": "Workspaces of this organization",
+      "empty": "No workspace belongs to this organization yet.",
+      "add": {
+        "label": "Add workspace",
+        "placeholder": "Choose one of your workspaces"
+      },
+      "remove": {
+        "title": "Remove from organization",
+        "confirm": "Do you really want to remove {name} from this organization?"
       }
     }
   }

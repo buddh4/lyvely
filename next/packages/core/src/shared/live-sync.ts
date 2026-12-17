@@ -23,7 +23,9 @@ export interface LiveWorkspaceModel {
   id: string;
   name: string;
   handle: string;
-  type: 'user' | 'group';
+  type: 'user' | 'group' | 'organization';
+  /** The organization the workspace belongs to, if any. */
+  organizationId: string | null;
   visibility: WorkspaceRole;
   role: WorkspaceRole;
   score: number;

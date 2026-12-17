@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db/database';
 import type { LyvelyPlatform } from '../platform/platform';
 import type { SessionUser } from '../rpc/context';
@@ -19,7 +20,8 @@ import {
 import { fail, ok, type Result } from '../common/result';
 import { users } from '../users/users.tables';
 import { toAvatarModel, type AvatarModel } from '../avatars/avatars.service';
-import { memberships, workspaces, type WorkspaceRow, type WorkspaceType } from './workspaces.tables';
+import { content } from '../content/content.tables';
+import { follows, memberships, workspaces, type WorkspaceRow, type WorkspaceType } from './workspaces.tables';
 
 export interface WorkspaceAccess {
   workspace: WorkspaceRow;
@@ -43,20 +45,33 @@ export async function getWorkspaceAccess(
   user: SessionUser | null,
   visitors: VisitorAccess
 ): Promise<WorkspaceAccess | null> {
-  const membershipJoin = user
-    ? and(eq(memberships.wid, workspaces.id), eq(memberships.uid, user.id))
-    : sql`false`;
-
+  const orgMemberships = alias(memberships, 'org_memberships');
+  const uid = user?.id;
   const [row] = await db
-    .select({ workspace: workspaces, membershipRole: memberships.role })
+    .select({
+      workspace: workspaces,
+      membershipRole: memberships.role,
+      organizationMember: orgMemberships.id,
+      follower: follows.id,
+    })
     .from(workspaces)
-    .leftJoin(memberships, membershipJoin)
+    .leftJoin(memberships, uid ? and(eq(memberships.wid, workspaces.id), eq(memberships.uid, uid)) : sql`false`)
+    .leftJoin(
+      orgMemberships,
+      uid
+        ? and(eq(orgMemberships.wid, workspaces.oid), ne(workspaces.oid, workspaces.id), eq(orgMemberships.uid, uid))
+        : sql`false`
+    )
+    .leftJoin(follows, uid ? and(eq(follows.wid, workspaces.id), eq(follows.uid, uid)) : sql`false`)
     .where(eq(workspaces.id, wid))
     .limit(1);
 
   if (!row) return null;
 
-  const role: WorkspaceRole = row.membershipRole ?? (user ? 'user' : 'visitor');
+  // A membership in the workspace counts first, then one in its organization, then a follow.
+  const role: WorkspaceRole =
+    row.membershipRole ??
+    (row.organizationMember ? 'organization' : row.follower ? 'follower' : user ? 'user' : 'visitor');
   if (!canSee(role, roleOfLevel(row.workspace.visibility))) return null;
   if (role === 'visitor' && !(visitors.enabled && (visitors.handles?.includes(row.workspace.handle) ?? true))) {
     return null;
@@ -77,11 +92,16 @@ export async function createWorkspace(
   data: { name: string; description?: string; handle: string; type: WorkspaceType; visibility: WorkspaceRole }
 ): Promise<WorkspaceRow> {
   return db.transaction(async (tx) => {
-    const [workspace] = await tx
+    const [inserted] = await tx
       .insert(workspaces)
       .values({ ...data, visibility: roleLevel(data.visibility), ownerId: owner.id })
       .returning();
-    if (!workspace) throw new Error('Workspace insert returned no row');
+    if (!inserted) throw new Error('Workspace insert returned no row');
+    // An organization is its own tenant, so its rows carry its id like those of the workspaces belonging to it.
+    const workspace =
+      data.type === 'organization'
+        ? (await tx.update(workspaces).set({ oid: inserted.id }).where(eq(workspaces.id, inserted.id)).returning())[0]!
+        : inserted;
 
     await tx.insert(memberships).values({ wid: workspace.id, uid: owner.id, role: 'owner' });
     return workspace;
@@ -331,6 +351,8 @@ export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceR
     type: workspace.type,
     visibility: roleOfLevel(workspace.visibility),
     role,
+    /** The organization the workspace belongs to, if any. */
+    organizationId: workspace.oid && workspace.oid !== workspace.id ? workspace.oid : null,
     /** Sum of the points earned in the workspace. */
     score: workspace.score,
     /** Ids of the enabled features, including enabled global features. */
@@ -353,3 +375,72 @@ export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceR
     archived: !!workspace.archivedAt,
   };
 }
+
+export type AddToOrganizationFailure = 'not_an_organization' | 'is_organization' | 'already_in_organization';
+
+/** Adds a workspace to an organization, and moves its content into the organization's tenant. */
+export async function addToOrganization(
+  db: Db,
+  organization: WorkspaceRow,
+  workspace: WorkspaceRow
+): Promise<Result<WorkspaceRow, AddToOrganizationFailure>> {
+  if (organization.type !== 'organization') return fail('not_an_organization');
+  if (workspace.type === 'organization') return fail('is_organization');
+  if (workspace.oid && workspace.oid !== organization.id) return fail('already_in_organization');
+  return ok(await setOrganization(db, workspace.id, organization.id));
+}
+
+/** Takes a workspace out of its organization. */
+export async function removeFromOrganization(db: Db, workspace: WorkspaceRow): Promise<WorkspaceRow> {
+  return setOrganization(db, workspace.id, null);
+}
+
+async function setOrganization(db: Db, wid: string, oid: string | null): Promise<WorkspaceRow> {
+  return db.transaction(async (tx) => {
+    const [workspace] = await tx.update(workspaces).set({ oid }).where(eq(workspaces.id, wid)).returning();
+    await tx.update(content).set({ oid }).where(eq(content.wid, wid));
+    return workspace!;
+  });
+}
+
+/** The workspaces of an organization that the user can see, with their role in each. */
+export async function listOrganizationWorkspaces(
+  db: Db,
+  oid: string,
+  user: SessionUser | null,
+  visitors: VisitorAccess
+): Promise<WorkspaceAccess[]> {
+  const rows = await db
+    .select({ id: workspaces.id })
+    .from(workspaces)
+    .where(and(eq(workspaces.oid, oid), ne(workspaces.id, oid)))
+    .orderBy(asc(workspaces.name));
+  const access = await Promise.all(rows.map(({ id }) => getWorkspaceAccess(db, id, user, visitors)));
+  return access.filter((entry): entry is WorkspaceAccess => !!entry);
+}
+
+/** Follows a workspace; following it again changes nothing. */
+export async function followWorkspace(db: Db, wid: string, uid: string): Promise<void> {
+  await db.insert(follows).values({ wid, uid }).onConflictDoNothing();
+}
+
+export async function unfollowWorkspace(db: Db, wid: string, uid: string): Promise<void> {
+  await db.delete(follows).where(and(eq(follows.wid, wid), eq(follows.uid, uid)));
+}
+
+/** Followers of a workspace, in the order they followed it. */
+export async function listFollowers(db: Db, wid: string) {
+  const rows = await db
+    .select({ uid: follows.uid, displayName: users.displayName, avatarAt: users.avatarUpdatedAt, since: follows.createdAt })
+    .from(follows)
+    .innerJoin(users, eq(users.id, follows.uid))
+    .where(eq(follows.wid, wid))
+    .orderBy(asc(follows.createdAt));
+  return rows.map(({ uid, displayName, avatarAt, since }) => ({
+    uid,
+    displayName,
+    avatar: toAvatarModel(uid, avatarAt),
+    followerSince: since,
+  }));
+}
+

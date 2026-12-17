@@ -21,6 +21,8 @@ import {
   zId,
   CalendarPreferencesInput,
   CreateGroupWorkspacePermission,
+  CreateOrganizationPermission,
+  FollowWorkspacePermission,
 } from '@/shared';
 import {
   changeMemberRole,
@@ -41,6 +43,9 @@ import {
   toWorkspaceModel,
   toWorkspaceSettings,
   updateWorkspaceSetting,
+  followWorkspace,
+  listFollowers,
+  unfollowWorkspace,
 } from './workspaces.service';
 
 const workspaceName = z.string().trim().min(1).max(100);
@@ -77,7 +82,10 @@ export const workspacesRouter = {
     .use(requireWorkspace(), (input) => input.wid)
     .handler(({ context }) => listMembers(context.db, context.workspace.id)),
 
-  /** Creates a group, or another private workspace of the signed-in user. Groups need a global permission. */
+  /**
+   * Creates a group, an organization, or another private workspace of the signed-in user. Groups and organizations
+   * need a global permission.
+   */
   create: authedProcedure
     .input(
       z.object({
@@ -85,12 +93,15 @@ export const workspacesRouter = {
         description: workspaceDescription.optional(),
         /** Generated from the name if omitted. */
         handle: z.string().regex(/^[a-z0-9-]{3,40}$/).optional(),
-        type: z.enum(['user', 'group']).default('group'),
+        type: z.enum(['user', 'group', 'organization']).default('group'),
         visibility: z.enum(WORKSPACE_ROLES).default('member'),
       })
     )
     .handler(async ({ context, input }) => {
       if (input.type === 'group' && !can(context, CreateGroupWorkspacePermission)) {
+        throw new ORPCError('FORBIDDEN');
+      }
+      if (input.type === 'organization' && !can(context, CreateOrganizationPermission)) {
         throw new ORPCError('FORBIDDEN');
       }
       const handle = input.handle ?? createHandle(input.name);
@@ -172,6 +183,26 @@ export const workspacesRouter = {
         memberChangeErrors
       )
     ),
+
+  /** Follows a workspace the user can see, which gives them the role `follower` there unless they are a member. */
+  follow: authedProcedure
+    .input(z.object({ wid: zId }))
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requirePermission(FollowWorkspacePermission))
+    .handler(async ({ context, input }) => {
+      await followWorkspace(context.db, input.wid, context.user.id);
+    }),
+
+  unfollow: authedProcedure.input(z.object({ wid: zId })).handler(async ({ context, input }) => {
+    await unfollowWorkspace(context.db, input.wid, context.user.id);
+  }),
+
+  /** The followers of a workspace, for those who may manage its members. */
+  followers: authedProcedure
+    .input(z.object({ wid: zId }))
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requirePermission(WorkspaceMembersManagePermission))
+    .handler(({ context, input }) => listFollowers(context.db, input.wid)),
 
   /** Ends the signed-in user's membership. */
   leave: authedProcedure.input(z.object({ wid: zId })).handler(async ({ context, input }) =>

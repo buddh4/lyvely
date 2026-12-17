@@ -135,6 +135,7 @@ const configSchema = z.object({
         .object({
           default: workspaceFeatureConfig.prefault({}),
           user: workspaceFeatureConfig.prefault({}),
+          organization: workspaceFeatureConfig.prefault({}),
           group: workspaceFeatureConfig.prefault({}),
         })
         .prefault({}),

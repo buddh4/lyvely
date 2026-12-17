@@ -6,14 +6,21 @@ import { defineLiveEntity, defineLiveScope, type LiveChange, type LiveViewer } f
 import { getWorkspaceAccess, listMembershipRoles, toWorkspaceModel } from './workspaces.service';
 import { workspaces, type WorkspaceRow } from './workspaces.tables';
 
-/** Whether a change may alter the viewer's access to a workspace: their membership or its visibility. */
+/**
+ * Whether a change may alter the viewer's access to a workspace: any of their memberships, as one in the workspace's
+ * organization counts too, a follow of the workspace, or its visibility or organization.
+ */
 export function affectsWorkspaceAccess(change: LiveChange, wid: string, viewer: LiveViewer): boolean {
   const rows = [change.previous, change.current];
   if (change.table === 'memberships') {
+    return rows.some((row) => row?.uid === viewer.user?.id);
+  }
+  if (change.table === 'follows') {
     return rows.some((row) => row?.wid === wid && row.uid === viewer.user?.id);
   }
   if (change.table === 'workspaces') {
-    return rows.some((row) => row?.id === wid) && change.previous?.visibility !== change.current?.visibility;
+    const { previous, current } = change;
+    return rows.some((row) => row?.id === wid) && (previous?.visibility !== current?.visibility || previous?.oid !== current?.oid);
   }
   return false;
 }
@@ -26,7 +33,7 @@ export const workspaceAccessScope = {
   },
   partition: ({ wid }: { wid: string }) => wid,
   revalidate: {
-    tables: ['memberships', 'workspaces'],
+    tables: ['memberships', 'follows', 'workspaces'],
     when: (change: LiveChange, { wid }: { wid: string }, viewer: LiveViewer) => affectsWorkspaceAccess(change, wid, viewer),
   },
 };
@@ -34,7 +41,7 @@ export const workspaceAccessScope = {
 export const workspacesLive = defineLiveEntity({
   name: 'workspaces',
   table: workspaces,
-  accessColumns: ['visibility'],
+  accessColumns: ['visibility', 'oid'],
   partitionField: 'id',
   scopes: {
     /** The workspaces the viewer is a member of. */

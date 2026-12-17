@@ -5,7 +5,7 @@ import { workspacePath } from '../../routes/workspace-route.helper';
 import { isTouchScreen } from '@lyvely/ui';
 
 const createWorkspaceStore = useCreateWorkspaceStore();
-const { show, model, validator, canCreateGroup } = storeToRefs(createWorkspaceStore);
+const { show, model, validator, canCreateGroup, canCreateOrganization } = storeToRefs(createWorkspaceStore);
 const { reset, submit, status } = createWorkspaceStore;
 
 const createWorkspace = () =>
@@ -33,6 +33,11 @@ const createWorkspace = () =>
       <ly-textarea property="description" />
       <ly-radio property="type" label="workspaces.create.properties.user" value="user" />
       <ly-radio v-if="canCreateGroup" property="type" label="workspaces.create.properties.group" value="group" />
+      <ly-radio
+        v-if="canCreateOrganization"
+        property="type"
+        label="workspaces.create.properties.organization"
+        value="organization" />
     </ly-form-model>
   </ly-modal>
 </template>

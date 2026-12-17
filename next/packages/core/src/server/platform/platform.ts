@@ -34,7 +34,7 @@ export interface FeatureScope {
 
 type FeatureLists = { [K in keyof WorkspaceFeatureConfig]-?: Set<string> };
 
-const WORKSPACE_TYPES: WorkspaceType[] = ['user', 'group'];
+const WORKSPACE_TYPES: WorkspaceType[] = ['user', 'group', 'organization'];
 const FEATURE_LISTS = ['enabled', 'disabled', 'installable', 'nonInstallable'] as const;
 const FEATURE_LIST_OPPOSITES = [
   ['enabled', 'disabled'],

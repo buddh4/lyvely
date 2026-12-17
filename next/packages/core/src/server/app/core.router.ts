@@ -8,11 +8,13 @@ import { accountRouter } from '../users/account.router';
 import { usersRouter } from '../users/users.router';
 import { liveRouter } from '../live/live.router';
 import { workspacesRouter } from '../workspaces/workspaces.router';
+import { organizationsRouter } from '../workspaces/organizations.router';
 
 export const coreRouter = {
   app: appRouter,
   auth: authRouter,
   workspaces: workspacesRouter,
+  organizations: organizationsRouter,
   content: contentRouter,
   invitations: invitationsRouter,
   tags: tagsRouter,

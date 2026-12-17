@@ -117,6 +117,35 @@
       "content_manage": {
         "name": "Inhaltsberechtigungen verwalten",
         "description": "Erlaubt Benutzern, die Berechtigungen eines einzelnen Inhalts zu ändern."
+      },
+      "create_organization": {
+        "name": "Organisationen erstellen",
+        "description": "Erlaubt Benutzern, Organisationen zu erstellen, denen andere Workspaces angehören können."
+      },
+      "organization_add_workspace": {
+        "name": "Workspaces hinzufügen",
+        "description": "Erlaubt Benutzern, Workspaces, die sie verwalten, dieser Organisation hinzuzufügen."
+      },
+      "follow": {
+        "name": "Workspace folgen",
+        "description": "Erlaubt Benutzern, diesem Workspace zu folgen."
+      }
+    },
+    "follow": {
+      "follow": "Folgen",
+      "unfollow": "Nicht mehr folgen"
+    },
+    "organization": {
+      "label": "Workspaces",
+      "title": "Workspaces dieser Organisation",
+      "empty": "Dieser Organisation gehört noch kein Workspace an.",
+      "add": {
+        "label": "Workspace hinzufügen",
+        "placeholder": "Wähle einen deiner Workspaces"
+      },
+      "remove": {
+        "title": "Aus Organisation entfernen",
+        "confirm": "Möchtest du {name} wirklich aus dieser Organisation entfernen?"
       }
     }
   }

@@ -162,6 +162,13 @@
       "when": 1797530516032,
       "tag": "0022_content-roles",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797531733297,
+      "tag": "0023_organizations-and-follows",
+      "breakpoints": true
     }
   ]
 }
