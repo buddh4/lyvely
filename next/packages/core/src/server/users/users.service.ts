@@ -1,5 +1,6 @@
-import { eq, sql } from 'drizzle-orm';
-import type { CalendarPreferences } from '@/shared';
+import { asc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { hasPermissionRole, type CalendarPreferences, type UserGlobalRole } from '@/shared';
+import { fail, ok, type Result } from '../common/result';
 import { toAvatarModel } from '../avatars/avatars.service';
 import type { Db } from '../db/database';
 import type { SessionUser } from '../rpc/context';
@@ -55,4 +56,68 @@ export async function updateAccount(
     .where(eq(users.id, uid))
     .returning();
   return user && toAccountModel(user);
+}
+
+/** Gives the configured admins the global role `admin`, e.g. on start. Emails without an account are skipped. */
+export async function promoteAdmins(db: Db, emails: readonly string[]): Promise<void> {
+  if (!emails.length) return;
+  await db
+    .update(users)
+    .set({ role: 'admin' })
+    .where(inArray(users.email, emails.map((email) => email.toLowerCase())));
+}
+
+/** A user as admins see it in the user list. */
+export function toUserAdminModel(user: UserRow) {
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    role: user.role,
+    emailVerified: !!user.emailVerifiedAt,
+    disabled: !!user.disabledAt,
+    createdAt: user.createdAt,
+  };
+}
+
+/** Users by registration date, optionally only those whose email or name contains `query`. */
+export async function listUsers(db: Db, options: { query?: string; limit: number; offset: number }) {
+  const pattern = options.query && `%${options.query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const rows = await db
+    .select()
+    .from(users)
+    .where(pattern ? or(ilike(users.email, pattern), ilike(users.displayName, pattern)) : undefined)
+    .orderBy(asc(users.createdAt), asc(users.id))
+    .limit(options.limit)
+    .offset(options.offset);
+  return rows.map(toUserAdminModel);
+}
+
+export type UserChangeFailure = 'not_found' | 'self' | 'forbidden';
+
+/**
+ * Changes another user's global role or disables their account. Nobody changes their own account this way, or a user
+ * with a higher role than their own, so admins can't lock themselves out and moderators can't change admins.
+ */
+export async function changeUser(
+  db: Db,
+  actor: { id: string; role: UserGlobalRole },
+  uid: string,
+  change: { role?: UserGlobalRole; disabled?: boolean }
+): Promise<Result<ReturnType<typeof toUserAdminModel>, UserChangeFailure>> {
+  if (uid === actor.id) return fail('self');
+  const [user] = await db.select().from(users).where(eq(users.id, uid)).limit(1);
+  if (!user) return fail('not_found');
+  if (!hasPermissionRole('global', actor.role, user.role)) return fail('forbidden');
+  if (change.role && !hasPermissionRole('global', actor.role, change.role)) return fail('forbidden');
+
+  const [updated] = await db
+    .update(users)
+    .set({
+      ...(change.role ? { role: change.role } : {}),
+      ...(change.disabled === undefined ? {} : { disabledAt: change.disabled ? (user.disabledAt ?? new Date()) : null }),
+    })
+    .where(eq(users.id, uid))
+    .returning();
+  return ok(toUserAdminModel(updated!));
 }

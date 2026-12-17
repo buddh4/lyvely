@@ -77,6 +77,8 @@ const configSchema = z.object({
     /** Response headers readable by the web app. */
     exposedHeaders: z.array(z.string()).default([]),
   }).optional(),
+  /** Emails of users who get the global role `admin` on registration and whenever the server starts. */
+  admins: z.array(z.email()).default([]),
   /** Address for support and inquiries, shown in the web app. */
   contactMail: z.email().optional(),
   http: z
@@ -182,6 +184,7 @@ function configFromEnv(env: LyvelyEnv): LyvelyConfig {
     appUrl: env.LYVELY_APP_URL,
     cors: env.LYVELY_CORS_ORIGINS ? { origin: env.LYVELY_CORS_ORIGINS.split(',') } : undefined,
     contactMail: env.LYVELY_CONTACT_MAIL,
+    admins: env.LYVELY_ADMIN_EMAILS?.split(',').map((email) => email.trim()),
     http: {
       trustProxy: parseTrustProxy(env.LYVELY_TRUST_PROXY),
       tls: env.LYVELY_TLS_CERT && env.LYVELY_TLS_KEY ? { cert: env.LYVELY_TLS_CERT, key: env.LYVELY_TLS_KEY } : undefined,

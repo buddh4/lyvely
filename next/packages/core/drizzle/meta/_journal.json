@@ -141,6 +141,13 @@
       "when": 1794761242187,
       "tag": "0019_workspace-settings",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797529691653,
+      "tag": "0020_disabled-users",
+      "breakpoints": true
     }
   ]
 }

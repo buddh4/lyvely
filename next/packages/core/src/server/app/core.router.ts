@@ -5,6 +5,7 @@ import { invitationsRouter } from '../invitations/invitations.router';
 import { tagsRouter } from '../tags/tags.router';
 import { notificationsRouter } from '../notifications/notifications.router';
 import { accountRouter } from '../users/account.router';
+import { usersRouter } from '../users/users.router';
 import { liveRouter } from '../live/live.router';
 import { workspacesRouter } from '../workspaces/workspaces.router';
 
@@ -17,6 +18,7 @@ export const coreRouter = {
   tags: tagsRouter,
   notifications: notificationsRouter,
   account: accountRouter,
+  users: usersRouter,
   live: liveRouter,
 };
 

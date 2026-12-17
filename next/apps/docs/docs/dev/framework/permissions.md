@@ -137,7 +137,9 @@ Global permissions encompass platform-wide user permissions and are associated w
 | **User**      | Any "normal" authenticated user.     |
 | **Visitor**   | Non-authenticated platform visitor.  |
 
-The global role of a user is stored with the user, and new users have the role `user`.
+The global role of a user is stored with the user, and new users have the role `user`. Users whose email is listed in
+the `admins` configuration (env: `LYVELY_ADMIN_EMAILS`) get the role `admin`, and holders of the `users.manage`
+permission change roles with `users.setRole`, see [Access Control](access.md#user-administration).
 
 ```typescript
 export const CreateGroupWorkspacePermission = definePermission({

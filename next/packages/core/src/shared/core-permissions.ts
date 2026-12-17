@@ -59,6 +59,16 @@ export const CreateGroupWorkspacePermission = definePermission({
   default: 'user',
 });
 
+/** List users, change their global role and disable their accounts. */
+export const UsersManagePermission = definePermission({
+  id: 'users.manage',
+  moduleId: CORE_MODULE_ID,
+  type: 'global',
+  default: 'admin',
+  min: 'admin',
+  max: 'moderator',
+});
+
 export const CorePermissions = [
   ContentWritePermission,
   ContentDeletePermission,
@@ -66,4 +76,5 @@ export const CorePermissions = [
   WorkspaceSettingsManagePermission,
   TagsManagePermission,
   CreateGroupWorkspacePermission,
+  UsersManagePermission,
 ];

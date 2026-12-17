@@ -59,6 +59,7 @@ export const authRouter = {
     const user = unwrapOrThrow(await authenticate(context.db, input.email, input.password), {
       invalid_credentials: { code: 'UNAUTHORIZED', message: 'Invalid email or password' },
       email_not_verified: { code: 'UNAUTHORIZED', message: 'Email is not verified' },
+      account_disabled: { code: 'FORBIDDEN', message: 'Account is disabled' },
     });
     setSessionCookie(context, await createSessionToken(context, user.id));
     return user;

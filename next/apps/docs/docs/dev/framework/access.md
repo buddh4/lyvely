@@ -23,6 +23,37 @@ Procedures based on `publicProcedure` can be called by anyone, with `context.use
 
 Each user has a global role, `user` by default, which decides their [global permissions](permissions.md#global-permissions).
 
+### User Administration
+
+The users listed in the `admins` configuration (env: `LYVELY_ADMIN_EMAILS`, comma-separated) get the global role
+`admin` when they sign up and whenever the server starts. This is how the first admin is created.
+
+Holders of the global `users.manage` permission, by default admins, administer users with the following procedures:
+
+| Procedure           | Description                                                                              |
+|---------------------|------------------------------------------------------------------------------------------|
+| `users.list`        | Lists users by registration date, optionally filtered by part of their email or name.    |
+| `users.setRole`     | Changes the global role of another user.                                                 |
+| `users.setDisabled` | Disables or re-enables the account of another user.                                      |
+
+Nobody changes their own account this way, or a user with a more privileged role than their own. Disabled users can't
+sign in, and their existing sessions stop working, since the server checks the account on every request.
+
+### Signed Tokens
+
+`platform.tokens` signs short-lived tokens for one purpose, e.g. a link in a mail that confirms an action. They are
+signed with a key derived from `auth.jwtSecret`, so they are never accepted as session cookies:
+
+```typescript
+const token = await context.platform.tokens.sign('polls.close', { subject: poll.id }, 60 * 60);
+
+// Later, e.g. in a procedure that receives the token from the link:
+const payload = await context.platform.tokens.verify('polls.close', input.token);
+if (!payload) throw new ORPCError('BAD_REQUEST', { message: 'Invalid or expired link' });
+```
+
+Tokens are stateless and stay valid until they expire, so use short lifetimes. Prefix purposes with the module id.
+
 ## Workspace Access
 
 `requireWorkspace` loads the workspace given by the mapped input and resolves the role of the user in it:

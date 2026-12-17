@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { sign, verify } from 'hono/jwt';
 import { users } from '../users/users.tables';
 import type { BaseContext, SessionUser } from '../rpc/context';
@@ -29,7 +29,7 @@ function cookieAttributes(context: BaseContext) {
   return `Path=/; HttpOnly; SameSite=${cookieSameSite}${cookieSecure ? '; Secure' : ''}`;
 }
 
-/** Resolves the user from the session cookie, or `null` for guests and invalid sessions. */
+/** Resolves the user from the session cookie, or `null` for guests, invalid sessions and disabled users. */
 export async function readSessionUser(context: BaseContext): Promise<SessionUser | null> {
   const token = readCookie(context.reqHeaders.get('cookie'), context.platform.config.auth.cookieName);
   if (!token) return null;
@@ -45,7 +45,7 @@ export async function readSessionUser(context: BaseContext): Promise<SessionUser
   const [user] = await context.db
     .select({ id: users.id, email: users.email, displayName: users.displayName, role: users.role })
     .from(users)
-    .where(eq(users.id, uid))
+    .where(and(eq(users.id, uid), isNull(users.disabledAt)))
     .limit(1);
 
   return user ?? null;

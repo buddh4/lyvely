@@ -18,6 +18,8 @@ export const users = pgTable(
     /** Preferred language, e.g. `de`. Clients use the browser's if unset. */
     /** Role on the whole platform, see `GLOBAL_ROLES`. There is no screen for it yet. */
     role: text('role').$type<UserGlobalRole>().notNull().default('user'),
+    /** Set while an admin disabled the account: the user can't sign in, and their sessions stop working. */
+    disabledAt: timestamp('disabled_at', { withTimezone: true }),
     locale: text('locale'),
     timezone: text('timezone'),
     settings: jsonb('settings').$type<UserSettings>().notNull().default({}),

@@ -8,6 +8,7 @@ import { resolveConfig, type LyvelyConfig, type LyvelyEnv } from '../platform/co
 import { LyvelyPlatform } from '../platform/platform';
 import type { PolicyOverride } from '../platform/policies';
 import { watchEntityChanges } from '../live/entity-changes';
+import { promoteAdmins } from '../users/users.service';
 import { coreModule } from './core.module';
 import { coreRouter } from './core.router';
 import { createRpcServer } from './create-rpc-server';
@@ -74,6 +75,7 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
             await database.migrate(module.migrations, { table: migrationsTable(module.id) });
           }
         }
+        await promoteAdmins(database.db, platform.config.admins);
         stopWatching = await watchEntityChanges(database, platform.liveSync);
         for (const module of modules) {
           await module.setup?.(platform);

@@ -18,6 +18,7 @@ import { Mailer, type MailTransport } from '../mail/mailer';
 import { LocalFileStorage, type FileStorage } from '../storage/file-storage';
 import { EventBus } from './events';
 import { createLogger, type Logger } from './logger';
+import { TokenService } from '../auth/tokens';
 import type { Policy, PolicyOverride } from './policies';
 
 /** What feature checks need of a workspace. */
@@ -42,6 +43,8 @@ const FEATURE_LIST_OPPOSITES = [
  */
 export class LyvelyPlatform {
   readonly log: Logger;
+  /** Signs and verifies tokens for one purpose, e.g. links in mails. */
+  readonly tokens: TokenService;
   readonly events: EventBus;
   readonly live = new LiveBus();
   /** Entity subscriptions of connected clients. */
@@ -66,6 +69,7 @@ export class LyvelyPlatform {
     logger?: Logger
   ) {
     this.log = logger ?? createLogger(config.log);
+    this.tokens = new TokenService(config.auth.jwtSecret);
     this.events = new EventBus(this.log);
     this.liveSync = new LiveSync(this.log);
     this.mail = new Mailer(config.mail, mailTransport);

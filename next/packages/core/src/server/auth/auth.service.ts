@@ -15,6 +15,10 @@ import { hashPassword, verifyPassword } from './password';
 
 type RegisterFailure = 'email_taken' | 'registration_closed';
 
+function isConfiguredAdmin(platform: LyvelyPlatform, email: string) {
+  return platform.config.admins.some((admin) => admin.toLowerCase() === email);
+}
+
 async function sendVerificationCode(platform: LyvelyPlatform, email: string, code: string) {
   const { appName } = platform.config;
   await platform.mail.send({
@@ -44,10 +48,12 @@ export async function registerUser(
   return db.transaction(async (tx) => {
     if (await findUserByEmail(tx, input.email)) return fail('email_taken');
 
+    const email = input.email.toLowerCase();
     const [row] = await tx
       .insert(users)
       .values({
-        email: input.email.toLowerCase(),
+        email,
+        role: isConfiguredAdmin(platform, email) ? 'admin' : 'user',
         displayName: input.displayName,
         passwordHash,
         emailVerifiedAt: verifyEmail ? null : new Date(),
@@ -94,7 +100,7 @@ export async function verifyUserEmail(
 /** Mails a new code. Answers the same for any email, so that it doesn't reveal who has an account. */
 export async function resendVerification(db: Db, platform: LyvelyPlatform, email: string): Promise<OtpInfo> {
   const user = await findUserByEmail(db, email);
-  if (!user || user.emailVerifiedAt) return otpInfo();
+  if (!user || user.emailVerifiedAt || user.disabledAt) return otpInfo();
 
   const { code, info } = await issueOtp(db, user.id, 'verify-email');
   if (code) {
@@ -111,7 +117,7 @@ export async function sendPasswordReset(db: Db, platform: LyvelyPlatform, email:
   const { appName, appUrl } = platform.config;
   if (!appUrl) throw new Error('Set LYVELY_APP_URL or appUrl to reset passwords');
   const user = await findUserByEmail(db, email);
-  if (!user) return;
+  if (!user || user.disabledAt) return;
 
   const { code } = await issueOtp(db, user.id, 'reset-password', () => randomBytes(32).toString('hex'));
   if (!code) return;
@@ -146,7 +152,7 @@ export async function resetPassword(
   return ok(undefined);
 }
 
-type LoginFailure = 'invalid_credentials' | 'email_not_verified';
+type LoginFailure = 'invalid_credentials' | 'email_not_verified' | 'account_disabled';
 
 export async function authenticate(
   db: Db,
@@ -157,6 +163,7 @@ export async function authenticate(
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
     return fail('invalid_credentials');
   }
+  if (user.disabledAt) return fail('account_disabled');
   if (!user.emailVerifiedAt) return fail('email_not_verified');
   return ok(toSessionUser(user));
 }
