@@ -4,7 +4,7 @@ import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
 import type { FileStorage } from '../storage/file-storage';
 import { users } from '../users/users.tables';
-import { memberships, workspaces } from '../workspaces/workspaces.tables';
+import { workspaces } from '../workspaces/workspaces.tables';
 
 const MAX_AVATAR_BYTES = 1024 * 1024;
 
@@ -30,13 +30,13 @@ export function toAvatarModel(id: string, updatedAt: Date | null): AvatarModel |
 const avatarKey = (id: string) => `avatars/${id}`;
 
 /**
- * Stores the avatar of a user, a workspace or a membership, i.e. a member's avatar in one workspace.
+ * Stores the avatar of a user or workspace.
  * Only JPEG, PNG and WebP images are accepted.
  */
 export async function setAvatar(
   db: Db,
   storage: FileStorage,
-  owner: { kind: 'user' | 'workspace' | 'membership'; id: string },
+  owner: { kind: 'user' | 'workspace'; id: string },
   file: File
 ): Promise<Result<AvatarModel, 'invalid_image'>> {
   const data = new Uint8Array(await file.arrayBuffer());
@@ -47,15 +47,13 @@ export async function setAvatar(
   const values = { avatarType: type, avatarUpdatedAt: new Date() };
   if (owner.kind === 'user') {
     await db.update(users).set(values).where(eq(users.id, owner.id));
-  } else if (owner.kind === 'workspace') {
-    await db.update(workspaces).set(values).where(eq(workspaces.id, owner.id));
   } else {
-    await db.update(memberships).set(values).where(eq(memberships.id, owner.id));
+    await db.update(workspaces).set(values).where(eq(workspaces.id, owner.id));
   }
   return ok({ guid: owner.id, timestamp: values.avatarUpdatedAt.getTime() });
 }
 
-/** The avatar image of a user, workspace or membership id, or `undefined`. */
+/** The avatar image of a user or workspace id, or `undefined`. */
 export async function getAvatar(db: Db, storage: FileStorage, id: string) {
   if (!z.uuid().safeParse(id).success) return undefined;
   const [owner] = await db
@@ -63,7 +61,6 @@ export async function getAvatar(db: Db, storage: FileStorage, id: string) {
     .from(users)
     .where(eq(users.id, id))
     .union(db.select({ type: workspaces.avatarType }).from(workspaces).where(eq(workspaces.id, id)))
-    .union(db.select({ type: memberships.avatarType }).from(memberships).where(eq(memberships.id, id)))
     .limit(1);
   if (!owner?.type) return undefined;
   const data = await storage.get(avatarKey(id));

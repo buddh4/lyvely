@@ -22,6 +22,7 @@ export function toAccountModel(user: UserRow) {
     id: user.id,
     email: user.email,
     displayName: user.displayName,
+    description: user.description,
     locale: user.locale,
     timezone: user.timezone,
     settings: user.settings,
@@ -42,11 +43,13 @@ export async function findAccount(db: Db, uid: string): Promise<AccountModel | u
 export async function updateAccount(
   db: Db,
   uid: string,
-  input: { locale?: string; timezone?: string; calendar?: CalendarPreferences }
+  input: { displayName?: string; description?: string | null; locale?: string; timezone?: string; calendar?: CalendarPreferences }
 ): Promise<AccountModel | undefined> {
   const [user] = await db
     .update(users)
     .set({
+      displayName: input.displayName,
+      description: input.description,
       ...(input.locale ? { locale: input.locale } : {}),
       ...(input.timezone ? { timezone: input.timezone } : {}),
       ...(input.calendar

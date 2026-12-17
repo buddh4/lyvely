@@ -103,8 +103,8 @@ createLyvelyServer({
 
 ## Avatars
 
-Users, workspaces and memberships can have an avatar, which is uploaded with `account.setAvatar`,
-`workspaces.setAvatar` and `workspaces.setMembershipAvatar`. Avatars must be JPEG, PNG or WebP images of up to 1 MB,
-and are checked by their first bytes. The server serves them at `GET /avatars/<id>`, where the id is the id of the user,
-workspace or membership. Clients add the time of the upload as the `v` query parameter, so that browsers can cache
+Users and workspaces can have an avatar, uploaded with `account.setAvatar` or `workspaces.setAvatar`.
+Avatars must be JPEG, PNG or WebP images of up to 1 MB,
+and are checked by their first bytes. The server serves them at `GET /avatars/<id>`, where the id is the id of the user or
+workspace. Clients add the time of the upload as the `v` query parameter, so that browsers can cache
 avatars permanently.

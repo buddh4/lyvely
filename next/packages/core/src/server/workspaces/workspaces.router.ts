@@ -28,12 +28,10 @@ import {
   changeMemberRole,
   createHandle,
   createWorkspace,
-  findMembership,
   findWorkspaceIdByHandle,
   leaveWorkspace,
   removeMember,
   setWorkspaceArchived,
-  updateMembershipProfile,
   updateWorkspace,
   getMembershipRole,
   getWorkspaceAccess,
@@ -211,34 +209,6 @@ export const workspacesRouter = {
       owner: { code: 'BAD_REQUEST', message: 'The owner cannot leave the workspace' },
     })
   ),
-
-  /** Sets how the signed-in member appears in the workspace; `null` falls back to their account's name. */
-  updateMembership: authedProcedure
-    .input(
-      z.object({
-        wid: zId,
-        displayName: z.string().trim().min(1).max(100).nullish(),
-        description: z.string().trim().max(500).nullish(),
-      })
-    )
-    .use(requireWorkspace('guest'), (input) => input.wid)
-    .handler(async ({ context, input }) => {
-      const { wid, ...data } = input;
-      await updateMembershipProfile(context.db, wid, context.user.id, data);
-    }),
-
-  /** Uploads the signed-in member's avatar in the workspace. */
-  setMembershipAvatar: authedProcedure
-    .input(z.object({ wid: zId, file: AvatarInput }))
-    .use(requireWorkspace('guest'), (input) => input.wid)
-    .handler(async ({ context, input }) => {
-      const membership = await findMembership(context.db, input.wid, context.user.id);
-      if (!membership) throw new ORPCError('FORBIDDEN');
-      return unwrapOrThrow(
-        await setAvatar(context.db, context.platform.storage, { kind: 'membership', id: membership.id }, input.file),
-        { invalid_image: { code: 'BAD_REQUEST', message: 'Only JPEG, PNG and WebP images are supported' } }
-      );
-    }),
 
   setAvatar: authedProcedure
     .input(z.object({ wid: zId, file: AvatarInput }))

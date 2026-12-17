@@ -115,10 +115,8 @@ export async function findWorkspaceIdByHandle(db: Db, handle: string): Promise<s
 
 export interface WorkspaceMember {
   uid: string;
-  /** The member's name in this workspace, else their account's. */
   displayName: string;
   description: string | null;
-  /** The member's avatar in this workspace, else their account's. */
   avatar: AvatarModel | null;
   role: MembershipRole;
   memberSince: Date;
@@ -126,21 +124,20 @@ export interface WorkspaceMember {
 
 export async function listMembers(db: Db, wid: string): Promise<WorkspaceMember[]> {
   const rows = await db
-    .select({ membership: memberships, accountName: users.displayName, accountAvatarAt: users.avatarUpdatedAt })
+    .select({
+      uid: users.id,
+      displayName: users.displayName,
+      description: users.description,
+      avatarAt: users.avatarUpdatedAt,
+      role: memberships.role,
+      memberSince: memberships.createdAt,
+    })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.uid))
     .where(eq(memberships.wid, wid));
 
   return rows
-    .map(({ membership, accountName, accountAvatarAt }) => ({
-      uid: membership.uid,
-      displayName: membership.displayName ?? accountName,
-      description: membership.description,
-      avatar:
-        toAvatarModel(membership.id, membership.avatarUpdatedAt) ?? toAvatarModel(membership.uid, accountAvatarAt),
-      role: membership.role,
-      memberSince: membership.createdAt,
-    }))
+    .map(({ avatarAt, ...member }) => ({ ...member, avatar: toAvatarModel(member.uid, avatarAt) }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
@@ -211,28 +208,6 @@ export async function leaveWorkspace(db: Db, wid: string, uid: string): Promise<
   if (role === 'owner') return fail('owner');
   await db.delete(memberships).where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
   return ok(undefined);
-}
-
-export async function findMembership(db: Db, wid: string, uid: string) {
-  const [membership] = await db
-    .select()
-    .from(memberships)
-    .where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)))
-    .limit(1);
-  return membership;
-}
-
-/** Sets how the user appears in a workspace; `null` falls back to their account's name. */
-export async function updateMembershipProfile(
-  db: Db,
-  wid: string,
-  uid: string,
-  data: { displayName?: string | null; description?: string | null }
-) {
-  await db
-    .update(memberships)
-    .set(data)
-    .where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
 }
 
 export async function updateWorkspace(

@@ -13,6 +13,7 @@ export const users = pgTable(
     /** Stored lower case. */
     email: text('email').notNull(),
     displayName: text('display_name').notNull(),
+    description: text('description'),
     passwordHash: text('password_hash').notNull(),
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     /** Preferred language, e.g. `de`. Clients use the browser's if unset. */

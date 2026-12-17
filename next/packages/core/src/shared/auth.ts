@@ -38,6 +38,8 @@ export const TimezoneInput = z.string().refine((value) => Intl.supportedValuesOf
 
 /** Input of `account.update`; omitted fields stay as they are. */
 export const AccountUpdateInput = z.object({
+  displayName: z.string().trim().min(1).max(100).optional(),
+  description: z.string().trim().max(500).nullish(),
   locale: LocaleInput.optional(),
   timezone: TimezoneInput.optional(),
   calendar: CalendarPreferencesInput.optional(),

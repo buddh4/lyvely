@@ -47,15 +47,15 @@ it('lets admins update a workspace and only the owner archive it, which makes it
   await expect(bob.rpc.messages.create({ wid, data: { text: 'After' } })).resolves.toBeDefined();
 });
 
-it('lets members set their name, description and avatar per workspace', async () => {
+it('shows the same account profile in every workspace', async () => {
   const alice = await signUp(server.baseUrl, 'ws-profile-alice');
   const bob = await signUp(server.baseUrl, 'ws-profile-bob');
   const wid = alice.workspace.id;
   await alice.rpc.workspaces.setMember({ wid, email: 'ws-profile-bob@lyvely.test', role: 'member' });
 
-  await bob.rpc.workspaces.updateMembership({ wid, displayName: 'Bobby', description: 'Plays chess' });
-  const avatar = await bob.rpc.workspaces.setMembershipAvatar({ wid, file: png });
-  expect(avatar.guid).not.toBe(bob.user.id);
+  await bob.rpc.account.update({ displayName: 'Bobby', description: 'Plays chess' });
+  const avatar = await bob.rpc.account.setAvatar({ file: png });
+  expect(avatar.guid).toBe(bob.user.id);
   expect(await fetch(`${server.baseUrl}/avatars/${avatar.guid}`).then((r) => r.status)).toBe(200);
 
   const members = await alice.rpc.workspaces.members({ wid });
@@ -66,13 +66,12 @@ it('lets members set their name, description and avatar per workspace', async ()
   });
   expect(members.find((m) => m.uid === alice.user.id)).toMatchObject({ displayName: 'ws-profile-alice', avatar: null });
 
-  await bob.rpc.workspaces.updateMembership({ wid, displayName: null });
-  expect((await alice.rpc.workspaces.members({ wid })).find((m) => m.uid === bob.user.id)).toMatchObject({
-    displayName: 'ws-profile-bob',
+  const ownMembers = await bob.rpc.workspaces.members({ wid: bob.workspace.id });
+  expect(ownMembers.find((m) => m.uid === bob.user.id)).toMatchObject({
+    displayName: 'Bobby', description: 'Plays chess', avatar,
   });
-
-  // Bob's account keeps its own name and avatar.
-  expect(await bob.rpc.account.get()).toMatchObject({ displayName: 'ws-profile-bob', avatar: null });
+  await bob.rpc.account.update({ description: null });
+  expect(await bob.rpc.account.get()).toMatchObject({ displayName: 'Bobby', description: null, avatar });
 });
 
 it('limits role changes and removals to roles below the actor, and lets members but not owners leave', async () => {

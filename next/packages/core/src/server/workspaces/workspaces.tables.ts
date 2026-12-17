@@ -55,11 +55,6 @@ export const memberships = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     role: text('role').$type<MembershipRole>().notNull(),
-    /** How the member appears in this workspace, instead of their account's name and avatar. */
-    displayName: text('display_name'),
-    description: text('description'),
-    avatarType: text('avatar_type'),
-    avatarUpdatedAt: timestamp('avatar_updated_at', { withTimezone: true }),
   },
   (t) => [uniqueIndex('memberships_wid_uid_idx').on(t.wid, t.uid), index('memberships_uid_idx').on(t.uid)]
 );

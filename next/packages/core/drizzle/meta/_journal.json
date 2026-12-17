@@ -169,6 +169,13 @@
       "when": 1797531733297,
       "tag": "0023_organizations-and-follows",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797545309124,
+      "tag": "0024_user-profile",
+      "breakpoints": true
     }
   ]
 }
