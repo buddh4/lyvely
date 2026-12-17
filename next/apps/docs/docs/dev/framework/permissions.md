@@ -18,12 +18,14 @@ the permission system evaluates the role of a user in relation to a global, work
 
 | Type        | Role of the user                                                    | Configured by                          |
 |-------------|---------------------------------------------------------------------|----------------------------------------|
-| `global`    | Their global role, or `visitor` if they are not signed in.          | `globalPermissions` of the server config |
-| `workspace` | Their role in the workspace.                                        | The settings of the workspace          |
-| `content`   | Their role on the content, see [Content Permissions](#content-permissions). | The settings of the workspace |
+| `global`    | Their global role, or `visitor` if they are not signed in.          | The server configuration               |
+| `workspace` | Their role in the workspace.                                        | The workspace settings and the server configuration |
+| `content`   | Their role on the content, see [Content Permissions](#content-permissions). | The content, the workspace settings and the server configuration |
 
-A permission is granted to a role and to all roles with more privileges. If no role is configured for a permission,
-the permission system falls back to the default role of the permission definition.
+A permission is granted to a role and to all roles with more privileges. The role is taken from the first of these
+that sets one: the overrides of the content, for content permissions; the settings of the workspace, for workspace and
+content permissions; the `permissions` of the server configuration; and finally the default of the permission
+definition.
 
 Permissions are checked on the server. The web app receives the global permissions of the signed-in user, the workspace
 permissions of the user in the active workspace and the roles of the content permissions, so it can hide actions the
@@ -126,6 +128,9 @@ if (can(context, MyContentPermission)) {
 }
 ```
 
+`requireAnyPermission` requires at least one of several permissions of the same type, e.g.
+`requireAnyPermission([MyPermissionA, MyPermissionB])`. Chain `requirePermission` to require all of them.
+
 ## Global Permissions
 
 Global permissions encompass platform-wide user permissions and are associated with the following roles:
@@ -150,25 +155,26 @@ export const CreateGroupWorkspacePermission = definePermission({
 });
 ```
 
-### Configuring Global Permissions
+### Configuring Permissions
 
-The `globalPermissions` option of the server configuration grants a global permission to another role, by permission
-id. The server fails to start if an id is not a registered global permission, or the role is outside of `min` and
-`max`:
+The `permissions` option of the server configuration grants a permission of any type to another role, by permission
+id. For workspace and content permissions, it changes the default of all workspaces, which their settings can still
+override. The server fails to start if an id is not a registered permission, or the role is not a role of its type
+within `min` and `max`:
 
 ```typescript
 createLyvelyServer({
   // Other options...
   config: {
-    globalPermissions: { 'workspaces.create-group': 'admin' },
+    permissions: { 'workspaces.create-group': 'admin', 'content.write': 'author' },
   },
 });
 ```
 
 ### `useGlobalPermissions` Composable
 
-In the frontend you can make use of the `useGlobalPermissions` composable for reactive permission checks. Visitors have
-no global permissions in the web app:
+In the frontend you can make use of the `useGlobalPermissions` composable for reactive permission checks. For visitors,
+it checks the global permissions granted to `visitor`, which the web app receives with `app.config`:
 
 ```html
 <script lang="ts" setup>
@@ -229,12 +235,15 @@ roles:
 | **Visitor**      | An unauthenticated visitor.                             |
 
 The content role of a user is their workspace role, unless they have a role on the content itself that ranks higher.
-The author of a content has the role `author` on it while they are a member of the workspace, so authors rank above
-moderators on their own content, but not above admins and owners.
+While they are a member of the workspace, its managers have the role `manager`, its author `author` and its assignees
+`assignee`. These rank above moderators on that content, but not above admins and owners.
 
-:::warning
-The **Manager** and **Assignee** roles can already be configured, but are not yet assigned to any user.
-:::
+Holders of the `content.assign` permission make members managers or assignees with `content.assign` and remove them with
+`content.unassign`. The content model lists them in `meta.managerIds` and `meta.assigneeIds`:
+
+```typescript
+await client.core.content.assign({ wid, cid, uid, role: 'assignee' });
+```
 
 ### Core Content Permissions
 
@@ -244,8 +253,10 @@ The core module defines the following content permissions:
 |------------------|----------------------|-------------|
 | `content.write`  | Edit content.        | `moderator` |
 | `content.delete` | Delete content.      | `moderator` |
+| `content.assign` | Make members managers or assignees of content. | `moderator` |
+| `content.manage` | Change the permissions of one content. | `manager` |
 
-Both can be granted to roles from `manager` to `member`. For example, granting `content.write` to `author` lets only
+`content.write`, `content.delete` and `content.assign` can be granted to roles from `manager` to `member`. For example, granting `content.write` to `author` lets only
 authors edit their content, besides managers, admins and owners, while granting it to `member` lets every member edit
 all content.
 
@@ -254,10 +265,20 @@ all content.
 policies with `overridePolicy`. Reading content is not a permission: it requires a workspace role at least as
 privileged as the visibility of the content.
 
+### Content Overrides
+
+Holders of the `content.manage` permission grant a content permission to another role for one content only, with
+`content.setPermission`. These overrides take precedence over the workspace settings, are listed in
+`meta.permissions` of the content model, and `null` removes one:
+
+```typescript
+await client.core.content.setPermission({ wid, cid, permission: 'content.write', role: 'member' });
+```
+
 ### `hasContentPermission`
 
 In the frontend, `hasContentPermission` checks a content permission of the current user on a content of the active
-workspace, and `canWriteContent` checks `content.write`:
+workspace, including its managers, assignees and overrides, and `canWriteContent` checks `content.write`:
 
 ```typescript
 const editable = computed(() => hasContentPermission(props.content, ContentWritePermission));

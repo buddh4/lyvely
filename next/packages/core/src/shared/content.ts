@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { WorkspaceFeature } from './features';
 import type { WorkspacePermission } from './permissions';
-import type { WorkspaceRole } from './roles';
+import type { ContentRole, WorkspaceRole } from './roles';
 
 export const zId = z.uuid();
 
@@ -25,6 +25,12 @@ export interface ContentMeta {
   childCount: number;
   /** Position within lists sorted by hand, e.g. a calendar plan interval. */
   sortOrder: number | null;
+  /** Users with the content role `manager` on this content. */
+  managerIds: string[];
+  /** Users with the content role `assignee` on this content. */
+  assigneeIds: string[];
+  /** Roles of content permissions set for this content, which override the workspace settings. */
+  permissions: Record<string, ContentRole>;
 }
 
 /**

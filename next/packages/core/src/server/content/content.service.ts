@@ -9,8 +9,10 @@ import {
   canSee,
   roleLevel,
   roleOfLevel,
+  isGrantable,
   type ContentChangeAction,
   type ContentModel,
+  type ContentRole,
   TagsManagePermission,
   type ContentTypeDefinition,
   type WorkspaceRole,
@@ -24,6 +26,7 @@ import {
   type ContentEventPayload,
 } from './content.events';
 import { content, type ContentRow } from './content.tables';
+import { memberships } from '../workspaces/workspaces.tables';
 import { resolveTagIds } from '../tags/tags.service';
 import { can } from '../rpc/procedures';
 
@@ -50,6 +53,9 @@ export function toContentModel<TType extends string = string, TConfig = unknown,
       archived: !!row.archivedAt,
       childCount: row.childCount,
       sortOrder: row.sortOrder,
+      managerIds: row.managerIds,
+      assigneeIds: row.assigneeIds,
+      permissions: row.permissions,
     },
     tagIds: row.tagIds,
     config: row.config as TConfig,
@@ -258,6 +264,9 @@ export async function setContentParts<TType extends string, TConfig, TState>(
     state: TState;
     tagIds: string[];
     archivedAt: Date | null;
+    managerIds: string[];
+    assigneeIds: string[];
+    permissions: Record<string, ContentRole>;
   }>
 ): Promise<ContentModel<TType, TConfig, TState>> {
   const [updated] = await context.db.update(content).set(changes).where(eq(content.id, row.id)).returning();
@@ -302,3 +311,41 @@ async function afterWrite(context: WriteContext, action: ContentChangeAction, ro
   const model = toContentModel(row);
   await context.platform.events.emit(events[action], { db: context.db, model, actor: context.user });
 }
+
+export type ContentRoleAssignment = 'manager' | 'assignee';
+
+/** Makes a member of the workspace a manager or assignee of content, or ends it. */
+export async function setContentRelation(
+  context: WriteContext,
+  row: ContentRow,
+  uid: string,
+  relation: ContentRoleAssignment,
+  assigned: boolean
+): Promise<Result<ContentModel, 'not_member'>> {
+  const [membership] = await context.db
+    .select({ uid: memberships.uid })
+    .from(memberships)
+    .where(and(eq(memberships.wid, row.wid), eq(memberships.uid, uid)))
+    .limit(1);
+  if (assigned && !membership) return fail('not_member');
+
+  const key = relation === 'manager' ? 'managerIds' : 'assigneeIds';
+  const ids = row[key].filter((id) => id !== uid);
+  return ok(await setContentParts(context, row, { [key]: assigned ? [...ids, uid] : ids }));
+}
+
+/** Sets the role of a content permission for this content only, or removes it with `null`. */
+export async function setContentPermission(
+  context: WriteContext,
+  row: ContentRow,
+  permissionId: string,
+  role: ContentRole | null
+): Promise<Result<ContentModel, 'unknown_permission' | 'invalid_role'>> {
+  const permission = context.platform.getPermission(permissionId);
+  if (permission?.type !== 'content') return fail('unknown_permission');
+  if (role && !isGrantable(permission, role)) return fail('invalid_role');
+
+  const { [permission.id]: _previous, ...others } = row.permissions;
+  return ok(await setContentParts(context, row, { permissions: role ? { ...others, [permission.id]: role } : others }));
+}
+

@@ -140,8 +140,11 @@ const configSchema = z.object({
         .prefault({}),
     })
     .prefault({}),
-  /** Changes the role a global permission is granted to, by permission id. */
-  globalPermissions: z.record(z.string(), z.enum(['admin', 'moderator', 'user', 'visitor'])).default({}),
+  /**
+   * Changes the role a permission of any type is granted to, by permission id. Workspace settings still override it
+   * for workspace and content permissions.
+   */
+  permissions: z.record(z.string(), z.string()).default({}),
   /** Configuration per module id, validated against each module's `config` schema. */
   modules: z.record(z.string(), z.unknown()).default({}),
 });

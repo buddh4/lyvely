@@ -8,7 +8,7 @@ export const PERMISSION_ROLES = {
 } as const;
 
 /**
- * - `global`: on the whole platform, by the user's global role; `config.globalPermissions` can change its role
+ * - `global`: on the whole platform, by the user's global role; `config.permissions` can change its role
  * - `workspace`: in a workspace, by the user's role in it; the workspace settings can change its role
  * - `content`: on a content, by the user's content role, see `contentRole`; the workspace settings can change its role
  */

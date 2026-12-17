@@ -36,7 +36,8 @@ const input: LiveSubscription<'content'> = { entity: 'content', scope: 'workspac
 function model(id: string, text = id): ContentModel {
   return { id, wid, oid: null, type: 'message', content: { title: null, text }, tagIds: [], config: {}, state: {},
     meta: { createdBy: 'user', createdAs: { type: 'user', authorId: 'user' }, createdAt: new Date(), updatedAt: new Date(),
-      parentId: null, streamSort: 0, visibility: 3, archived: false, childCount: 0, sortOrder: null } };
+      parentId: null, streamSort: 0, visibility: 3, archived: false, childCount: 0, sortOrder: null,
+      managerIds: [], assigneeIds: [], permissions: {} } };
 }
 
 let streams: Array<{ stream: Stream; signal: AbortSignal }>;

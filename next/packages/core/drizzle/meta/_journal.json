@@ -148,6 +148,20 @@
       "when": 1797529691653,
       "tag": "0020_disabled-users",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797530437954,
+      "tag": "0021_content-manage-permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797530516032,
+      "tag": "0022_content-roles",
+      "breakpoints": true
     }
   ]
 }

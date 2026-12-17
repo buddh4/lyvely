@@ -80,6 +80,44 @@
     "titles": {
       "add-workspace": "Workspace hinzufügen"
     },
-    "archived": "Dieser Workspace ist archiviert. Seine Inhalte können angesehen, aber nicht geändert werden."
+    "archived": "Dieser Workspace ist archiviert. Seine Inhalte können angesehen, aber nicht geändert werden.",
+    "permissions": {
+      "content_write": {
+        "name": "Inhalte bearbeiten",
+        "description": "Erlaubt Benutzern, Inhalte des Workspaces zu bearbeiten."
+      },
+      "content_delete": {
+        "name": "Inhalte löschen",
+        "description": "Erlaubt Benutzern, Inhalte des Workspaces zu löschen."
+      },
+      "members_manage": {
+        "name": "Mitglieder verwalten",
+        "description": "Erlaubt Benutzern, Mitglieder hinzuzufügen und ihre Rollen zu ändern."
+      },
+      "settings_manage": {
+        "name": "Einstellungen verwalten",
+        "description": "Erlaubt Benutzern, Einstellungen, Berechtigungen und Features des Workspaces zu ändern."
+      },
+      "tags_manage": {
+        "name": "Tags verwalten",
+        "description": "Erlaubt Benutzern, Tags zu erstellen, umzubenennen und zu archivieren."
+      },
+      "create_group": {
+        "name": "Gruppen erstellen",
+        "description": "Erlaubt Benutzern, Gruppen-Workspaces zu erstellen."
+      },
+      "users_manage": {
+        "name": "Benutzer verwalten",
+        "description": "Erlaubt Benutzern, die Rollen anderer Benutzer zu ändern und ihre Konten zu deaktivieren."
+      },
+      "content_assign": {
+        "name": "Inhalte zuweisen",
+        "description": "Erlaubt Benutzern, Mitglieder zu Verwaltern oder Zuständigen von Inhalten zu machen."
+      },
+      "content_manage": {
+        "name": "Inhaltsberechtigungen verwalten",
+        "description": "Erlaubt Benutzern, die Berechtigungen eines einzelnen Inhalts zu ändern."
+      }
+    }
   }
 }

@@ -109,6 +109,44 @@
     "intro": {
       "private_first": "Great job! You've  successfully created your first private workspace. In the stream section, you can easily jot down notes, links, and other types of content. When you click on a content entry, you'll be able to view more details and even create sub-entries for more organization and clarity."
     },
-    "archived": "This workspace is archived. Its content can be viewed but not changed."
+    "archived": "This workspace is archived. Its content can be viewed but not changed.",
+    "permissions": {
+      "content_write": {
+        "name": "Edit content",
+        "description": "Allows users to edit content of the workspace."
+      },
+      "content_delete": {
+        "name": "Delete content",
+        "description": "Allows users to delete content of the workspace."
+      },
+      "members_manage": {
+        "name": "Manage members",
+        "description": "Allows users to add members and change their roles."
+      },
+      "settings_manage": {
+        "name": "Manage settings",
+        "description": "Allows users to change the settings, permissions and features of the workspace."
+      },
+      "tags_manage": {
+        "name": "Manage tags",
+        "description": "Allows users to create, rename and archive tags."
+      },
+      "create_group": {
+        "name": "Create groups",
+        "description": "Allows users to create group workspaces."
+      },
+      "users_manage": {
+        "name": "Manage users",
+        "description": "Allows users to change the roles of other users and disable their accounts."
+      },
+      "content_assign": {
+        "name": "Assign content",
+        "description": "Allows users to make members managers or assignees of content."
+      },
+      "content_manage": {
+        "name": "Manage content permissions",
+        "description": "Allows users to change the permissions of a single content."
+      }
+    }
   }
 }

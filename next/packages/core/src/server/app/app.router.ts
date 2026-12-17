@@ -10,6 +10,11 @@ export const appRouter = {
       .listFeatures('global')
       .filter((feature) => platform.isFeatureEnabled(feature))
       .map((feature) => feature.id);
-    return { appName, docUrl, contactMail, registrationMode, visitors, features };
+    /** Ids of the global permissions of visitors, who have no account to carry them. */
+    const visitorPermissions = platform
+      .listPermissions('global')
+      .filter((permission) => platform.hasPermission(permission, 'visitor'))
+      .map((permission) => permission.id);
+    return { appName, docUrl, contactMail, registrationMode, visitors, features, visitorPermissions };
   }),
 };

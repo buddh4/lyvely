@@ -21,6 +21,11 @@ import { createLogger, type Logger } from './logger';
 import { TokenService } from '../auth/tokens';
 import type { Policy, PolicyOverride } from './policies';
 
+/** Roles of content permissions set on one content, by permission id. */
+export interface ContentPermissionOverrides {
+  permissions?: Record<string, string> | null;
+}
+
 /** What feature checks need of a workspace. */
 export interface FeatureScope {
   type: WorkspaceType;
@@ -109,12 +114,12 @@ export class LyvelyPlatform {
     }
     this.workspaceFeatureLists = mergeWorkspaceFeatureLists(config.features.workspaces);
     errors.push(...this.validateFeatureConfig());
-    for (const [id, role] of Object.entries(config.globalPermissions)) {
+    for (const [id, role] of Object.entries(config.permissions)) {
       const permission = this.permissions.get(id);
-      if (permission?.type !== 'global') {
-        errors.push(`globalPermissions.${id}: not a global permission of an installed module`);
+      if (!permission) {
+        errors.push(`permissions.${id}: not a permission of an installed module`);
       } else if (!isGrantable(permission, role)) {
-        errors.push(`globalPermissions.${id}: can't be granted to ${role}`);
+        errors.push(`permissions.${id}: can't be granted to ${role}`);
       }
     }
     if (errors.length) throw new Error(`Invalid configuration:\n${errors.join('\n')}`);
@@ -131,22 +136,32 @@ export class LyvelyPlatform {
   }
 
   /**
-   * The least privileged role granted `permission`: for global permissions from `config.globalPermissions`, for
-   * workspace and content permissions from the settings of the workspace, and otherwise its default.
+   * The least privileged role granted `permission`, from the first of these that grants it to a valid role: the
+   * overrides of a content, for content permissions; the workspace settings, for workspace and content permissions;
+   * `config.permissions`; and the permission's default.
    */
-  permissionRole<T extends PermissionType>(permission: Permission<T>, settings?: WorkspaceSettings): PermissionRole<T> {
+  permissionRole<T extends PermissionType>(
+    permission: Permission<T>,
+    settings?: WorkspaceSettings,
+    content?: ContentPermissionOverrides
+  ): PermissionRole<T> {
     const p = permission as Permission;
-    const configured = p.type === 'global' ? this.config.globalPermissions[p.id] : settings?.permissions?.[p.id];
-    return (configured && isGrantable(p, configured) ? configured : p.default) as PermissionRole<T>;
+    const configured = [
+      p.type === 'content' ? content?.permissions?.[p.id] : undefined,
+      p.type === 'global' ? undefined : settings?.permissions?.[p.id],
+      this.config.permissions[p.id],
+    ].find((role) => role && isGrantable(p, role));
+    return (configured ?? p.default) as PermissionRole<T>;
   }
 
   /** Whether `role`, a role of the permission's type, has `permission`. Use `can` in procedures. */
   hasPermission<T extends PermissionType>(
     permission: Permission<T>,
     role: PermissionRole<T>,
-    settings?: WorkspaceSettings
+    settings?: WorkspaceSettings,
+    content?: ContentPermissionOverrides
   ): boolean {
-    return hasPermissionRole(permission.type, role, this.permissionRole(permission, settings));
+    return hasPermissionRole(permission.type, role, this.permissionRole(permission, settings, content));
   }
 
   getFeature(id: string): Feature | undefined {

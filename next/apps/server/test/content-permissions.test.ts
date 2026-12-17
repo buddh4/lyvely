@@ -43,6 +43,8 @@ it('lets a workspace grant content permissions to another content role, within t
   expect((await dave.rpc.workspaces.get({ wid })).contentPermissions).toEqual({
     'content.write': 'moderator',
     'content.delete': 'moderator',
+    'content.assign': 'moderator',
+    'content.manage': 'manager',
   });
 
   await alice.rpc.workspaces.setPermission({ wid, permission: 'content.write', role: 'member' });
@@ -85,4 +87,51 @@ it('lists content permissions with their content roles in the workspace settings
   );
   expect(permissions.find(({ id }) => id === 'messages.create')).toMatchObject({ type: 'workspace' });
   expect(permissions.some(({ id }) => id === 'workspaces.create-group')).toBe(false);
+});
+
+it('gives managers and assignees their content roles', async () => {
+  const { alice, bob, carol, dave, wid, cid } = await setUp('cperm-assign');
+  await expect(dave.rpc.content.assign({ wid, cid, uid: dave.user.id, role: 'assignee' })).rejects.toMatchObject({
+    code: 'FORBIDDEN',
+  });
+
+  // Assignees rank above moderators, so they may edit by default.
+  const assigned = await carol.rpc.content.assign({ wid, cid, uid: dave.user.id, role: 'assignee' });
+  expect(assigned.meta.assigneeIds).toEqual([dave.user.id]);
+  await dave.rpc.messages.update({ wid, cid, data: { text: 'by dave' } });
+  await expect(dave.rpc.content.setPermission({ wid, cid, permission: 'content.write', role: 'author' })).rejects.toMatchObject({
+    code: 'FORBIDDEN',
+  });
+
+  await alice.rpc.content.assign({ wid, cid, uid: dave.user.id, role: 'manager' });
+  await dave.rpc.content.setPermission({ wid, cid, permission: 'content.write', role: 'author' });
+  await expect(carol.rpc.messages.update({ wid, cid, data: { text: 'by carol' } })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  await bob.rpc.messages.update({ wid, cid, data: { text: 'by bob' } });
+
+  const outsider = await signUp(server.baseUrl, 'cperm-assign-outsider');
+  await expect(alice.rpc.content.assign({ wid, cid, uid: outsider.user.id, role: 'assignee' })).rejects.toMatchObject({
+    code: 'BAD_REQUEST',
+  });
+  expect((await alice.rpc.content.unassign({ wid, cid, uid: dave.user.id, role: 'manager' })).meta.managerIds).toEqual([]);
+});
+
+it('overrides content permissions for one content only', async () => {
+  const { alice, dave, wid, cid } = await setUp('cperm-override');
+  const other = await alice.rpc.messages.create({ wid, data: { text: 'by alice' } });
+
+  const overridden = await alice.rpc.content.setPermission({ wid, cid, permission: 'content.write', role: 'member' });
+  expect(overridden.meta.permissions).toEqual({ 'content.write': 'member' });
+  await dave.rpc.messages.update({ wid, cid, data: { text: 'by dave' } });
+  await expect(dave.rpc.messages.update({ wid, cid: other.id, data: { text: 'by dave' } })).rejects.toMatchObject({
+    code: 'FORBIDDEN',
+  });
+
+  for (const [permission, role, code] of [
+    ['messages.create', 'member', 'NOT_FOUND'],
+    ['content.write', 'owner', 'BAD_REQUEST'],
+  ] as const) {
+    await expect(alice.rpc.content.setPermission({ wid, cid, permission, role })).rejects.toMatchObject({ code });
+  }
+  expect((await alice.rpc.content.setPermission({ wid, cid, permission: 'content.write', role: null })).meta.permissions).toEqual({});
+  await expect(dave.rpc.messages.update({ wid, cid, data: { text: 'again' } })).rejects.toMatchObject({ code: 'FORBIDDEN' });
 });

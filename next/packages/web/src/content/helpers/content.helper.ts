@@ -11,15 +11,21 @@ export function getContentTitle({ content }: ContentModel) {
 }
 
 /**
- * Whether the viewer has a content permission on `content`, by the roles the server sent with the active workspace.
- * The server decides on every request, so a project that overrides a content policy may see actions it rejects.
+ * Whether the viewer has a content permission on `content`, by the roles the server sent with the active workspace and
+ * the content's own overrides. The server decides on every request, so a project that overrides a content policy may see actions it rejects.
  */
 export function hasContentPermission(content: ContentModel, permission: ContentPermission) {
   const { workspace } = useWorkspaceStore();
   const required = workspace?.contentPermissions[permission.id];
   if (!workspace || workspace.archived || !required) return false;
-  const isAuthor = content.meta.createdBy === useAuthStore().user?.id;
-  return hasPermissionRole('content', contentRole(workspace.role, isAuthor), required);
+  const uid = useAuthStore().user?.id ?? '';
+  const relations = {
+    manager: content.meta.managerIds.includes(uid),
+    author: content.meta.createdBy === uid,
+    assignee: content.meta.assigneeIds.includes(uid),
+  };
+  const role = content.meta.permissions[permission.id] ?? required;
+  return hasPermissionRole('content', contentRole(workspace.role, relations), role);
 }
 
 /** Whether to offer editing, by the default `ContentWritePolicy`. */

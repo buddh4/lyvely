@@ -76,8 +76,14 @@ export function can(context: SessionContext & Partial<ContentContext>, permissio
     case 'content':
       if (!workspace || !role || !content) throw new Error(`Content permission ${permission.id} checked without a content`);
       if (workspace.archivedAt) return false;
-      const isAuthor = !!user && content.createdBy === user.id;
-      return platform.hasPermission(permission, contentRole(role, isAuthor), workspace.settings);
+      const relations = user
+        ? {
+            manager: content.managerIds.includes(user.id),
+            author: content.createdBy === user.id,
+            assignee: content.assigneeIds.includes(user.id),
+          }
+        : {};
+      return platform.hasPermission(permission, contentRole(role, relations), workspace.settings, content);
   }
 }
 
@@ -101,6 +107,26 @@ export function requirePermission(permission: WorkspacePermission): PermissionMi
 export function requirePermission(permission: ContentPermission): PermissionMiddleware<ContentContext>;
 export function requirePermission(permission: Permission) {
   return permissionCheck(permission);
+}
+
+function anyPermissionCheck<TContext extends SessionContext>(permissions: Permission[]) {
+  return os.$context<TContext>().middleware(({ context, next }) => {
+    const granted = permissions.some((permission) =>
+      can(context as SessionContext & Partial<ContentContext>, permission as GlobalPermission)
+    );
+    if (!granted) {
+      throw new ORPCError('FORBIDDEN', { message: `Missing one of the permissions ${permissions.map((p) => p.id).join(', ')}` });
+    }
+    return next();
+  });
+}
+
+/** Requires at least one of several permissions of the same type, see `requirePermission`. */
+export function requireAnyPermission(permissions: GlobalPermission[]): PermissionMiddleware<SessionContext>;
+export function requireAnyPermission(permissions: WorkspacePermission[]): PermissionMiddleware<WorkspaceContext>;
+export function requireAnyPermission(permissions: ContentPermission[]): PermissionMiddleware<ContentContext>;
+export function requireAnyPermission(permissions: Permission[]) {
+  return anyPermissionCheck(permissions);
 }
 
 function featureCheck<TContext extends SessionContext>(feature: GlobalFeature | WorkspaceFeature | undefined) {
