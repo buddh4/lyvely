@@ -1,6 +1,7 @@
 import { createDatabase, type Database } from '../db/database';
 import { migrationsTable } from '../db/migrations';
 import type { MailTransport } from '../mail/mailer';
+import type { Logger } from '../platform/logger';
 import type { FileStorage } from '../storage/file-storage';
 import { mountModules, type AnyLyvelyModule, type ModuleRouters } from '../modules/define-module';
 import { resolveConfig, type LyvelyConfig, type LyvelyEnv } from '../platform/config';
@@ -26,6 +27,8 @@ export interface LyvelyServerOptions<TModules extends readonly AnyLyvelyModule[]
   mailTransport?: MailTransport;
   /** Stores uploaded files instead of `config.storage.dir`, e.g. in object storage. */
   storage?: FileStorage;
+  /** A pino logger to use instead of one created from `config.log`. */
+  logger?: Logger;
   /** The environment to read from. Defaults to `process.env`. */
   env?: LyvelyEnv;
 }
@@ -45,7 +48,14 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
     ...mountModules(options.modules, [coreModule.id, ...Object.keys(coreRouter)]),
   };
   const modules: AnyLyvelyModule[] = [coreModule, ...options.modules];
-  const platform = new LyvelyPlatform(resolveConfig(options.config, env), modules, options.policies, options.mailTransport, options.storage);
+  const platform = new LyvelyPlatform(
+    resolveConfig(options.config, env),
+    modules,
+    options.policies,
+    options.mailTransport,
+    options.storage,
+    options.logger
+  );
   return {
     router,
     platform,
@@ -76,7 +86,7 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
           stop
         };
       } catch (error) {
-        stop().catch(e => console.error(e));
+        stop().catch((e) => platform.log.error({ err: e }, 'Stopping after a failed start failed'));
         throw error;
       }
     },

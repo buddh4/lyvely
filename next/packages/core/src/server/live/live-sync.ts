@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import { DEFAULT_LIVE_KEYS, matchesDNF, type EntityDNF, type LiveModel, type LiveSyncMessage } from '@/shared';
 import type { Db } from '../db/database';
+import type { Logger } from '../platform/logger';
 import {
   LiveEntity,
   type LiveAccessValues,
@@ -97,6 +98,8 @@ export class LiveSession {
  * server doesn't know which rows a client holds, so removes may reach subscriptions that don't hold the row.
  */
 export class LiveSync {
+  constructor(readonly log: Logger) {}
+
   private readonly entities = new Map<string, LiveEntity>();
   private readonly sessions = new Map<string, LiveSession>();
   /** Subscriptions by entity and partition; `*` holds unpartitioned ones. */
@@ -354,7 +357,7 @@ export class LiveSync {
       const code = error instanceof ORPCError ? error.code : 'INTERNAL_SERVER_ERROR';
       session.push({ kind: 'sync.closed', key, code, message: error instanceof Error ? error.message : undefined });
       if (!(error instanceof ORPCError)) {
-        console.error(`Live subscription ${key} failed`, error);
+        this.log.error({ err: error }, `Live subscription ${key} failed`);
       }
     }
   }

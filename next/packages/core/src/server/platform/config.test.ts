@@ -64,4 +64,19 @@ describe('resolveConfig', () => {
   it('rejects invalid environment values', () => {
     expect(() => resolveConfig({}, { LYVELY_REGISTRATION_MODE: 'open' })).toThrow('registrationMode');
   });
+
+  it('reads http and log settings from the environment', () => {
+    expect(resolveConfig({}, { LYVELY_TRUST_PROXY: '2' }).http.trustProxy).toBe(2);
+    expect(resolveConfig({}, { LYVELY_TRUST_PROXY: 'true' }).http.trustProxy).toBe(true);
+    expect(() => resolveConfig({}, { LYVELY_TRUST_PROXY: 'yes' })).toThrow('trustProxy');
+    expect(resolveConfig({}, { LYVELY_LOG_LEVEL: 'warn' }).log.level).toBe('warn');
+    expect(resolveConfig({}, { LYVELY_TLS_CERT: 'c.pem', LYVELY_TLS_KEY: 'k.pem' }).http.tls).toEqual({ cert: 'c.pem', key: 'k.pem' });
+  });
+
+  it('logs nothing in tests and sends HSTS only in production', () => {
+    expect(resolveConfig({}, { NODE_ENV: 'test' }).log).toEqual({ level: 'silent', pretty: false });
+    expect(resolveConfig({}, {}).log).toEqual({ level: 'debug', pretty: true });
+    expect(resolveConfig({}, {}).http.hsts.maxAge).toBe(0);
+    expect(resolveConfig({ auth: { jwtSecret } }, { NODE_ENV: 'production' }).http.hsts.maxAge).toBe(15_552_000);
+  });
 });

@@ -25,9 +25,9 @@ export async function watchEntityChanges(database: Database, sync: LiveSync): Pr
         await task();
       }
     }).catch((error) => {
-      console.error('Database entity notification processing failed; reloading subscribers', error);
+      sync.log.error({ err: error }, 'Database entity notification processing failed; reloading subscribers');
       if (!stopped) {
-        pending = sync.resync().catch((resyncError) => console.error('Live resync failed', resyncError));
+        pending = sync.resync().catch((resyncError) => sync.log.error({ err: resyncError }, 'Live resync failed'));
       }
     });
   }

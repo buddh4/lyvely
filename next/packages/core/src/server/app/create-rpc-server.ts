@@ -1,19 +1,23 @@
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import type { IncomingHttpHeaders, Server } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { join, resolve, sep } from 'node:path';
-import { createAdaptorServer } from '@hono/node-server';
+import { createAdaptorServer, type HttpBindings } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { ORPCError, onError, type Router } from '@orpc/server';
 import { RPCHandler as FetchRPCHandler } from '@orpc/server/fetch';
 import { ResponseHeadersPlugin, SimpleCsrfProtectionHandlerPlugin } from '@orpc/server/plugins';
 import { RPCHandler as WsRPCHandler } from '@orpc/server/ws';
 import { Hono, type Context } from 'hono';
+import { compress } from 'hono/compress';
 import { cors } from 'hono/cors';
 import { secureHeaders } from 'hono/secure-headers';
+import { COMPRESSIBLE_CONTENT_TYPE_REGEX } from 'hono/utils/compress';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Db } from '../db/database';
 import { getAvatar } from '../avatars/avatars.service';
+import type { ResolvedConfig } from '../platform/config';
 import type { LyvelyPlatform } from '../platform/platform';
 import type { BaseContext } from '../rpc/context';
 
@@ -33,22 +37,58 @@ const HEARTBEAT_MS = 30_000;
  * only the transport.
  */
 export function createRpcServer({ router, db, platform, staticRoot }: RpcServerOptions) {
+  const { http } = platform.config;
+  const logUnexpectedError = (error: unknown) => {
+    if (error instanceof ORPCError && (error.defined || error.status < 500)) return;
+    platform.log.error({ err: error }, 'Procedure failed');
+  };
   const httpHandler = new FetchRPCHandler(router, {
     plugins: [new ResponseHeadersPlugin(), new SimpleCsrfProtectionHandlerPlugin()],
     clientInterceptors: [onError(logUnexpectedError)],
   });
   const wsHandler = new WsRPCHandler(router, { clientInterceptors: [onError(logUnexpectedError)] });
 
-  const context = (reqHeaders: Headers): BaseContext => ({ db, platform, reqHeaders });
+  const context = (reqHeaders: Headers, clientIp: string | undefined): BaseContext => ({
+    db,
+    platform,
+    reqHeaders,
+    clientIp,
+  });
 
-  const app = new Hono();
-  // HSTS is left to the HTTPS proxy, which knows whether it may apply to the domain.
+  const app = new Hono<{ Bindings: HttpBindings }>();
+  const clientIpOf = (c: Context<{ Bindings: HttpBindings }>) =>
+    resolveClientIp(c.env.incoming.socket.remoteAddress, c.req.header('x-forwarded-for'), http.trustProxy);
+
+  app.use('*', async (c, next) => {
+    const started = performance.now();
+    await next();
+    if (c.req.path === '/health') return;
+    platform.log.info(
+      {
+        method: c.req.method,
+        path: c.req.path,
+        status: c.res.status,
+        ms: Math.round(performance.now() - started),
+        ip: clientIpOf(c),
+      },
+      'request'
+    );
+  });
+  if (http.compression) {
+    // Event streams must reach clients right away, which a compressing stream would delay.
+    app.use(
+      '*',
+      compress({
+        contentTypeFilter: (type) => COMPRESSIBLE_CONTENT_TYPE_REGEX.test(type) && !type.startsWith('text/event-stream'),
+      })
+    );
+  }
   app.use(
     '*',
     secureHeaders({
-      strictTransportSecurity: false,
+      strictTransportSecurity: hstsHeader(http.hsts),
       xFrameOptions: 'DENY',
-      contentSecurityPolicy: { frameAncestors: ["'none'"] },
+      contentSecurityPolicy: http.contentSecurityPolicy || undefined,
     })
   );
   app.get('/health', (c) => c.json({ ok: true }));
@@ -76,7 +116,7 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
   app.use('/rpc/*', async (c, next) => {
     const { matched, response } = await httpHandler.handle(c.req.raw, {
       prefix: '/rpc',
-      context: context(c.req.raw.headers),
+      context: context(c.req.raw.headers, clientIpOf(c)),
     });
     if (matched) return response;
     await next();
@@ -85,7 +125,15 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
     serveWebApp(app, staticRoot);
   }
 
-  const server = createAdaptorServer({ fetch: app.fetch }) as Server;
+  const server = (
+    http.tls
+      ? createAdaptorServer({
+          fetch: app.fetch,
+          createServer: createHttpsServer,
+          serverOptions: { cert: readFileSync(http.tls.cert), key: readFileSync(http.tls.key) },
+        })
+      : createAdaptorServer({ fetch: app.fetch })
+  ) as Server;
   const wss = new WebSocketServer({ noServer: true });
   const alive = new WeakSet<WebSocket>();
   const wsOrigins = [...platform.config.allowedOrigins, ...(corsConfig?.origin ?? [])];
@@ -101,7 +149,8 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
     wss.handleUpgrade(req, socket, head, (ws) => {
       alive.add(ws);
       ws.on('pong', () => alive.add(ws));
-      void wsHandler.upgrade(ws, { context: context(toHeaders(req.headers)) });
+      const clientIp = resolveClientIp(req.socket.remoteAddress, req.headers['x-forwarded-for'], http.trustProxy);
+      void wsHandler.upgrade(ws, { context: context(toHeaders(req.headers), clientIp) });
     });
   });
 
@@ -140,12 +189,12 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
  * users right away. A missing asset stays a 404, otherwise an outdated page would receive HTML instead of a script.
  * Dotfiles and symlinks leading out of `staticRoot` are never served, in case they end up in the folder by accident.
  */
-function serveWebApp(app: Hono, staticRoot: string) {
+function serveWebApp(app: Hono<{ Bindings: HttpBindings }>, staticRoot: string) {
   const root = resolve(staticRoot);
   if (!existsSync(join(root, 'index.html'))) throw new Error(`No index.html found in staticRoot "${root}"`);
 
   const assets = join(root, 'assets') + sep;
-  const onFound = (path: string, c: Context) => {
+  const onFound = (path: string, c: Context<{ Bindings: HttpBindings }>) => {
     c.header('Cache-Control', path.startsWith(assets) ? 'public, max-age=31536000, immutable' : 'no-cache');
   };
 
@@ -185,7 +234,27 @@ function toHeaders(headers: IncomingHttpHeaders): Headers {
   return result;
 }
 
-function logUnexpectedError(error: unknown) {
-  if (error instanceof ORPCError && (error.defined || error.status < 500)) return;
-  console.error(error);
+/**
+ * The client's address. With `trustProxy`, it is read from `X-Forwarded-For`: `true` takes its first entry, a
+ * number skips that many proxies from the end of the chain, where the server's own peer is the last proxy.
+ */
+export function resolveClientIp(
+  remote: string | undefined,
+  forwardedFor: string | string[] | undefined,
+  trustProxy: boolean | number
+): string | undefined {
+  const header = Array.isArray(forwardedFor) ? forwardedFor.join(',') : forwardedFor;
+  if (!trustProxy || !header) return remote;
+  const chain = header
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (trustProxy === true) return chain[0] ?? remote;
+  const hops = [remote, ...chain.reverse()];
+  return hops[Math.min(trustProxy, hops.length - 1)];
+}
+
+function hstsHeader({ maxAge, includeSubDomains, preload }: ResolvedConfig['http']['hsts']): string | false {
+  if (!maxAge) return false;
+  return [`max-age=${maxAge}`, includeSubDomains && 'includeSubDomains', preload && 'preload'].filter(Boolean).join('; ');
 }

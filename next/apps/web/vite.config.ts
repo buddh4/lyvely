@@ -6,6 +6,8 @@ const api = process.env.LYVELY_API ?? 'http://localhost:8080';
 
 export default defineConfig({
   plugins: [vue()],
+  // vue-i18n compiles messages without `eval`, so the server's Content Security Policy needs no `unsafe-eval`.
+  define: { __INTLIFY_JIT_COMPILATION__: true },
   resolve: {
     // class-validator pulls in libphonenumber-js; v1 replaced it with a stub to keep the bundle small.
     alias: [

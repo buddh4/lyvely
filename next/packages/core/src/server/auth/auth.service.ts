@@ -123,7 +123,7 @@ export async function sendPasswordReset(db: Db, platform: LyvelyPlatform, email:
       subject: `Reset your ${appName} password`,
       text: `Open this link to choose a new password. It expires in 15 minutes.\n\n${link}`,
     })
-    .catch((error) => console.error(error));
+    .catch((error) => platform.log.error({ err: error }, 'Password reset mail failed'));
 }
 
 /** Sets a new password. Receiving the link also proves the user owns the email. */

@@ -1,3 +1,5 @@
+import type { Logger } from './logger';
+
 /** A typed server-side event. Define it once and import it wherever it is emitted or handled. */
 export interface EventDefinition<TPayload> {
   id: string;
@@ -15,6 +17,8 @@ type Handler<TPayload> = (payload: TPayload) => void | Promise<void>;
 export class EventBus {
   private readonly handlers = new Map<string, Handler<any>[]>();
 
+  constructor(private readonly log: Logger) {}
+
   on<TPayload>(event: EventDefinition<TPayload>, handler: Handler<TPayload>): () => void {
     const handlers = this.handlers.get(event.id) ?? [];
     handlers.push(handler);
@@ -28,7 +32,7 @@ export class EventBus {
     const results = await Promise.allSettled(handlers.map((handler) => handler(payload)));
     for (const result of results) {
       if (result.status === 'rejected') {
-        console.error(`Handler of "${event.id}" failed`, result.reason);
+        this.log.error({ err: result.reason }, `Handler of "${event.id}" failed`);
       }
     }
   }

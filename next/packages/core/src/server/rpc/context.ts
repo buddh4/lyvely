@@ -9,6 +9,8 @@ export interface BaseContext {
   reqHeaders: Headers;
   /** Only present for HTTP requests; WebSocket calls cannot set cookies. */
   resHeaders?: Headers;
+  /** Address of the client, from `X-Forwarded-For` if `http.trustProxy` allows it. */
+  clientIp?: string;
 }
 
 export interface SessionUser {

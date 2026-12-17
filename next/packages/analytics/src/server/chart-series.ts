@@ -45,7 +45,7 @@ export async function loadChartSeries(
       try {
         return await loader(config, context);
       } catch (e) {
-        console.error(`Failed to load chart series ${config.type}`, e);
+        context.platform.log.error({ err: e }, `Failed to load chart series ${config.type}`);
         return failed('load_failed');
       }
     })

@@ -17,6 +17,7 @@ import type { ResolvedConfig, WorkspaceFeatureConfig } from './config';
 import { Mailer, type MailTransport } from '../mail/mailer';
 import { LocalFileStorage, type FileStorage } from '../storage/file-storage';
 import { EventBus } from './events';
+import { createLogger, type Logger } from './logger';
 import type { Policy, PolicyOverride } from './policies';
 
 /** What feature checks need of a workspace. */
@@ -40,10 +41,11 @@ const FEATURE_LIST_OPPOSITES = [
  * Registries and services shared by all modules, available in every procedure as `context.platform`.
  */
 export class LyvelyPlatform {
-  readonly events = new EventBus();
+  readonly log: Logger;
+  readonly events: EventBus;
   readonly live = new LiveBus();
   /** Entity subscriptions of connected clients. */
-  readonly liveSync = new LiveSync();
+  readonly liveSync: LiveSync;
   readonly mail: Mailer;
   readonly storage: FileStorage;
   readonly modules: readonly AnyLyvelyModule[];
@@ -60,8 +62,12 @@ export class LyvelyPlatform {
     modules: readonly AnyLyvelyModule[],
     policyOverrides: readonly PolicyOverride[] = [],
     mailTransport?: MailTransport,
-    storage?: FileStorage
+    storage?: FileStorage,
+    logger?: Logger
   ) {
+    this.log = logger ?? createLogger(config.log);
+    this.events = new EventBus(this.log);
+    this.liveSync = new LiveSync(this.log);
     this.mail = new Mailer(config.mail, mailTransport);
     this.storage = storage ?? new LocalFileStorage(config.storage.dir);
     this.modules = modules;

@@ -47,6 +47,7 @@ The values above are placeholders. In a real project, leave out `jwtSecret` and 
 | `database` | A PostgreSQL connection URL, or an existing `Database` instance. (default: `DATABASE_URL`) |
 | `policies` | Optional replacements for registered policies, created with `overridePolicy`.         |
 | `staticRoot` | Folder of a built web app to serve, see [Serving the web app](#serving-the-web-app). (default: `LYVELY_STATIC_ROOT`) |
+| `logger`   | A [pino](https://getpino.io) logger to use instead of one created from `config.log`.  |
 | `env`      | The environment to read from. (default: `process.env`)                                |
 
 The application merges its configuration in the following order:
@@ -54,6 +55,9 @@ The application merges its configuration in the following order:
 1. Default configuration, which is stricter if `NODE_ENV` is set to `production`.
 2. Environment variables, such as `LYVELY_JWT_SECRET`.
 3. Configuration object provided by the `config` option.
+
+For example, `contactMail` (env: `LYVELY_CONTACT_MAIL`) sets the support address the web app shows, which it receives
+with `app.config`.
 
 The `start` function accepts an optional `port` (default: `PORT` or `8080`) and `host`. It runs the following steps in order:
 
@@ -115,12 +119,33 @@ contain an `index.html` file.
 
 :::info
 Browsers send an `Origin` header when opening a WebSocket, so `allowedOrigins` must also contain the public origin of
-the server. Files are served without compression, so use a reverse proxy if you need it.
+the server.
 :::
 
+### HTTP, security and logging
+
+The `http` and `log` configuration control how the server handles requests:
+
+| Option                         | Description                                                                                                 |
+|--------------------------------|-------------------------------------------------------------------------------------------------------------|
+| `http.tls`                     | `{ cert, key }`, paths to PEM files, to serve HTTPS directly. (env: `LYVELY_TLS_CERT`, `LYVELY_TLS_KEY`)      |
+| `http.trustProxy`              | Read the client IP from `X-Forwarded-For`: `true`, or the number of proxies in front of the server. Only enable it behind a proxy, as clients can set the header. (default: `false`, env: `LYVELY_TRUST_PROXY`) |
+| `http.compression`             | Compress responses above 1 KB with gzip or deflate. (default: `true`)                                       |
+| `http.hsts`                    | `{ maxAge, includeSubDomains, preload }` of the `Strict-Transport-Security` header. (default: 180 days in production, otherwise off) |
+| `http.contentSecurityPolicy`   | The Content Security Policy by camel-cased directive, e.g. `scriptSrc`, or `false` to leave it out. The default only allows resources of the server itself. |
+| `log.level`                    | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. (default: `info`, `debug` in development, env: `LYVELY_LOG_LEVEL`) |
+| `log.pretty`                   | Readable log lines instead of JSON. (default: `true` in development)                                        |
+
 All responses include common security headers, such as `X-Content-Type-Options` and `X-Frame-Options`, and the app
-cannot be embedded in a frame. The server does not set `Strict-Transport-Security` or a Content Security Policy for
-scripts, so configure these on your HTTPS reverse proxy.
+cannot be embedded in a frame. Extend `http.contentSecurityPolicy` if your web app loads scripts, styles or images from
+other origins.
+
+The server logs every request with its method, path, status, duration and client IP, and unexpected errors of
+procedures. Modules log through `context.platform.log`, a pino logger:
+
+```typescript
+context.platform.log.warn({ cid: context.content.id }, 'Poll has no options');
+```
 
 :::info
 For a complete list of configuration options, refer to the [Server Configuration Guide](../../admin/intro/server-configuration.md).
