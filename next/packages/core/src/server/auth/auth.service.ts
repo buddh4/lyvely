@@ -157,9 +157,12 @@ export async function resetPassword(
   return db.transaction(async (tx) => {
     const result = await consumeOtp(tx, uid, 'reset-password', code);
     if (!result.ok) return fail('invalid_token');
-    await tx.update(users)
+    const [updated] = await tx.update(users)
       .set({ passwordHash: await hashPassword(password), emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
-      .where(eq(users.id, uid));
+      .where(and(eq(users.id, uid), isNull(users.disabledAt)))
+      .returning({ id: users.id });
+    // Keep the link consumed even if the account was disabled after it was issued.
+    if (!updated) return fail('invalid_token');
     return ok(await revokeUserSessions(tx, uid));
   });
 }

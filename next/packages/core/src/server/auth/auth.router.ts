@@ -78,6 +78,9 @@ export const authRouter = {
       invalid_token: { code: 'BAD_REQUEST', message: 'Invalid or expired link' },
     });
     context.platform.sessionConnections.revokeMany(revokedSessionIds);
+    if (context.session && revokedSessionIds.includes(context.session.id)) {
+      clearSessionCookie(context);
+    }
   }),
 
   login: httpOnlyProcedure.input(LoginInput).handler(async ({ context, input }) => {

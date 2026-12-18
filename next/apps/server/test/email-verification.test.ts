@@ -7,6 +7,12 @@ import { accountStatusWithCookie, connectWs, createClient, openSync, withTimeout
 const mails: { to: string; text: string }[] = [];
 const codeOf = (email: string) => mails.findLast((mail) => mail.to === email)?.text.match(/\d{6}/)?.[0] ?? '';
 const password = 'correct-horse-battery';
+const adminEmail = 'reset-admin@lyvely.test';
+
+function resetTokenOf(email: string) {
+  const mail = mails.findLast((mail) => mail.to === email)!;
+  return new URL(mail.text.match(/http\S+/)![0]).searchParams.get('t')!;
+}
 
 let app: Awaited<ReturnType<ReturnType<typeof createApp>['start']>>;
 let baseUrl: string;
@@ -14,7 +20,7 @@ let baseUrl: string;
 beforeAll(async () => {
   app = await createApp({
     env: { NODE_ENV: 'test' },
-    config: { auth: { verifyEmail: true } },
+    config: { auth: { verifyEmail: true }, admins: [adminEmail] },
     database: await createTestDatabase(),
     mailTransport: { send: async (mail) => void mails.push(mail) },
   }).start({ port: 0 });
@@ -96,7 +102,7 @@ it('does not keep a registration whose mail failed', async () => {
 });
 
 it('resets a password with the mailed link, once', async () => {
-  const { rpc } = createClient(baseUrl);
+  const { rpc, jar } = createClient(baseUrl);
   const email = 'reset@lyvely.test';
   await rpc.auth.register({ email, password, displayName: 'Reset' });
   await rpc.auth.verifyEmail({ email, code: codeOf(email) });
@@ -107,8 +113,9 @@ it('resets a password with the mailed link, once', async () => {
   await openSync(socket.rpc);
   const closed = once(socket.ws, 'close');
   await rpc.auth.sendPasswordReset({ email });
-  const token = new URL(mails.findLast((mail) => mail.to === email)!.text.match(/http\S+/)![0]).searchParams.get('t')!;
+  const token = resetTokenOf(email);
   await rpc.auth.resetPassword({ token, password: 'a-new-password' });
+  expect(jar.header()).toBe('');
   await withTimeout(closed, 3000);
   expect(await rpc.auth.me()).toBeNull();
   expect(await other.rpc.auth.me()).toBeNull();
@@ -118,6 +125,43 @@ it('resets a password with the mailed link, once', async () => {
   await expect(rpc.auth.resetPassword({ token, password: 'another-password' })).rejects.toMatchObject({
     data: { reason: 'invalid_token' },
   });
+});
+
+it('consumes a reset link used while disabled without changing the password or verifying the email', async () => {
+  const admin = createClient(baseUrl);
+  await admin.rpc.auth.register({ email: adminEmail, password, displayName: 'Admin' });
+  await admin.rpc.auth.verifyEmail({ email: adminEmail, code: codeOf(adminEmail) });
+
+  const { rpc } = createClient(baseUrl);
+  const email = 'disabled-reset@lyvely.test';
+  const { id } = await rpc.auth.register({ email, password, displayName: 'Disabled' });
+  const code = codeOf(email);
+  await rpc.auth.sendPasswordReset({ email });
+  const input = { token: resetTokenOf(email), password: 'a-new-password' };
+  await admin.rpc.users.setDisabled({ uid: id, disabled: true });
+  await expect(rpc.auth.resetPassword(input)).rejects.toMatchObject({ data: { reason: 'invalid_token' } });
+
+  const user = await admin.rpc.users.setDisabled({ uid: id, disabled: false });
+  expect(user.emailVerified).toBe(false);
+  await expect(rpc.auth.resetPassword(input)).rejects.toMatchObject({ data: { reason: 'invalid_token' } });
+  await rpc.auth.verifyEmail({ email, code });
+  await expect(rpc.auth.login({ email, password })).resolves.toMatchObject({ id });
+});
+
+it('keeps the signed-in session when resetting a different account', async () => {
+  const { rpc, jar } = createClient(baseUrl);
+  const email = 'reset-owner@lyvely.test';
+  await rpc.auth.register({ email, password, displayName: 'Owner' });
+  await rpc.auth.verifyEmail({ email, code: codeOf(email) });
+  const cookie = jar.header();
+
+  const other = createClient(baseUrl);
+  const target = 'reset-target@lyvely.test';
+  await other.rpc.auth.register({ email: target, password, displayName: 'Target' });
+  await other.rpc.auth.sendPasswordReset({ email: target });
+  await rpc.auth.resetPassword({ token: resetTokenOf(target), password: 'a-new-password' });
+  expect(jar.header()).toBe(cookie);
+  expect(await rpc.auth.me()).toMatchObject({ email });
 });
 
 it('accepts reset requests for unknown emails and rejects malformed links', async () => {
