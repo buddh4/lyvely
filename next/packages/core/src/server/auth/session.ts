@@ -37,8 +37,11 @@ export async function createSession(db: Db, uid: string, { ttlSeconds, previousS
   }
 
   const token = randomBytes(32).toString('base64url');
-  const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
-  await db.insert(sessions).values({ uid, tokenHash: tokenHash(token), expiresAt });
+  await db.insert(sessions).values({
+    uid,
+    tokenHash: tokenHash(token),
+    expiresAt: sql`now() + make_interval(secs => ${ttlSeconds})`,
+  });
   return { token, revokedSessionIds };
 }
 

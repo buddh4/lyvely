@@ -108,12 +108,12 @@ export async function watchSessions(database: Database, connections: SessionConn
     });
   };
   const unlisten = await database.listen('lyvely_session_revoked', (id) => connections.revoke(id), revalidate);
-  const check = setInterval(revalidate, 60_000);
+  const check = setInterval(revalidate, 60_000).unref();
   const cleanup = () => {
     void deleteExpiredSessions(database.db).catch((err) => log.error({ err }, 'Session cleanup failed'));
   };
   cleanup();
-  const sweep = setInterval(cleanup, 60 * 60_000);
+  const sweep = setInterval(cleanup, 60 * 60_000).unref();
   return async () => {
     clearInterval(check);
     clearInterval(sweep);
