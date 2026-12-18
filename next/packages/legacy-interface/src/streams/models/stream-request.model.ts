@@ -8,8 +8,7 @@ import { IsNumber, Min } from 'class-validator';
 export class StreamRequest<
   TFilter extends IStreamFilter = any,
   TState extends IStreamState = IStreamState,
-> implements IStreamRequest<TFilter, TState>
-{
+> implements IStreamRequest<TFilter, TState> {
   @Expose()
   @PropertyType(StreamState, { optional: true })
   state?: TState;

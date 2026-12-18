@@ -6,8 +6,9 @@ export interface ICreateContentModalProps {
   initOptions?: any;
 }
 
-export interface IEditContentModalProps<T extends ContentModel = ContentModel>
-  extends ICreateContentModalProps {
+export interface IEditContentModalProps<
+  T extends ContentModel = ContentModel,
+> extends ICreateContentModalProps {
   content: T;
 }
 

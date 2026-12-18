@@ -1,6 +1,9 @@
 import { IStreamEntryProps } from './stream-entry-props.interface';
 import { IContentDetailsProps } from './content-details-props.interface';
-import { type ICreateContentInitOptions, type IEditOrCreateModalProps } from './edit-content-modal-props.interface';
+import {
+  type ICreateContentInitOptions,
+  type IEditOrCreateModalProps,
+} from './edit-content-modal-props.interface';
 import type { ContentModel, ContentTypeDefinition } from '@lyvely/core/shared';
 import { IContentTypeMeta } from '@lyvely/legacy-interface';
 import { RouteLocationRaw } from 'vue-router';

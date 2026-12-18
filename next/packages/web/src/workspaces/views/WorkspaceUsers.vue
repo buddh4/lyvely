@@ -33,11 +33,19 @@ const canManage = computed(() => workspaceStore.hasPermission(WorkspaceMembersMa
 /** Nobody may change the owner, themselves, or members above their own role, see `workspaces.setMemberRole`. */
 function isManageable(member: WorkspaceMember) {
   const role = workspace.value?.role;
-  return canManage.value && !!role && member.uid !== user.value?.id && member.role !== 'owner' && hasRole(role, member.role);
+  return (
+    canManage.value &&
+    !!role &&
+    member.uid !== user.value?.id &&
+    member.role !== 'owner' &&
+    hasRole(role, member.role)
+  );
 }
 
 const assignableRoles = computed(() =>
-  MEMBERSHIP_ROLES.filter((role) => role !== 'owner' && !!workspace.value && hasRole(workspace.value.role, role))
+  MEMBERSHIP_ROLES.filter(
+    (role) => role !== 'owner' && !!workspace.value && hasRole(workspace.value.role, role)
+  )
 );
 
 async function setRole(member: WorkspaceMember, role: MembershipRole) {
@@ -81,7 +89,11 @@ const openInviteModal = () => sendInviteStore.openModal(workspaceStore.workspace
         <ly-avatar v-else v-bind="toUserInfo(member)" :name="member.displayName" />
         <div class="min-w-0">
           <div>{{ member.displayName }}</div>
-          <ly-dimmed v-if="member.description" class="text-xs" :text="{ plain: member.description }" :truncate="true" />
+          <ly-dimmed
+            v-if="member.description"
+            class="text-xs"
+            :text="{ plain: member.description }"
+            :truncate="true" />
         </div>
         <template v-if="isManageable(member)">
           <select
@@ -98,7 +110,9 @@ const openInviteModal = () => sendInviteStore.openModal(workspaceStore.workspace
             data-id="btn-remove-member"
             class="danger text-xs"
             :title="t('workspaces.users.remove.title')"
-            :options="{ text: () => t('workspaces.users.remove.confirm', { name: member.displayName }) }"
+            :options="{
+              text: () => t('workspaces.users.remove.confirm', { name: member.displayName }),
+            }"
             @click="remove(member)">
             <ly-icon name="delete" class="w-3.5" />
           </ly-confirm-button>

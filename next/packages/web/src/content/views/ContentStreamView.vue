@@ -1,10 +1,7 @@
 <script lang="ts" setup>
 import ContentStreamFooter from '../components/ContentStreamFooter.vue';
 import ContentStream from '../components/ContentStream.vue';
-import {
-  ContentRequestFilter,
-  ProfileType,
-} from '@lyvely/legacy-interface';
+import { ContentRequestFilter, ProfileType } from '@lyvely/legacy-interface';
 import { CreateMessagePermission, MessageType } from '@lyvely/messages/shared';
 import { useRouter } from 'vue-router';
 import { useContentCreateStore, useContentStreamFilter } from '../stores';

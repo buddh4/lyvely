@@ -15,16 +15,21 @@ it('enforces lowercase user and invitation emails on direct database writes', as
     await expect(db.insert(users).values(account)).rejects.toMatchObject({
       cause: { code: '23505', constraint: 'users_email_idx' },
     });
-    await expect(db.update(users).set({ email: 'Alice@lyvely.test' }).where(eq(users.id, alice!.id)))
-      .rejects.toMatchObject({ cause: { code: '23514', constraint: 'users_email_lowercase' } });
+    await expect(
+      db.update(users).set({ email: 'Alice@lyvely.test' }).where(eq(users.id, alice!.id))
+    ).rejects.toMatchObject({ cause: { code: '23514', constraint: 'users_email_lowercase' } });
 
-    await expect(db.insert(invitations).values({
-      invitedBy: alice!.id,
-      email: 'Bob@lyvely.test',
-      role: 'member',
-      tokenHash: '-',
-      expiresAt: new Date(Date.now() + 60_000),
-    })).rejects.toMatchObject({ cause: { code: '23514', constraint: 'invitations_email_lowercase' } });
+    await expect(
+      db.insert(invitations).values({
+        invitedBy: alice!.id,
+        email: 'Bob@lyvely.test',
+        role: 'member',
+        tokenHash: '-',
+        expiresAt: new Date(Date.now() + 60_000),
+      })
+    ).rejects.toMatchObject({
+      cause: { code: '23514', constraint: 'invitations_email_lowercase' },
+    });
   } finally {
     await database.close();
   }

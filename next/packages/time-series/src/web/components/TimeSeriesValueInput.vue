@@ -1,5 +1,11 @@
 <script lang="ts" setup>
-import type { DataPointValue, DataPointValueInput, SelectionValue, TimerValue, TimeSeriesConfig } from '../../shared';
+import type {
+  DataPointValue,
+  DataPointValueInput,
+  SelectionValue,
+  TimerValue,
+  TimeSeriesConfig,
+} from '../../shared';
 import TimeSeriesNumberInput from './TimeSeriesNumberInput.vue';
 import TimeSeriesTimerInput from './TimeSeriesTimerInput.vue';
 import TimeSeriesSelectionInput from './TimeSeriesSelectionInput.vue';

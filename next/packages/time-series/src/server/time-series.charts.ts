@@ -12,11 +12,30 @@ import { sumDataPoints } from './time-series.service';
 export function timeSeriesChartLoader(type: string): ChartSeriesLoader {
   return async (series, { db, workspace, role, user, range, from, to }) => {
     const row = series.cid ? await findContent(db, workspace.id, series.cid, type) : undefined;
-    if (!row || !canSee(role, roleOfLevel(row.visibility))) throw new Error('Content of series not found');
+    if (!row || !canSee(role, roleOfLevel(row.visibility))) {
+      throw new Error('Content of series not found');
+    }
     const perUser = (row.config as TimeSeriesConfig).userStrategy === UserStrategy.PerUser;
-    const values = perUser && !user
-      ? {}
-      : toChartValues(await sumDataPoints(db, { cid: row.id, uid: perUser ? user!.id : null, from, to, daily: isDailyRange(range) }));
-    return [{ sid: series.id, name: series.name, chartType: series.chartType, color: series.color, values }];
+    const values =
+      perUser && !user
+        ? {}
+        : toChartValues(
+            await sumDataPoints(db, {
+              cid: row.id,
+              uid: perUser ? user!.id : null,
+              from,
+              to,
+              daily: isDailyRange(range),
+            })
+          );
+    return [
+      {
+        sid: series.id,
+        name: series.name,
+        chartType: series.chartType,
+        color: series.color,
+        values,
+      },
+    ];
   };
 }

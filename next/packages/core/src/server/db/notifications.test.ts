@@ -7,8 +7,13 @@ class TestClient extends EventEmitter {
   static instances: TestClient[] = [];
   connect = vi.fn(async () => undefined);
   query = vi.fn(async (_query: string) => undefined);
-  end = vi.fn(async () => { this.emit('end'); });
-  constructor() { super(); TestClient.instances.push(this); }
+  end = vi.fn(async () => {
+    this.emit('end');
+  });
+  constructor() {
+    super();
+    TestClient.instances.push(this);
+  }
 }
 
 afterEach(() => {
@@ -19,7 +24,9 @@ afterEach(() => {
 
 it('reestablishes LISTEN before requesting resync, and cancels retries when stopped', async () => {
   vi.useFakeTimers();
-  vi.spyOn(pg, 'Client').mockImplementation(function () { return new TestClient() as unknown as pg.Client; });
+  vi.spyOn(pg, 'Client').mockImplementation(function () {
+    return new TestClient() as unknown as pg.Client;
+  });
   const payload = vi.fn();
   const reconnected = vi.fn();
   const stop = await listenPostgres('postgres://test', 'lyvely_content', payload, reconnected);
@@ -35,7 +42,9 @@ it('reestablishes LISTEN before requesting resync, and cancels retries when stop
   const second = TestClient.instances[1]!;
   expect(second.query).toHaveBeenCalledWith('LISTEN "lyvely_content"');
   expect(reconnected).toHaveBeenCalledTimes(1);
-  expect(second.query.mock.invocationCallOrder[0]).toBeLessThan(reconnected.mock.invocationCallOrder[0]!);
+  expect(second.query.mock.invocationCallOrder[0]).toBeLessThan(
+    reconnected.mock.invocationCallOrder[0]!
+  );
 
   second.emit('error', new Error('connection lost again'));
   await stop();

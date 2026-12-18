@@ -33,9 +33,12 @@ function createPgliteDatabase(): Database {
         }
         throw error;
       }
-      return async () => { for (const stop of stops) await stop(); };
+      return async () => {
+        for (const stop of stops) await stop();
+      };
     },
-    migrate: (migrationsFolder, options) => migrate(db, { migrationsFolder, migrationsTable: options?.table }),
+    migrate: (migrationsFolder, options) =>
+      migrate(db, { migrationsFolder, migrationsTable: options?.table }),
     close: () => client.close(),
   };
 }
@@ -52,7 +55,9 @@ async function createThrowawayDatabase(url: string): Promise<Database> {
     ...database,
     async close() {
       await database.close();
-      await withAdminClient(url, (admin) => admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`));
+      await withAdminClient(url, (admin) =>
+        admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)
+      );
     },
   };
 }

@@ -2,8 +2,11 @@ import { IEditModelClient } from '../../common';
 import { StrictEndpoint, profileApiPrefix } from '../../endpoints';
 import { CreateTagModel, TagModel, UpdateTagModel } from '../models';
 
-export interface IProfileTagsClient
-  extends IEditModelClient<TagModel, CreateTagModel, UpdateTagModel> {
+export interface IProfileTagsClient extends IEditModelClient<
+  TagModel,
+  CreateTagModel,
+  UpdateTagModel
+> {
   archive(id: string): Promise<boolean>;
   restore(id: string): Promise<boolean>;
 }

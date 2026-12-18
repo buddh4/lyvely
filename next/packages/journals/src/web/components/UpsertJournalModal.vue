@@ -10,7 +10,15 @@ import {
   useWorkspaceStore,
   type ICreateContentInitOptions,
 } from '@lyvely/web';
-import { isTouchScreen, LyButton, LyFormModel, LyModal, LySelect, LyTextarea, LyTextField } from '@lyvely/ui';
+import {
+  isTouchScreen,
+  LyButton,
+  LyFormModel,
+  LyModal,
+  LySelect,
+  LyTextarea,
+  LyTextField,
+} from '@lyvely/ui';
 import { getCalendarPlanOptions } from '@lyvely/calendar-plan/web';
 import { NumberDataPointConfigForm, SelectionDataPointConfigForm } from '@lyvely/time-series/web';
 import { INPUT_TYPES, type DataPointValueType } from '@lyvely/time-series/shared';
@@ -26,14 +34,20 @@ export interface IProps {
 const props = defineProps<IProps>();
 const emit = defineEmits(ContentEditModalEmits);
 
-const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<typeof JournalType>(props, emit);
+const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<
+  typeof JournalType
+>(props, emit);
 const { isMultiUserWorkspace } = storeToRefs(useWorkspaceStore());
 
-const modalTitle = computed(() => (isCreate.value ? 'journals.create.title' : 'journals.edit.title'));
+const modalTitle = computed(() =>
+  isCreate.value ? 'journals.create.title' : 'journals.edit.title'
+);
 
 /** Numbers and timers share a form; the timer is one of its input types. */
 const valueTypes: DataPointValueType[] = ['number', 'text', 'selection'];
-const isNumeric = computed(() => model.value.valueType === 'number' || model.value.valueType === 'timer');
+const isNumeric = computed(
+  () => model.value.valueType === 'number' || model.value.valueType === 'timer'
+);
 
 function setValueType(valueType: DataPointValueType) {
   model.value.valueType = valueType;
@@ -44,7 +58,11 @@ function setValueType(valueType: DataPointValueType) {
 <template>
   <ly-modal v-model="showModal" :title="modalTitle" @submit="submit" @cancel="$emit('cancel')">
     <template #preHeader><slot name="navigation"></slot></template>
-    <ly-form-model v-model="model" :validator="validator" :status="status" label-key="common.fields">
+    <ly-form-model
+      v-model="model"
+      :validator="validator"
+      :status="status"
+      label-key="common.fields">
       <fieldset>
         <ly-text-field
           property="title"
@@ -54,7 +72,11 @@ function setValueType(valueType: DataPointValueType) {
       </fieldset>
       <fieldset>
         <div :class="isMultiUserWorkspace ? 'grid grid-cols-2 gap-2' : ''">
-          <ly-select property="interval" type="number" :required="true" :options="getCalendarPlanOptions()" />
+          <ly-select
+            property="interval"
+            type="number"
+            :required="true"
+            :options="getCalendarPlanOptions()" />
           <ly-select
             v-if="isMultiUserWorkspace"
             property="userStrategy"
@@ -76,7 +98,9 @@ function setValueType(valueType: DataPointValueType) {
             </ly-button>
           </div>
           <number-data-point-config-form v-if="isNumeric" v-model="model" :timer="true" />
-          <selection-data-point-config-form v-else-if="model.valueType === 'selection'" v-model="model" />
+          <selection-data-point-config-form
+            v-else-if="model.valueType === 'selection'"
+            v-model="model" />
         </div>
       </fieldset>
       <fieldset>

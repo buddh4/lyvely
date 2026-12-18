@@ -4,9 +4,10 @@ import { StreamState } from './stream-state.model';
 import { Exclude, Expose, instanceToPlain, Transform } from 'class-transformer';
 
 @Exclude()
-export class StreamResponse<TModel, TState extends IStreamState = IStreamState>
-  implements IStreamResponse<TModel, TState>
-{
+export class StreamResponse<
+  TModel,
+  TState extends IStreamState = IStreamState,
+> implements IStreamResponse<TModel, TState> {
   @Expose()
   @Transform(({ value }) => instanceToPlain(value))
   models: TModel[];

@@ -1,4 +1,9 @@
-import { createLyvelyServer, type Database, type LyvelyConfig, type PolicyOverride } from '@lyvely/core/server';
+import {
+  createLyvelyServer,
+  type Database,
+  type LyvelyConfig,
+  type PolicyOverride,
+} from '@lyvely/core/server';
 import { messagesModule } from '@lyvely/messages/server';
 import { pollsModule } from './modules/polls/server';
 

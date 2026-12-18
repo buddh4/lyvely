@@ -1,12 +1,12 @@
 import React from 'react';
 import clsx from 'clsx';
 import styles from './styles.module.css';
-import svgForYou from '@site/static/img/undraw_mindfulness.svg'
-import svgForFriends from '@site/static/img/undraw_social_friends.svg'
-import svgForBusiness from '@site/static/img/undraw_business_plan.svg'
-import svgForCustomers from '@site/static/img/undraw_customer_survey.svg'
-import svgForEducation from '@site/static/img/undraw_education.svg'
-import svgForCommunity from '@site/static/img/undraw_community.svg'
+import svgForYou from '@site/static/img/undraw_mindfulness.svg';
+import svgForFriends from '@site/static/img/undraw_social_friends.svg';
+import svgForBusiness from '@site/static/img/undraw_business_plan.svg';
+import svgForCustomers from '@site/static/img/undraw_customer_survey.svg';
+import svgForEducation from '@site/static/img/undraw_education.svg';
+import svgForCommunity from '@site/static/img/undraw_community.svg';
 
 type UseCaseItem = {
   title: string;
@@ -20,8 +20,9 @@ const UseCaseList: UseCaseItem[] = [
     Svg: svgForYou,
     description: (
       <>
-        Use Lyvely privately to achieve private goals and improve on various aspects of your live as well as establishing
-        a healthy work live balance. Users can manage multiple profiles with various visibility options.
+        Use Lyvely privately to achieve private goals and improve on various aspects of your live as
+        well as establishing a healthy work live balance. Users can manage multiple profiles with
+        various visibility options.
       </>
     ),
   },
@@ -30,9 +31,9 @@ const UseCaseList: UseCaseItem[] = [
     Svg: svgForFriends,
     description: (
       <>
-        Lyvely provides intuitive tools to plan and communicate between family and friends in a private and secure way.
-        Create group profiles for your family and friends to plan, discuss, and stay on top of upcoming events, to-dos,
-        and more.
+        Lyvely provides intuitive tools to plan and communicate between family and friends in a
+        private and secure way. Create group profiles for your family and friends to plan, discuss,
+        and stay on top of upcoming events, to-dos, and more.
       </>
     ),
   },
@@ -41,8 +42,9 @@ const UseCaseList: UseCaseItem[] = [
     Svg: svgForCommunity,
     description: (
       <>
-        Build a community and publicly share content as discussions and other types of content. Lyvely optionally supports
-        access for unauthenticated users and public profiles and sophisticated permission and content visibility policies.
+        Build a community and publicly share content as discussions and other types of content.
+        Lyvely optionally supports access for unauthenticated users and public profiles and
+        sophisticated permission and content visibility policies.
       </>
     ),
   },
@@ -51,9 +53,10 @@ const UseCaseList: UseCaseItem[] = [
     Svg: svgForBusiness,
     description: (
       <>
-        Lyvely can help your organization grow by providing group and organization level profiles and tools used to plan
-        communicate and overview activities within your business or teams, from keeping track of goals to graphical
-        representation of the data important for your business success.
+        Lyvely can help your organization grow by providing group and organization level profiles
+        and tools used to plan communicate and overview activities within your business or teams,
+        from keeping track of goals to graphical representation of the data important for your
+        business success.
       </>
     ),
   },
@@ -62,9 +65,10 @@ const UseCaseList: UseCaseItem[] = [
     Svg: svgForCustomers,
     description: (
       <>
-        Invite your customers to a Lyvely profile and collaboratively plan tasks, discuss issues and share
-        project related information. Since profiles and users are private by default, Lyvely can serve as a safe space
-        for you and your customers to discuss issues and provide customer support.
+        Invite your customers to a Lyvely profile and collaboratively plan tasks, discuss issues and
+        share project related information. Since profiles and users are private by default, Lyvely
+        can serve as a safe space for you and your customers to discuss issues and provide customer
+        support.
       </>
     ),
   },
@@ -73,16 +77,16 @@ const UseCaseList: UseCaseItem[] = [
     Svg: svgForEducation,
     description: (
       <>
-        Use Lyvely for school and keep track of your progression, take notes and create group profiles for school projects
-        to communicate with your friends. Many of the features such as tasks, habits and journals support shared or user-specific
-        modes, which can be useful if you want to delegate activities to multiple users.
+        Use Lyvely for school and keep track of your progression, take notes and create group
+        profiles for school projects to communicate with your friends. Many of the features such as
+        tasks, habits and journals support shared or user-specific modes, which can be useful if you
+        want to delegate activities to multiple users.
       </>
     ),
   },
-
 ];
 
-function Feature({title, Svg, description}: UseCaseItem) {
+function Feature({ title, Svg, description }: UseCaseItem) {
   return (
     <div className={clsx('col col--4')}>
       <div className="text--center">
@@ -90,7 +94,7 @@ function Feature({title, Svg, description}: UseCaseItem) {
       </div>
       <div className="text--center padding-horiz--md">
         <h3 class="text-gray-600 dark:text-gray-100">{title}</h3>
-        <p class="text-gray-500 dark:text-gray-300 ">{description}</p>
+        <p class="text-gray-500 dark:text-gray-300">{description}</p>
       </div>
     </div>
   );

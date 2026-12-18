@@ -11,6 +11,10 @@ const store = useHabitCalendarPlanStore();
 
 <template>
   <ly-content-root>
-    <time-series-calendar-plan :store="store" :create-permission="CreateHabitPermission" icon="habit" i18n-prefix="habits" />
+    <time-series-calendar-plan
+      :store="store"
+      :create-permission="CreateHabitPermission"
+      icon="habit"
+      i18n-prefix="habits" />
   </ly-content-root>
 </template>

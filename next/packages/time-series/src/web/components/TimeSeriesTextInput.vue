@@ -8,7 +8,11 @@ interface IProps {
   disabled?: boolean;
 }
 
-withDefaults(defineProps<IProps>(), { modelValue: '', placeholder: 'time-series.labels.text_placeholder', disabled: false });
+withDefaults(defineProps<IProps>(), {
+  modelValue: '',
+  placeholder: 'time-series.labels.text_placeholder',
+  disabled: false,
+});
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
 // Empty text isn't a value; clearing the field keeps the last one.

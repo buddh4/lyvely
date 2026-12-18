@@ -29,7 +29,12 @@ import {
   type TimeSeriesConfig,
   type UserDataPointEvent,
 } from '../shared';
-import { findDataPoint, listDataPoints, upsertDataPoint, type DataPointChange } from './time-series.service';
+import {
+  findDataPoint,
+  listDataPoints,
+  upsertDataPoint,
+  type DataPointChange,
+} from './time-series.service';
 
 export type TimeSeriesProcedureContext = ContentPolicyContext & { user: SessionUser };
 
@@ -48,13 +53,17 @@ const ValueInput = { date: zDate, value: DataPointValueInput };
  * `startTimer` and `stopTimer` track time for timer values. Spread them into the module router next to
  * `contentCrud` and `calendarPlanProcedures`.
  */
-export function timeSeriesProcedures(definition: ContentTypeDefinition, options: TimeSeriesProceduresOptions) {
+export function timeSeriesProcedures(
+  definition: ContentTypeDefinition,
+  options: TimeSeriesProceduresOptions
+) {
   /**
    * Members record values of per-user time series for themselves; shared values change for everyone, so they need
    * the right to edit the content.
    */
   async function assertCanRecord(context: TimeSeriesProcedureContext) {
-    const shared = (context.content.config as TimeSeriesConfig).userStrategy === UserStrategy.Shared;
+    const shared =
+      (context.content.config as TimeSeriesConfig).userStrategy === UserStrategy.Shared;
     const allowed = shared
       ? await context.platform.checkPolicy(ContentWritePolicy, context)
       : hasRole(context.role, 'member');
@@ -64,7 +73,12 @@ export function timeSeriesProcedures(definition: ContentTypeDefinition, options:
   function publish(context: TimeSeriesProcedureContext, dataPoint: DataPoint) {
     const kind = `${options.moduleId}.dataPoint`;
     if (dataPoint.uid) {
-      context.platform.live.publishUserEvent<UserDataPointEvent>({ kind, uid: dataPoint.uid, wid: context.workspace.id, dataPoint });
+      context.platform.live.publishUserEvent<UserDataPointEvent>({
+        kind,
+        uid: dataPoint.uid,
+        wid: context.workspace.id,
+        dataPoint,
+      });
     } else {
       context.platform.live.publishWorkspaceEvent<SharedDataPointEvent>({
         kind,
@@ -75,24 +89,38 @@ export function timeSeriesProcedures(definition: ContentTypeDefinition, options:
     }
   }
 
-  async function record(context: TimeSeriesProcedureContext, date: string, value: z.infer<typeof DataPointValueInput> | TimerValue) {
+  async function record(
+    context: TimeSeriesProcedureContext,
+    date: string,
+    value: z.infer<typeof DataPointValueInput> | TimerValue
+  ) {
     await assertCanRecord(context);
     const { workspace, content, user } = context;
-    const change = unwrapOrThrow(await upsertDataPoint(context.db, { workspace, content, uid: user.id, date, value }), {
-      invalid_value: { code: 'BAD_REQUEST', message: 'Invalid value' },
-    });
+    const change = unwrapOrThrow(
+      await upsertDataPoint(context.db, { workspace, content, uid: user.id, date, value }),
+      {
+        invalid_value: { code: 'BAD_REQUEST', message: 'Invalid value' },
+      }
+    );
     publish(context, change.dataPoint);
     await options.onChange?.(context, change);
     return change.dataPoint;
   }
 
-  async function changeTimer(context: TimeSeriesProcedureContext, date: string, change: (timer: Timer) => Timer) {
+  async function changeTimer(
+    context: TimeSeriesProcedureContext,
+    date: string,
+    change: (timer: Timer) => Timer
+  ) {
     if ((context.content.config as TimeSeriesConfig).valueType !== 'timer') {
       throw new ORPCError('BAD_REQUEST', { message: 'Not a timer' });
     }
     const { workspace, content, user } = context;
     const current = await findDataPoint(context.db, { workspace, content, uid: user.id, date });
-    const value = current?.valueType === 'timer' ? (current.value as TimerValue) : { ms: 0, timer: { spans: [] } };
+    const value =
+      current?.valueType === 'timer'
+        ? (current.value as TimerValue)
+        : { ms: 0, timer: { spans: [] } };
     return record(context, date, { ms: value.ms, timer: change(value.timer) });
   }
 
@@ -113,10 +141,15 @@ export function timeSeriesProcedures(definition: ContentTypeDefinition, options:
       ),
 
     /** Records the value of the period containing `date`; timers take the milliseconds to set. */
-    updateDataPoint: contentProcedure(definition, 'read', ValueInput).handler(({ context, input }) => {
-      const { date, value } = input as { date: string; value: z.infer<typeof DataPointValueInput> };
-      return record(context, date, value);
-    }),
+    updateDataPoint: contentProcedure(definition, 'read', ValueInput).handler(
+      ({ context, input }) => {
+        const { date, value } = input as {
+          date: string;
+          value: z.infer<typeof DataPointValueInput>;
+        };
+        return record(context, date, value);
+      }
+    ),
 
     startTimer: contentProcedure(definition, 'read', DateInput).handler(({ context, input }) =>
       changeTimer(context, (input as { date: string }).date, (timer) => startTimer(timer))

@@ -15,7 +15,11 @@ export async function startTestServer() {
   const env = { NODE_ENV: 'test', LYVELY_ALLOWED_ORIGINS: ALLOWED_ORIGIN };
   // Uploads go to a temporary folder instead of the repository.
   const storage = { dir: await mkdtemp(join(tmpdir(), 'lyvely-test-')) };
-  const app = await createApp({ env, config: { storage }, database: await createTestDatabase() }).start({ port: 0 });
+  const app = await createApp({
+    env,
+    config: { storage },
+    database: await createTestDatabase(),
+  }).start({ port: 0 });
   return { app, baseUrl: `http://127.0.0.1:${app.address.port}` };
 }
 
@@ -80,7 +84,10 @@ export async function connectWs(baseUrl: string, headers: Record<string, string>
 }
 
 /** Subscribes to a workspace's live events and waits until the subscription is active. */
-export async function subscribeWorkspace(rpc: ReturnType<typeof createWsClient<AppRouter>>, wid: string) {
+export async function subscribeWorkspace(
+  rpc: ReturnType<typeof createWsClient<AppRouter>>,
+  wid: string
+) {
   const iterator = await rpc.live.workspace({ wid });
   const ready = await iterator.next();
   if (ready.value?.kind !== 'live.ready') throw new Error('Expected live.ready first');
@@ -98,7 +105,9 @@ export async function subscribeWorkspace(rpc: ReturnType<typeof createWsClient<A
 export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return Promise.race([
     promise,
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`Timed out after ${ms} ms`)), ms)),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`Timed out after ${ms} ms`)), ms)
+    ),
   ]);
 }
 
@@ -125,7 +134,9 @@ export async function openSync(rpc: WsRpc) {
   })();
 
   /** Waits for the next message matching `predicate`; earlier, non-matching messages are dropped. */
-  async function next(predicate: (message: LiveSyncMessage) => boolean = () => true): Promise<LiveSyncMessage> {
+  async function next(
+    predicate: (message: LiveSyncMessage) => boolean = () => true
+  ): Promise<LiveSyncMessage> {
     const deadline = Date.now() + 2_000;
     for (;;) {
       const index = messages.findIndex(predicate);
@@ -151,8 +162,12 @@ export async function openSync(rpc: WsRpc) {
     sessionId,
     next,
     /** The next message for a subscription key. */
-    nextFor: (key: string) => next((message) => ('key' in message && message.key === key) ||
-      ('keys' in message && message.keys.includes(key))),
+    nextFor: (key: string) =>
+      next(
+        (message) =>
+          ('key' in message && message.key === key) ||
+          ('keys' in message && message.keys.includes(key))
+      ),
     /** Messages received but not yet taken. */
     pending: () => [...messages],
     subscribe: (input: Omit<Parameters<WsRpc['live']['subscribe']>[0], 'sessionId'>) =>

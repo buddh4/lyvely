@@ -171,7 +171,9 @@ export function handleError(err: any, status?: StoreStatusPlugin, validator?: IS
   status?.setStatus(Status.ERROR);
   const fieldErrors = getFieldErrors(err);
   if (validator && fieldErrors) {
-    validator.setErrors(Object.entries(fieldErrors).map(([property, errors]) => ({ property, errors })));
+    validator.setErrors(
+      Object.entries(fieldErrors).map(([property, errors]) => ({ property, errors }))
+    );
   } else if (validator && isFieldValidationError(err)) {
     validator.setErrors(err.response.data.fields);
   } else if (validator && err instanceof FieldValidationException) {
@@ -182,7 +184,11 @@ export function handleError(err: any, status?: StoreStatusPlugin, validator?: IS
 }
 
 export function getErrorMessage(err: any) {
-  if ((err?.isAxiosError && !err.response) || err instanceof NetworkException || isNetworkError(err)) {
+  if (
+    (err?.isAxiosError && !err.response) ||
+    err instanceof NetworkException ||
+    isNetworkError(err)
+  ) {
     return 'error.network.message';
   }
 

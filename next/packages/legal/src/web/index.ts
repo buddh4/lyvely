@@ -1,5 +1,9 @@
 import { registerComponentStackEntry } from '@lyvely/ui';
-import { STACK_ACCOUNT_DRAWER_FOOTER, STACK_CENTERED_LAYOUT_LINKS, type IModule } from '@lyvely/web';
+import {
+  STACK_ACCOUNT_DRAWER_FOOTER,
+  STACK_CENTERED_LAYOUT_LINKS,
+  type IModule,
+} from '@lyvely/web';
 import { LEGAL_MODULE_ID } from '../shared';
 
 /** Shows the legal links under the account drawer and the login and sign-up pages. */

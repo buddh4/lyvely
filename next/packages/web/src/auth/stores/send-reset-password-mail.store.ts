@@ -11,7 +11,9 @@ export const useSendResetPasswordMailStore = defineStore('send-reset-password-ma
 
   const model = ref({ email: '' });
   const validator = ref(
-    createI18nValidator(SendPasswordResetInput, model.value, { labelKey: 'auth.reset_password.fields' })
+    createI18nValidator(SendPasswordResetInput, model.value, {
+      labelKey: 'auth.reset_password.fields',
+    })
   );
 
   function setEmail(email: string) {
@@ -27,7 +29,10 @@ export const useSendResetPasswordMailStore = defineStore('send-reset-password-ma
 
   async function sendResetPasswordMail() {
     if (!(await validator.value.validate())) return;
-    return loadingStatus(v2().core.auth.sendPasswordReset(SendPasswordResetInput.parse(model.value)), status)
+    return loadingStatus(
+      v2().core.auth.sendPasswordReset(SendPasswordResetInput.parse(model.value)),
+      status
+    )
       .then(() => resetPasswordStore.setStage('sent'))
       .catch((e) => console.log(e));
   }

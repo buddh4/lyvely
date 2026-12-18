@@ -47,7 +47,12 @@ export const useCreateWorkspaceStore = defineStore('create-workspace', () => {
 
     const { name, description, type } = model.value;
     const workspace = await loadingStatus(
-      v2().core.workspaces.create({ name, description: description || undefined, type, oid: organization.value?.id }),
+      v2().core.workspaces.create({
+        name,
+        description: description || undefined,
+        type,
+        oid: organization.value?.id,
+      }),
       status,
       validator.value
     );

@@ -48,7 +48,9 @@ export class LocalFileStorage implements FileStorage {
     this.realRoot ??= mkdir(this.root, { recursive: true }).then(() => realpath(this.root));
     const root = await this.realRoot;
     const real = await realpath(path);
-    if (real !== root && !real.startsWith(root + sep)) throw new Error(`File path leaves the storage folder: ${path}`);
+    if (real !== root && !real.startsWith(root + sep)) {
+      throw new Error(`File path leaves the storage folder: ${path}`);
+    }
   }
 
   /** Fails if the file itself is a symlink, which reading or writing it would follow. */

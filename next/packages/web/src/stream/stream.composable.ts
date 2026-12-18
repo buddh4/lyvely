@@ -33,7 +33,10 @@ export type IStream<
   TOptions extends IStreamOptions = IStreamOptions,
 > = ReturnType<typeof useStream<TModel, TFilter, TRestoreState, TState, TOptions>>;
 
-export interface IStreamViewOptions<TFilter extends IStreamFilter = any, TModel = any> extends IStreamOptions {
+export interface IStreamViewOptions<
+  TFilter extends IStreamFilter = any,
+  TModel = any,
+> extends IStreamOptions {
   root?: Ref<HTMLElement>;
   /** Position of an entry, the higher the closer to the head; required by `upsertEntry`. */
   sortKey?: (model: TModel) => number;

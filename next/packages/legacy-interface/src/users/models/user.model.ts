@@ -42,9 +42,10 @@ export class UserInfoModel<TID = string> {
 }
 
 @Exclude()
-export class UserPermissionSetting<TID = string>
-  implements IPermissionSetting<TID, UserRelationRole>
-{
+export class UserPermissionSetting<TID = string> implements IPermissionSetting<
+  TID,
+  UserRelationRole
+> {
   @Expose()
   id: string;
 

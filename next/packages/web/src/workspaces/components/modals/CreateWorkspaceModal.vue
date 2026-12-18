@@ -6,7 +6,8 @@ import { isTouchScreen } from '@lyvely/ui';
 import { t } from '../../../i18n';
 
 const createWorkspaceStore = useCreateWorkspaceStore();
-const { show, organization, model, validator, canCreateGroup, canCreateOrganization } = storeToRefs(createWorkspaceStore);
+const { show, organization, model, validator, canCreateGroup, canCreateOrganization } =
+  storeToRefs(createWorkspaceStore);
 const { reset, submit, status } = createWorkspaceStore;
 
 const createWorkspace = () =>
@@ -37,7 +38,11 @@ const createWorkspace = () =>
       <ly-text-field property="name" :required="true" :autofocus="!isTouchScreen()" />
       <ly-textarea property="description" />
       <ly-radio property="type" label="workspaces.create.properties.user" value="user" />
-      <ly-radio v-if="canCreateGroup" property="type" label="workspaces.create.properties.group" value="group" />
+      <ly-radio
+        v-if="canCreateGroup"
+        property="type"
+        label="workspaces.create.properties.group"
+        value="group" />
       <!-- Organizations belong to no organization. -->
       <ly-radio
         v-if="canCreateOrganization && !organization"

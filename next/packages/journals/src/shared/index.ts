@@ -1,6 +1,15 @@
 import { z } from 'zod';
-import { defineContentType, defineFeature, definePermission, type ModelOf } from '@lyvely/core/shared';
-import { normalizeTimeSeriesConfig, TimeSeriesSettingsShape, type TimeSeriesConfig } from '@lyvely/time-series/shared';
+import {
+  defineContentType,
+  defineFeature,
+  definePermission,
+  type ModelOf,
+} from '@lyvely/core/shared';
+import {
+  normalizeTimeSeriesConfig,
+  TimeSeriesSettingsShape,
+  type TimeSeriesConfig,
+} from '@lyvely/time-series/shared';
 
 export const JOURNALS_MODULE_ID = 'journals';
 

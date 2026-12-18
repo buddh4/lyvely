@@ -8,5 +8,9 @@ export const useJournalsClient = () => v2().module<typeof journalsModule>(JOURNA
 
 /** The journals of the active workspace by interval, with their values. */
 export const useJournalCalendarPlanStore = defineStore('journal-calendar-plan', () =>
-  useTimeSeriesPlan<JournalModel>({ type: JournalType.type, moduleId: JOURNALS_MODULE_ID, client: useJournalsClient() })
+  useTimeSeriesPlan<JournalModel>({
+    type: JournalType.type,
+    moduleId: JOURNALS_MODULE_ID,
+    client: useJournalsClient(),
+  })
 );

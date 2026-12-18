@@ -44,10 +44,22 @@ export const milestonesModule = defineModule({
       .use(requireContent('write'), (input) => input.cid)
       .handler(async ({ context, input }) => {
         const { workspace, role, content } = context;
-        unwrapOrThrow(await setMilestone(context.db, { wid: workspace.id, oid: workspace.oid, role, content, mid: input.mid }), {
-          milestone_not_found: { code: 'NOT_FOUND', message: 'Milestone not found' },
-          not_relatable: { code: 'BAD_REQUEST', message: 'Milestones can not belong to a milestone' },
-        });
+        unwrapOrThrow(
+          await setMilestone(context.db, {
+            wid: workspace.id,
+            oid: workspace.oid,
+            role,
+            content,
+            mid: input.mid,
+          }),
+          {
+            milestone_not_found: { code: 'NOT_FOUND', message: 'Milestone not found' },
+            not_relatable: {
+              code: 'BAD_REQUEST',
+              message: 'Milestones can not belong to a milestone',
+            },
+          }
+        );
         context.platform.live.publishWorkspaceEvent<MilestoneRelationChangedEvent>({
           kind: 'milestones.relationChanged',
           wid: workspace.id,
@@ -64,7 +76,9 @@ export const milestonesModule = defineModule({
       .use(requireWorkspace(), (input) => input.wid)
       .use(requireFeature(MilestonesFeature))
       .use(requireContent('read'), (input) => input.cid)
-      .handler(async ({ context }) => ({ mid: await findMilestoneOf(context.db, context.content.id) })),
+      .handler(async ({ context }) => ({
+        mid: await findMilestoneOf(context.db, context.content.id),
+      })),
 
     /** Content related to milestones, optionally only to `mids`, with its progress on `date`. */
     relations: publicProcedure

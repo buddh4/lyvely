@@ -29,7 +29,9 @@ export interface LyvelyClient {
    * The procedures of one module, typed from the module itself, so module code never depends on which other
    * modules a project installs. Import the module as a type only: `module<typeof pollsModule>('polls')`.
    */
-  module<TModule extends ModuleShape>(id: TModule['id']): RouterClient<NonNullable<TModule['router']>>;
+  module<TModule extends ModuleShape>(
+    id: TModule['id']
+  ): RouterClient<NonNullable<TModule['router']>>;
 }
 
 /** Calls procedures over HTTP. The default for queries and mutations. */
@@ -59,10 +61,14 @@ function wrap(root: any): LyvelyClient {
 }
 
 /** A client typed from a whole project's router, e.g. for tests of that project. */
-export function createHttpClient<TRouter extends AnyRouter>(options: HttpClientOptions): RouterClient<TRouter> {
+export function createHttpClient<TRouter extends AnyRouter>(
+  options: HttpClientOptions
+): RouterClient<TRouter> {
   return createLyvelyClient(options).core as unknown as RouterClient<TRouter>;
 }
 
-export function createWsClient<TRouter extends AnyRouter>(websocket: WebSocketLike): RouterClient<TRouter> {
+export function createWsClient<TRouter extends AnyRouter>(
+  websocket: WebSocketLike
+): RouterClient<TRouter> {
   return createLyvelyWsClient(websocket).core as unknown as RouterClient<TRouter>;
 }

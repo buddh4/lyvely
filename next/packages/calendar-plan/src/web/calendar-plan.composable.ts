@@ -38,7 +38,9 @@ export interface CalendarPlanOptions<TModel extends CalendarPlanEntry> {
  * The entries of a content type in the active workspace, by interval. Meant as the setup of a module's store, so
  * the sections and items of the plan share it. `startWatch` follows changes while the plan is shown.
  */
-export function useCalendarPlan<TModel extends CalendarPlanEntry>(options: CalendarPlanOptions<TModel>) {
+export function useCalendarPlan<TModel extends CalendarPlanEntry>(
+  options: CalendarPlanOptions<TModel>
+) {
   const workspaceStore = useWorkspaceStore();
   const { workspace } = storeToRefs(workspaceStore);
   const { type, client } = options;
@@ -70,12 +72,18 @@ export function useCalendarPlan<TModel extends CalendarPlanEntry>(options: Calen
   function startWatch() {
     const scope = effectScope();
     scope.run(() => {
-      watch(() => workspace.value?.id, (wid, oldWid) => {
-        if (wid !== oldWid) void reset().then(loadModels);
-      });
-      watch(() => !!filter.value.option('archived'), (archived) => {
-        if (archived !== loadedArchived) void loadModels();
-      });
+      watch(
+        () => workspace.value?.id,
+        (wid, oldWid) => {
+          if (wid !== oldWid) void reset().then(loadModels);
+        }
+      );
+      watch(
+        () => !!filter.value.option('archived'),
+        (archived) => {
+          if (archived !== loadedArchived) void loadModels();
+        }
+      );
       useLiveEntities(
         () => ({
           entity: 'content',
@@ -118,14 +126,19 @@ export function useCalendarPlan<TModel extends CalendarPlanEntry>(options: Calen
   }
 
   /** Opens the create modal of the type for an interval and highlights the new entry. */
-  async function createItem(interval = CalendarInterval.Daily, initOptions?: ICreateContentInitOptions) {
+  async function createItem(
+    interval = CalendarInterval.Daily,
+    initOptions?: ICreateContentInitOptions
+  ) {
     const model: TModel | undefined = await useContentCreateStore().createContentType(type, {
       interval,
       ...initOptions,
     });
     if (!model) return;
     setModel(model);
-    void useCalendarPlanItem(model).highlight().catch(() => undefined);
+    void useCalendarPlanItem(model)
+      .highlight()
+      .catch(() => undefined);
     return model;
   }
 
@@ -140,7 +153,10 @@ export function useCalendarPlan<TModel extends CalendarPlanEntry>(options: Calen
     const isSameInterval = moveEvent.fromInterval === moveEvent.toInterval;
     const attachTo =
       moveEvent.newIndex > 0
-        ? to[moveEvent.newIndex - (!isSameInterval || moveEvent.oldIndex > moveEvent.newIndex ? 1 : 0)]
+        ? to[
+            moveEvent.newIndex -
+              (!isSameInterval || moveEvent.oldIndex > moveEvent.newIndex ? 1 : 0)
+          ]
         : undefined;
 
     const oldInterval = model.config.interval;

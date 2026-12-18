@@ -218,7 +218,9 @@ class DayjsLocaleManager implements ILocaleManager<IDayJsLocale> {
    */
   private resolveLocaleString(locale: string) {
     locale = locale.toLowerCase();
-    const localeCode = supportedLocales.includes(locale) ? locale : (locale.split('-')[0] ?? locale);
+    const localeCode = supportedLocales.includes(locale)
+      ? locale
+      : (locale.split('-')[0] ?? locale);
     if (!supportedLocales.includes(localeCode)) return null;
     return localeCode;
   }

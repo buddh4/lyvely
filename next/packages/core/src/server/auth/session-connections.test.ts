@@ -14,7 +14,9 @@ let connections: SessionConnections;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.mocked(activeSessionIds).mockReset().mockImplementation(async (_, ids) => new Set(ids));
+  vi.mocked(activeSessionIds)
+    .mockReset()
+    .mockImplementation(async (_, ids) => new Set(ids));
   connections = new SessionConnections(log);
 });
 
@@ -64,7 +66,9 @@ it('clears timers immediately and continues closing streams and sessions after a
   const otherStream = vi.fn();
   const otherSession = vi.fn();
   const auth = session('one');
-  await connections.attach(db, auth, () => { throw failure; });
+  await connections.attach(db, auth, () => {
+    throw failure;
+  });
   await connections.attach(db, auth, otherStream);
   await connections.attach(db, session('two'), otherSession);
   expect(vi.getTimerCount()).toBe(2);

@@ -29,7 +29,12 @@ export const requireContent = (action: ContentAction, type?: string) =>
     if (!row || !canSee(context.role, roleOfLevel(row.visibility))) {
       throw new ORPCError('NOT_FOUND', { message: 'Content not found' });
     }
-    const policy = action === 'write' ? ContentWritePolicy : action === 'delete' ? ContentDeletePolicy : undefined;
+    const policy =
+      action === 'write'
+        ? ContentWritePolicy
+        : action === 'delete'
+          ? ContentDeletePolicy
+          : undefined;
     if (policy && !(await context.platform.checkPolicy(policy, { ...context, content: row }))) {
       throw new ORPCError('FORBIDDEN');
     }

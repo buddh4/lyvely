@@ -5,7 +5,12 @@ import type { EChartsType } from 'echarts/core';
 import { formatDate } from '@lyvely/dates';
 import { t, useI18nStore, usePageStore } from '@lyvely/web';
 import { LyButton, LyLoader } from '@lyvely/ui';
-import { CHART_RANGES, type ChartData, type ChartRange, type ChartSeriesConfig } from '../../shared';
+import {
+  CHART_RANGES,
+  type ChartData,
+  type ChartRange,
+  type ChartSeriesConfig,
+} from '../../shared';
 import { useAnalyticsClient } from '../analytics.client';
 
 interface IProps {
@@ -18,7 +23,12 @@ interface IProps {
   height?: string;
 }
 
-const props = withDefaults(defineProps<IProps>(), { cid: undefined, series: undefined, version: undefined, height: '250px' });
+const props = withDefaults(defineProps<IProps>(), {
+  cid: undefined,
+  series: undefined,
+  version: undefined,
+  height: '250px',
+});
 
 const client = useAnalyticsClient();
 const chartRoot = ref<HTMLElement>();
@@ -82,7 +92,9 @@ async function render() {
 
 const onResize = () => chart.value?.resize();
 
-watch([range, () => props.cid, () => props.series, () => props.version], () => void load(), { deep: true });
+watch([range, () => props.cid, () => props.series, () => props.version], () => void load(), {
+  deep: true,
+});
 watch([data, isDark], () => void render());
 onMounted(() => {
   void load();

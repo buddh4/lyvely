@@ -44,7 +44,10 @@ export const pollsModule = defineModule({
           throw new ORPCError('BAD_REQUEST', { message: 'Unknown option' });
         }
 
-        const { allowRevote } = context.platform.moduleConfig({ id: POLLS_MODULE_ID, config: pollsConfig });
+        const { allowRevote } = context.platform.moduleConfig({
+          id: POLLS_MODULE_ID,
+          config: pollsConfig,
+        });
         const vote = { cid: context.content.id, uid: context.user.id, optionId: input.optionId };
         unwrapOrThrow(await castVote(context.db, vote, allowRevote), {
           already_voted: { code: 'CONFLICT', message: 'Already voted' },

@@ -1,4 +1,14 @@
-import { index, integer, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { baseColumns } from '../db/columns';
 import { users } from '../users/users.tables';
 import type { CalendarPreferences, ContentRole, MembershipRole } from '@/shared';
@@ -58,7 +68,10 @@ export const memberships = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     role: text('role').$type<MembershipRole>().notNull(),
   },
-  (t) => [uniqueIndex('memberships_wid_uid_idx').on(t.wid, t.uid), index('memberships_uid_idx').on(t.uid)]
+  (t) => [
+    uniqueIndex('memberships_wid_uid_idx').on(t.wid, t.uid),
+    index('memberships_uid_idx').on(t.uid),
+  ]
 );
 
 export type WorkspaceRow = typeof workspaces.$inferSelect;
@@ -113,4 +126,3 @@ export const memberGroupMembers = pgTable(
 );
 
 export type MemberGroupRow = typeof memberGroups.$inferSelect;
-

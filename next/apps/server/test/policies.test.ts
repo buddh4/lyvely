@@ -17,7 +17,10 @@ import { afterAll, expect, it } from 'vitest';
 import { createCookieJar } from './helpers';
 
 /** Only for users whose display name starts with `vip`. */
-const VipPolicy = definePolicy<SessionContext>('test.vip', (context) => !!context.user?.displayName.startsWith('vip'));
+const VipPolicy = definePolicy<SessionContext>(
+  'test.vip',
+  (context) => !!context.user?.displayName.startsWith('vip')
+);
 
 const testModule = defineModule({
   id: 'test',
@@ -31,7 +34,9 @@ const testModule = defineModule({
 });
 
 const servers: Awaited<ReturnType<ReturnType<typeof createLyvelyServer>['start']>>[] = [];
-afterAll(async () => { await Promise.all(servers.map((server) => server.stop())); });
+afterAll(async () => {
+  await Promise.all(servers.map((server) => server.stop()));
+});
 
 async function start(policies = [] as ReturnType<typeof overridePolicy>[]) {
   const server = await createLyvelyServer({
@@ -44,12 +49,18 @@ async function start(policies = [] as ReturnType<typeof overridePolicy>[]) {
   return `http://127.0.0.1:${server.address.port}`;
 }
 
-type TestRouter = ReturnType<typeof createLyvelyServer<[typeof messagesModule, typeof testModule]>>['router'];
+type TestRouter = ReturnType<
+  typeof createLyvelyServer<[typeof messagesModule, typeof testModule]>
+>['router'];
 
 async function signUpTo(baseUrl: string, name: string) {
   const jar = createCookieJar();
   const rpc = createHttpClient<TestRouter>({ url: `${baseUrl}/rpc`, fetch: jar.fetch });
-  await rpc.auth.register({ email: `${name}@lyvely.test`, password: 'correct-horse-battery', displayName: name });
+  await rpc.auth.register({
+    email: `${name}@lyvely.test`,
+    password: 'correct-horse-battery',
+    displayName: name,
+  });
   const [workspace] = await rpc.workspaces.mine();
   return { rpc, wid: workspace!.id };
 }
@@ -60,14 +71,22 @@ it('requires a policy in a procedure', async () => {
   const regular = await signUpTo(baseUrl, 'regular-policy');
 
   expect(await vip.rpc.test.lounge()).toBe('welcome');
-  await expect(regular.rpc.test.lounge()).rejects.toMatchObject({ code: 'FORBIDDEN', message: 'Denied by policy test.vip' });
+  await expect(regular.rpc.test.lounge()).rejects.toMatchObject({
+    code: 'FORBIDDEN',
+    message: 'Denied by policy test.vip',
+  });
 });
 
 it('checks the replacement a project registered for a policy', async () => {
-  const baseUrl = await start([overridePolicy(VipPolicy, () => true), overridePolicy(ContentWritePolicy, () => false)]);
+  const baseUrl = await start([
+    overridePolicy(VipPolicy, () => true),
+    overridePolicy(ContentWritePolicy, () => false),
+  ]);
   const regular = await signUpTo(baseUrl, 'regular-override');
   expect(await regular.rpc.test.lounge()).toBe('welcome');
 
   const message = await regular.rpc.messages.create({ wid: regular.wid, data: { text: 'mine' } });
-  await expect(regular.rpc.test.pin({ wid: regular.wid, cid: message.id })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  await expect(regular.rpc.test.pin({ wid: regular.wid, cid: message.id })).rejects.toMatchObject({
+    code: 'FORBIDDEN',
+  });
 });

@@ -5,7 +5,8 @@ import { SettingsUpdateResponse } from '../../settings';
 import type { IUpdateAvatarClient } from '../../avatars';
 
 export interface IProfilesClient
-  extends IEditModelClient<ProfileWithRelationsModel, CreateProfileModel, UpdateProfileModel>,
+  extends
+    IEditModelClient<ProfileWithRelationsModel, CreateProfileModel, UpdateProfileModel>,
     IUpdateAvatarClient {
   getProfileByHandle(handle: string): Promise<ProfileWithRelationsModel>;
   getProfileById(id: string): Promise<ProfileWithRelationsModel>;

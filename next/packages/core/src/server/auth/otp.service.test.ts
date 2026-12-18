@@ -11,12 +11,16 @@ it('removes expired codes while preserving the resend cooldown for exhausted cod
   const { db } = database;
   try {
     await database.migrate(fileURLToPath(new URL('../../../drizzle', import.meta.url)));
-    const [user] = await db.insert(users)
+    const [user] = await db
+      .insert(users)
       .values({ email: 'otp@lyvely.test', displayName: 'OTP', passwordHash: '-' })
       .returning();
     const uid = user!.id;
     await issueOtp(db, uid, 'reset-password');
-    await db.update(userOtps).set({ expiresAt: new Date(0) }).where(eq(userOtps.purpose, 'reset-password'));
+    await db
+      .update(userOtps)
+      .set({ expiresAt: new Date(0) })
+      .where(eq(userOtps.purpose, 'reset-password'));
 
     const { info } = await issueOtp(db, uid, 'verify-email', () => '123456');
     for (let i = 0; i < OTP_MAX_ATTEMPTS; i++) {

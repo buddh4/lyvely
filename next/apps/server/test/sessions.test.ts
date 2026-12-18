@@ -14,7 +14,9 @@ beforeAll(async () => {
   app = await createApp({ env, database }).start({ port: 0 });
   baseUrl = `http://127.0.0.1:${app.address.port}`;
 });
-afterAll(async () => { await app?.stop(); });
+afterAll(async () => {
+  await app?.stop();
+});
 
 it('rejects WebSocket logout without closing the socket or revoking the cookie', async () => {
   const alice = await signUp(baseUrl, 'ws-logout');
@@ -28,55 +30,65 @@ it('rejects WebSocket logout without closing the socket or revoking the cookie',
   }
 });
 
-it.each(['reset', 'disable'])('closes local sessions on %s without database notifications', async (action) => {
-  const adminName = `local-admin-${action}`;
-  let mailText = '';
-  const local = await createApp({
-    env,
-    config: { admins: [`${adminName}@lyvely.test`] },
-    database: {
-      ...database,
-      listen: async () => async () => {},
-      close: async () => {},
-    },
-    mailTransport: { send: async (mail) => { mailText = mail.text; } },
-  }).start({ port: 0 });
-  const url = `http://127.0.0.1:${local.address.port}`;
-  try {
-    const alice = await signUp(url, `local-alice-${action}`);
-    const first = await alice.connect();
-    const second = createClient(url);
-    await second.rpc.auth.login({ email: alice.user.email, password: 'correct-horse-battery' });
-    const stream = await second.rpc.live.user();
-    expect((await stream.next()).value).toMatchObject({ kind: 'live.ready' });
-    const closed = once(first.ws, 'close');
+it.each(['reset', 'disable'])(
+  'closes local sessions on %s without database notifications',
+  async (action) => {
+    const adminName = `local-admin-${action}`;
+    let mailText = '';
+    const local = await createApp({
+      env,
+      config: { admins: [`${adminName}@lyvely.test`] },
+      database: {
+        ...database,
+        listen: async () => async () => {},
+        close: async () => {},
+      },
+      mailTransport: {
+        send: async (mail) => {
+          mailText = mail.text;
+        },
+      },
+    }).start({ port: 0 });
+    const url = `http://127.0.0.1:${local.address.port}`;
+    try {
+      const alice = await signUp(url, `local-alice-${action}`);
+      const first = await alice.connect();
+      const second = createClient(url);
+      await second.rpc.auth.login({ email: alice.user.email, password: 'correct-horse-battery' });
+      const stream = await second.rpc.live.user();
+      expect((await stream.next()).value).toMatchObject({ kind: 'live.ready' });
+      const closed = once(first.ws, 'close');
 
-    if (action === 'reset') {
-      await alice.rpc.auth.sendPasswordReset({ email: alice.user.email });
-      const token = new URL(mailText.match(/http\S+/)![0]).searchParams.get('t')!;
-      const input = { token, password: 'a-new-password' };
-      await expect(first.rpc.auth.resetPassword(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
-      expect(await first.rpc.auth.me()).toMatchObject({ id: alice.user.id });
-      await expect(alice.rpc.auth.resetPassword(input)).resolves.toBeUndefined();
-    } else {
-      const admin = await signUp(url, adminName);
-      const result = await admin.rpc.users.setDisabled({ uid: alice.user.id, disabled: true });
-      expect(result).toMatchObject({ id: alice.user.id, disabled: true });
-      expect(result).not.toHaveProperty('revokedSessionIds');
+      if (action === 'reset') {
+        await alice.rpc.auth.sendPasswordReset({ email: alice.user.email });
+        const token = new URL(mailText.match(/http\S+/)![0]).searchParams.get('t')!;
+        const input = { token, password: 'a-new-password' };
+        await expect(first.rpc.auth.resetPassword(input)).rejects.toMatchObject({
+          code: 'BAD_REQUEST',
+        });
+        expect(await first.rpc.auth.me()).toMatchObject({ id: alice.user.id });
+        await expect(alice.rpc.auth.resetPassword(input)).resolves.toBeUndefined();
+      } else {
+        const admin = await signUp(url, adminName);
+        const result = await admin.rpc.users.setDisabled({ uid: alice.user.id, disabled: true });
+        expect(result).toMatchObject({ id: alice.user.id, disabled: true });
+        expect(result).not.toHaveProperty('revokedSessionIds');
+      }
+
+      await withTimeout(closed, 3000);
+      expect((await withTimeout(stream.next(), 3000)).done).toBe(true);
+      expect(await second.rpc.auth.me()).toBeNull();
+    } finally {
+      await local.stop();
     }
-
-    await withTimeout(closed, 3000);
-    expect((await withTimeout(stream.next(), 3000)).done).toBe(true);
-    expect(await second.rpc.auth.me()).toBeNull();
-  } finally {
-    await local.stop();
   }
-});
+);
 
 it('evicts the oldest active session only when a new sign-in exceeds 20 sessions', async () => {
   // Local eviction must work even when the PostgreSQL listener is disconnected.
   const local = await createApp({
-    env, database: { ...database, listen: async () => async () => {}, close: async () => {} },
+    env,
+    database: { ...database, listen: async () => async () => {}, close: async () => {} },
   }).start({ port: 0 });
   const url = `http://127.0.0.1:${local.address.port}`;
   try {
@@ -119,8 +131,9 @@ it('replaces only the current sign-in on reauthentication and account switching'
   await other.rpc.auth.login(credentials);
 
   const original = alice.jar.header();
-  await expect(alice.rpc.auth.login({ ...credentials, password: 'wrong-password' }))
-    .rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  await expect(
+    alice.rpc.auth.login({ ...credentials, password: 'wrong-password' })
+  ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   expect(await alice.rpc.auth.me()).toMatchObject({ id: alice.user.id });
   await alice.rpc.auth.login(credentials);
   expect(await accountStatusWithCookie(baseUrl, original)).toBe(401);
@@ -146,7 +159,9 @@ it('revokes the previous cookie when registration signs the browser in immediate
   const { rpc, jar } = await signUp(baseUrl, 'before-register');
   const previous = jar.header();
   const user = await rpc.auth.register({
-    email: 'after-register@lyvely.test', password: 'correct-horse-battery', displayName: 'New user',
+    email: 'after-register@lyvely.test',
+    password: 'correct-horse-battery',
+    displayName: 'New user',
   });
   expect(await accountStatusWithCookie(baseUrl, previous)).toBe(401);
   expect(await rpc.auth.me()).toMatchObject({ id: user.id });
@@ -160,10 +175,14 @@ it('rejects the upgrade if logout wins the race between session lookup and track
     await alice.rpc.auth.logout();
     return attach(...args);
   });
-  const ws = new WebSocket(`${baseUrl.replace('http', 'ws')}/ws`, { headers: { cookie: alice.jar.header() } });
+  const ws = new WebSocket(`${baseUrl.replace('http', 'ws')}/ws`, {
+    headers: { cookie: alice.jar.header() },
+  });
   const opened = vi.fn();
   ws.on('open', opened);
-  ws.on('error', () => { /* Expected disconnect before the handshake completes. */ });
+  ws.on('error', () => {
+    /* Expected disconnect before the handshake completes. */
+  });
   try {
     await withTimeout(new Promise<void>((resolve) => ws.once('close', () => resolve())), 3000);
     expect(tracking).toHaveBeenCalledOnce();
@@ -215,8 +234,9 @@ it('revokes the cookie and all its sockets on logout while retaining an independ
   const second = await alice.connect();
   try {
     const sync = await openSync(first.rpc);
-    await expect(other.rpc.live.unsubscribe({ sessionId: sync.sessionId, key: 'other' }))
-      .rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(
+      other.rpc.live.unsubscribe({ sessionId: sync.sessionId, key: 'other' })
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     const closed = Promise.all([once(first.ws, 'close'), once(second.ws, 'close')]);
     await alice.rpc.auth.logout();
     await withTimeout(closed, 3000);
@@ -230,27 +250,38 @@ it('revokes the cookie and all its sockets on logout while retaining an independ
 });
 
 it('ends HTTP event streams on another server when a session is revoked', async () => {
-  const peer = await createApp({ env, database: { ...database, close: async () => {} } }).start({ port: 0 });
+  const peer = await createApp({ env, database: { ...database, close: async () => {} } }).start({
+    port: 0,
+  });
   const alice = await signUp(baseUrl, 'session-peer');
   const remote = `http://127.0.0.1:${peer.address.port}`;
-  const streams = await Promise.all(['user', 'workspace', 'sync'].map(async (name) => {
-    const response = await alice.jar.fetch(new Request(`${remote}/rpc/live/${name}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-csrf-token': 'orpc' },
-      body: JSON.stringify({ json: name === 'workspace' ? { wid: alice.workspace.id } : null }),
-    }));
-    expect(response.status).toBe(200);
-    const reader = response.body!.getReader();
-    expect((await reader.read()).done).toBe(false);
-    return reader;
-  }));
+  const streams = await Promise.all(
+    ['user', 'workspace', 'sync'].map(async (name) => {
+      const response = await alice.jar.fetch(
+        new Request(`${remote}/rpc/live/${name}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-csrf-token': 'orpc' },
+          body: JSON.stringify({ json: name === 'workspace' ? { wid: alice.workspace.id } : null }),
+        })
+      );
+      expect(response.status).toBe(200);
+      const reader = response.body!.getReader();
+      expect((await reader.read()).done).toBe(false);
+      return reader;
+    })
+  );
   try {
     await alice.rpc.auth.logout();
-    await withTimeout(Promise.all(streams.map(async (reader) => {
-      while (!(await reader.read()).done) {
-        // Drain snapshots that were already in transit.
-      }
-    })), 3000);
+    await withTimeout(
+      Promise.all(
+        streams.map(async (reader) => {
+          while (!(await reader.read()).done) {
+            // Drain snapshots that were already in transit.
+          }
+        })
+      ),
+      3000
+    );
     expect(peer.platform.liveSync.sessionCount).toBe(0);
     expect(peer.platform.live.topicCount).toBe(0);
   } finally {
@@ -261,7 +292,9 @@ it('ends HTTP event streams on another server when a session is revoked', async 
 
 it('expires a live socket and rejects its cookie without waiting for cleanup', async () => {
   const short = await createApp({
-    env, database: { ...database, close: async () => {} }, config: { auth: { sessionTtlSeconds: 2 } },
+    env,
+    database: { ...database, close: async () => {} },
+    config: { auth: { sessionTtlSeconds: 2 } },
   }).start({ port: 0 });
   try {
     const alice = await signUp(`http://127.0.0.1:${short.address.port}`, 'session-short');

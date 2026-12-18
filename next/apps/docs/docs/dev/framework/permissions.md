@@ -16,10 +16,10 @@ Lyvely provides a unified, role-based permissions system that encompasses three 
 All permission types work the same way. Each type has its own set of roles, ordered from most to least privileged, and
 the permission system evaluates the role of a user in relation to a global, workspace or content context:
 
-| Type        | Role of the user                                                    | Configured by                          |
-|-------------|---------------------------------------------------------------------|----------------------------------------|
-| `global`    | Their global role, or `visitor` if they are not signed in.          | The server configuration               |
-| `workspace` | Their role in the workspace.                                        | The workspace settings and the server configuration |
+| Type        | Role of the user                                                            | Configured by                                                    |
+| ----------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `global`    | Their global role, or `visitor` if they are not signed in.                  | The server configuration                                         |
+| `workspace` | Their role in the workspace.                                                | The workspace settings and the server configuration              |
 | `content`   | Their role on the content, see [Content Permissions](#content-permissions). | The content, the workspace settings and the server configuration |
 
 A permission is granted to a role and to all roles with more privileges. The role is taken from the first of these
@@ -36,15 +36,15 @@ user is not allowed to perform without asking the server.
 Permissions are defined in the `shared` part of a module with `definePermission` from `@lyvely/core/shared`, which
 supports the following properties:
 
-| Field         | Description                                                                                    |
-|---------------|------------------------------------------------------------------------------------------------|
-| `id`          | A unique permission ID, prefixed with the module ID.                                           |
-| `moduleId`    | The ID of the module exporting the permission.                                                 |
-| `type`        | The type of permission: `global`, `workspace` or `content`.                                    |
-| `name`        | An optional translatable permission name used in the permission settings.                     |
-| `description` | An optional translatable permission description used in the permission settings.              |
-| `default`     | The default role assigned to this permission, subject to configuration overrides.             |
-| `min`         | Roles at least this privileged always keep the permission. (default: the most privileged role) |
+| Field         | Description                                                                                           |
+| ------------- | ----------------------------------------------------------------------------------------------------- |
+| `id`          | A unique permission ID, prefixed with the module ID.                                                  |
+| `moduleId`    | The ID of the module exporting the permission.                                                        |
+| `type`        | The type of permission: `global`, `workspace` or `content`.                                           |
+| `name`        | An optional translatable permission name used in the permission settings.                             |
+| `description` | An optional translatable permission description used in the permission settings.                      |
+| `default`     | The default role assigned to this permission, subject to configuration overrides.                     |
+| `min`         | Roles at least this privileged always keep the permission. (default: the most privileged role)        |
 | `max`         | No role less privileged than this can be granted the permission. (default: the least privileged role) |
 
 The roles of `default`, `min` and `max` are checked against the roles of the permission's type.
@@ -135,12 +135,12 @@ if (can(context, MyContentPermission)) {
 
 Global permissions encompass platform-wide user permissions and are associated with the following roles:
 
-| Role          | Description                          |
-|---------------|--------------------------------------|
-| **Admin**     | Global platform admin.               |
-| **Moderator** | Global platform moderator.           |
-| **User**      | Any "normal" authenticated user.     |
-| **Visitor**   | Non-authenticated platform visitor.  |
+| Role          | Description                         |
+| ------------- | ----------------------------------- |
+| **Admin**     | Global platform admin.              |
+| **Moderator** | Global platform moderator.          |
+| **User**      | Any "normal" authenticated user.    |
+| **Visitor**   | Non-authenticated platform visitor. |
 
 The global role of a user is stored with the user, and new users have the role `user`. Users whose email is listed in
 the `admins` configuration (env: `LYVELY_ADMIN_EMAILS`) get the role `admin`, and holders of the `users.manage`
@@ -178,7 +178,7 @@ it checks the global permissions granted to `visitor`, which the web app receive
 
 ```html
 <script lang="ts" setup>
-const { isAllowed } = useGlobalPermissions(PermissionA, PermissionB);
+  const { isAllowed } = useGlobalPermissions(PermissionA, PermissionB);
 </script>
 ```
 
@@ -190,17 +190,17 @@ The `isAllowed` result ensures **any** given permission was granted, while the `
 Workspace permissions manage access to certain workspace features. Workspace permissions support the following user
 roles:
 
-| Role             | Description                                             |
-|------------------|---------------------------------------------------------|
-| **Owner**        | Owner of the workspace.                                 |
-| **Admin**        | Admin of the workspace.                                 |
-| **Moderator**    | Moderator of the workspace.                             |
-| **Member**       | Simple member of the workspace.                         |
-| **Guest**        | Guest member of the workspace.                          |
-| **Organization** | Organization member of the workspace's organization.    |
-| **Follower**     | Follower of the workspace.                              |
-| **User**         | An authenticated user.                                  |
-| **Visitor**      | An unauthenticated visitor.                             |
+| Role             | Description                                          |
+| ---------------- | ---------------------------------------------------- |
+| **Owner**        | Owner of the workspace.                              |
+| **Admin**        | Admin of the workspace.                              |
+| **Moderator**    | Moderator of the workspace.                          |
+| **Member**       | Simple member of the workspace.                      |
+| **Guest**        | Guest member of the workspace.                       |
+| **Organization** | Organization member of the workspace's organization. |
+| **Follower**     | Follower of the workspace.                           |
+| **User**         | An authenticated user.                               |
+| **Visitor**      | An unauthenticated visitor.                          |
 
 Only the roles from `owner` to `guest` can be assigned through a membership. The others describe users without a
 membership.
@@ -219,20 +219,20 @@ const { isAllowed, isAllowedStrict } = useWorkspacePermissions(VotePollPermissio
 Content permissions manage user access to certain content features. Content permissions support the following user
 roles:
 
-| Role             | Description                                             |
-|------------------|---------------------------------------------------------|
-| **Owner**        | Owner of the workspace.                                 |
-| **Admin**        | Admin of the workspace.                                 |
-| **Manager**      | Manager of the content.                                 |
-| **Author**       | Author of the content.                                  |
-| **Assignee**     | Assignee of the content.                                |
-| **Moderator**    | Moderator of the workspace.                             |
-| **Member**       | Simple member of the workspace.                         |
-| **Guest**        | Guest member of the workspace.                          |
-| **Organization** | Organization member of the workspace's organization.    |
-| **Follower**     | Follower of the workspace.                              |
-| **User**         | An authenticated user.                                  |
-| **Visitor**      | An unauthenticated visitor.                             |
+| Role             | Description                                          |
+| ---------------- | ---------------------------------------------------- |
+| **Owner**        | Owner of the workspace.                              |
+| **Admin**        | Admin of the workspace.                              |
+| **Manager**      | Manager of the content.                              |
+| **Author**       | Author of the content.                               |
+| **Assignee**     | Assignee of the content.                             |
+| **Moderator**    | Moderator of the workspace.                          |
+| **Member**       | Simple member of the workspace.                      |
+| **Guest**        | Guest member of the workspace.                       |
+| **Organization** | Organization member of the workspace's organization. |
+| **Follower**     | Follower of the workspace.                           |
+| **User**         | An authenticated user.                               |
+| **Visitor**      | An unauthenticated visitor.                          |
 
 The content role of a user is their workspace role, unless they have a role on the content itself that ranks higher.
 While they are a member of the workspace, its managers have the role `manager`, its author `author` and its assignees
@@ -249,12 +249,12 @@ await client.core.content.assign({ wid, cid, uid, role: 'assignee' });
 
 The core module defines the following content permissions:
 
-| Permission       | Description          | Default     |
-|------------------|----------------------|-------------|
-| `content.write`  | Edit content.        | `moderator` |
-| `content.delete` | Delete content.      | `moderator` |
+| Permission       | Description                                    | Default     |
+| ---------------- | ---------------------------------------------- | ----------- |
+| `content.write`  | Edit content.                                  | `moderator` |
+| `content.delete` | Delete content.                                | `moderator` |
 | `content.assign` | Make members managers or assignees of content. | `moderator` |
-| `content.manage` | Change the permissions of one content. | `manager` |
+| `content.manage` | Change the permissions of one content.         | `manager`   |
 
 `content.write`, `content.delete` and `content.assign` can be granted to roles from `manager` to `member`. For example, granting `content.write` to `author` lets only
 authors edit their content, besides managers, admins and owners, while granting it to `member` lets every member edit
@@ -305,7 +305,7 @@ workspace. Putting someone into a group grants them the group's permissions, so 
 `workspaces.settings.manage`, who also grant permissions to groups, manage them with the following procedures:
 
 | Procedure                                         | Description                                             |
-|---------------------------------------------------|---------------------------------------------------------|
+| ------------------------------------------------- | ------------------------------------------------------- |
 | `groups.list`                                     | Lists the groups of a workspace with their members.     |
 | `groups.create`, `groups.update`, `groups.delete` | Manages the groups of a workspace; `uids` sets members. |
 
@@ -314,7 +314,11 @@ workspace. Putting someone into a group grants them the group's permissions, so 
 workspace for it:
 
 ```typescript
-await client.core.workspaces.setPermissionGroups({ wid, permission: 'tags.manage', groupIds: [editorsId] });
+await client.core.workspaces.setPermissionGroups({
+  wid,
+  permission: 'tags.manage',
+  groupIds: [editorsId],
+});
 ```
 
 The workspace model contains the ids of the user's groups (`groupIds`) and the groups of each content permission

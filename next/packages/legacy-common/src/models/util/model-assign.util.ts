@@ -14,11 +14,7 @@ import { implementsAfterInit, implementsGetDefaults } from './model-interfaces.h
 export type StrictBaseModelData<TModel extends object> = PropertiesOf<TModel> | TModel | false;
 
 export type BaseModelData<TModel extends object> =
-  | StrictBaseModelData<TModel>
-  | PartialPropertiesOf<TModel>
-  | Partial<TModel>
-  | TModel
-  | false;
+  StrictBaseModelData<TModel> | PartialPropertiesOf<TModel> | Partial<TModel> | TModel | false;
 
 /**
  * Base Model utility for creating models with common behaviors.
@@ -74,7 +70,7 @@ export function createBaseModelAndInit<T, C extends Type<T> = Type<T>>(
   return initBaseModelData(Object.create(type.prototype), data, options);
 }
 
-export function initBaseModelData<T extends Object>(
+export function initBaseModelData<T extends object>(
   model: T,
   data?: { [key in keyof T]?: any } & any,
   options: InitModelDataOptions = {}
@@ -82,7 +78,7 @@ export function initBaseModelData<T extends Object>(
   return _initBaseModelData(model, data, 0, options);
 }
 
-export function assignRawDataTo<T extends Object>(
+export function assignRawDataTo<T extends object>(
   model: T,
   data: { [key in keyof T]?: any } & any,
   options?: InitModelDataOptions

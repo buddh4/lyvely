@@ -1,6 +1,10 @@
 import { ContentDeletedEvent, contentCrud, defineModule } from '@lyvely/core/server';
 import { calendarPlanProcedures, loadTimingLocale } from '@lyvely/calendar-plan/server';
-import { deleteDataPoints, timeSeriesChartLoader, timeSeriesProcedures } from '@lyvely/time-series/server';
+import {
+  deleteDataPoints,
+  timeSeriesChartLoader,
+  timeSeriesProcedures,
+} from '@lyvely/time-series/server';
 import { registerChartSeries } from '@lyvely/analytics/server';
 import { JOURNALS_MODULE_ID, JournalType, JOURNAL_VALUE_SERIES } from '../shared';
 

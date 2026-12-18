@@ -67,7 +67,10 @@ export function toRelationDetails(pid: string, member: V2Member): ProfileRelatio
     type: 'Membership',
     role: member.role,
     relationStatus: UserStatus.Active,
-    userInfo: new ProfileRelationUserInfoModel({ displayName: member.displayName, guid: member.uid }),
+    userInfo: new ProfileRelationUserInfoModel({
+      displayName: member.displayName,
+      guid: member.uid,
+    }),
   } as any);
 }
 

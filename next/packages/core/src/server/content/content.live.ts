@@ -16,8 +16,10 @@ export const contentLive = defineLiveEntity({
     /** Content of one workspace the viewer may see. */
     workspace: defineLiveScope({
       ...workspaceAccessScope,
-      where: ({ wid }, role) => and(eq(content.wid, wid), gte(content.visibility, roleLevel(role)))!,
-      matches: (values, { wid }, role) => values.wid === wid && (values.visibility as number) >= roleLevel(role),
+      where: ({ wid }, role) =>
+        and(eq(content.wid, wid), gte(content.visibility, roleLevel(role)))!,
+      matches: (values, { wid }, role) =>
+        values.wid === wid && (values.visibility as number) >= roleLevel(role),
     }),
   },
 });

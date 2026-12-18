@@ -23,7 +23,9 @@ export class UserAccountClient implements IUserAccountClient {
   }
 
   async updateAvatar(formData: FormData) {
-    return new AvatarModel(await v2().core.account.setAvatar({ file: formData.get('file') as File }));
+    return new AvatarModel(
+      await v2().core.account.setAvatar({ file: formData.get('file') as File })
+    );
   }
 
   async setLanguage({ locale }: SetLanguageDto): Promise<void> {
@@ -34,7 +36,10 @@ export class UserAccountClient implements IUserAccountClient {
     await v2().core.account.update({ timezone });
   }
 
-  async setCalendarPreferences({ weekStart, yearStart }: CalendarPreferences): Promise<SettingsUpdateResponse> {
+  async setCalendarPreferences({
+    weekStart,
+    yearStart,
+  }: CalendarPreferences): Promise<SettingsUpdateResponse> {
     const { settings } = await v2().core.account.update({ calendar: { weekStart, yearStart } });
     return new SettingsUpdateResponse({ settings });
   }

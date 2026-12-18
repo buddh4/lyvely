@@ -10,7 +10,12 @@ import {
 export const POLLS_MODULE_ID = 'polls';
 
 /** Off by default: workspaces opt in. */
-export const PollsFeature = defineFeature({ id: 'polls', moduleId: POLLS_MODULE_ID, type: 'workspace', enabledByDefault: false });
+export const PollsFeature = defineFeature({
+  id: 'polls',
+  moduleId: POLLS_MODULE_ID,
+  type: 'workspace',
+  enabledByDefault: false,
+});
 
 export const CreatePollPermission = definePermission({
   id: 'polls.create',
@@ -41,13 +46,18 @@ export const PollType = defineContentType({
   type: 'poll',
   config: z.object({ options: z.array(z.object({ id: z.string(), label: z.string() })) }),
   state: z.object({}),
-  create: z.object({ question, options: z.array(z.string().trim().min(1).max(100)).min(2).max(10) }),
+  create: z.object({
+    question,
+    options: z.array(z.string().trim().min(1).max(100)).min(2).max(10),
+  }),
   update: z.object({ question }),
   permissions: { create: CreatePollPermission },
   feature: PollsFeature,
   build: (input) => ({
     title: input.question,
-    config: { options: input.options.map((label, index): PollOption => ({ id: `o${index + 1}`, label })) },
+    config: {
+      options: input.options.map((label, index): PollOption => ({ id: `o${index + 1}`, label })),
+    },
     state: {},
   }),
   applyUpdate: (_current, input) => ({ title: input.question }),

@@ -17,7 +17,11 @@ export interface SessionOptions {
 }
 
 /** Callers create or lock the user row in this transaction, serializing concurrent sign-ins. */
-export async function createSession(db: Db, uid: string, { ttlSeconds, previousSessionId }: SessionOptions) {
+export async function createSession(
+  db: Db,
+  uid: string,
+  { ttlSeconds, previousSessionId }: SessionOptions
+) {
   // Replacing a browser session at the limit should leave the other devices signed in.
   const revokedSessionIds: string[] = [];
   if (previousSessionId) {
@@ -31,7 +35,10 @@ export async function createSession(db: Db, uid: string, { ttlSeconds, previousS
     .where(and(eq(sessions.uid, uid), gt(sessions.expiresAt, sql`now()`)))
     .orderBy(desc(sessions.createdAt), desc(sessions.id))
     .offset(MAX_SESSIONS_PER_USER - 1);
-  const evicted = await db.delete(sessions).where(inArray(sessions.id, excess)).returning({ id: sessions.id });
+  const evicted = await db
+    .delete(sessions)
+    .where(inArray(sessions.id, excess))
+    .returning({ id: sessions.id });
   for (const { id } of evicted) {
     revokedSessionIds.push(id);
   }
@@ -50,7 +57,10 @@ export async function revokeSession(db: Db, id: string) {
 }
 
 export async function revokeUserSessions(db: Db, uid: string) {
-  const revoked = await db.delete(sessions).where(eq(sessions.uid, uid)).returning({ id: sessions.id });
+  const revoked = await db
+    .delete(sessions)
+    .where(eq(sessions.uid, uid))
+    .returning({ id: sessions.id });
   return revoked.map(({ id }) => id);
 }
 
@@ -61,7 +71,8 @@ export async function deleteExpiredSessions(db: Db) {
 const active = and(gt(sessions.expiresAt, sql`now()`), isNull(users.disabledAt));
 
 export async function activeSessionIds(db: Db, ids: string[]) {
-  const rows = await db.select({ id: sessions.id })
+  const rows = await db
+    .select({ id: sessions.id })
     .from(sessions)
     .innerJoin(users, eq(sessions.uid, users.id))
     .where(and(active, inArray(sessions.id, ids)));
@@ -89,8 +100,13 @@ function cookieAttributes(context: BaseContext) {
   return `Path=/; HttpOnly; SameSite=${cookieSameSite}${cookieSecure ? '; Secure' : ''}`;
 }
 
-export async function readSession(context: BaseContext): Promise<{ user: SessionUser; session: AuthSession } | null> {
-  const token = readCookie(context.reqHeaders.get('cookie'), context.platform.config.auth.cookieName);
+export async function readSession(
+  context: BaseContext
+): Promise<{ user: SessionUser; session: AuthSession } | null> {
+  const token = readCookie(
+    context.reqHeaders.get('cookie'),
+    context.platform.config.auth.cookieName
+  );
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
 
   const [result] = await context.db

@@ -41,42 +41,52 @@ const configSchema = z.object({
    * Who may sign up: `public` lets anyone register, `invite` only people with an invitation, and `none` nobody.
    */
   registrationMode: z.enum(['public', 'invite', 'none']).default('none'),
-  auth: z.object({
-    /** Secret for signing purpose-specific tokens. */
-    jwtSecret: z.string({ error: 'Set LYVELY_JWT_SECRET or auth.jwtSecret' }).min(16),
-    cookieName: z.string().default('lyvely_session'),
-    /** Set the `Secure` flag on the session cookie. Enable behind HTTPS. */
-    cookieSecure: z.boolean().default(false),
-    /** `SameSite` of the session cookie. A web app on another site needs `none`, which requires `cookieSecure`. */
-    cookieSameSite: z.enum(['lax', 'strict', 'none']).default('lax'),
-    /** Whether new users confirm their email with a mailed code before they can sign in. */
-    verifyEmail: z.boolean().default(true),
-    sessionTtlSeconds: z.number().int().positive().default(60 * 60 * 24 * 30),
-  }).refine((auth) => auth.cookieSameSite !== 'none' || auth.cookieSecure, {
-    path: ['cookieSameSite'],
-    message: 'none requires cookieSecure',
-  }),
+  auth: z
+    .object({
+      /** Secret for signing purpose-specific tokens. */
+      jwtSecret: z.string({ error: 'Set LYVELY_JWT_SECRET or auth.jwtSecret' }).min(16),
+      cookieName: z.string().default('lyvely_session'),
+      /** Set the `Secure` flag on the session cookie. Enable behind HTTPS. */
+      cookieSecure: z.boolean().default(false),
+      /** `SameSite` of the session cookie. A web app on another site needs `none`, which requires `cookieSecure`. */
+      cookieSameSite: z.enum(['lax', 'strict', 'none']).default('lax'),
+      /** Whether new users confirm their email with a mailed code before they can sign in. */
+      verifyEmail: z.boolean().default(true),
+      sessionTtlSeconds: z
+        .number()
+        .int()
+        .positive()
+        .default(60 * 60 * 24 * 30),
+    })
+    .refine((auth) => auth.cookieSameSite !== 'none' || auth.cookieSecure, {
+      path: ['cookieSameSite'],
+      message: 'none requires cookieSecure',
+    }),
   /**
    * Whether people who are not signed in may open workspaces whose visibility is `visitor`. With `handles`, only
    * the workspaces with these handles.
    */
-  visitors: z.object({
-    enabled: z.boolean().default(false),
-    handles: z.array(z.string()).optional(),
-  }).prefault({}),
+  visitors: z
+    .object({
+      enabled: z.boolean().default(false),
+      handles: z.array(z.string()).optional(),
+    })
+    .prefault({}),
   /** Origins allowed to open a WebSocket. Requests without an `Origin` header (non-browser clients) pass. */
   allowedOrigins: z.array(z.string()).default([]),
   /** Lets a web app on another origin call the API. Without it, the web app has to share the origin of the server. */
-  cors: z.object({
-    /** Exact origins allowed to call `/rpc`, e.g. `https://app.example.com`. They may also open a WebSocket. */
-    origin: z.array(z.url()).min(1),
-    /** Whether browsers may send the session cookie. */
-    credentials: z.boolean().default(true),
-    /** Allowed request headers, in addition to the ones the Lyvely client sends. */
-    allowedHeaders: z.array(z.string()).default([]),
-    /** Response headers readable by the web app. */
-    exposedHeaders: z.array(z.string()).default([]),
-  }).optional(),
+  cors: z
+    .object({
+      /** Exact origins allowed to call `/rpc`, e.g. `https://app.example.com`. They may also open a WebSocket. */
+      origin: z.array(z.url()).min(1),
+      /** Whether browsers may send the session cookie. */
+      credentials: z.boolean().default(true),
+      /** Allowed request headers, in addition to the ones the Lyvely client sends. */
+      allowedHeaders: z.array(z.string()).default([]),
+      /** Response headers readable by the web app. */
+      exposedHeaders: z.array(z.string()).default([]),
+    })
+    .optional(),
   /** Emails of users who get the global role `admin` on registration and whenever the server starts. */
   admins: z.array(z.email()).default([]),
   /** Address for support and inquiries, shown in the web app. */
@@ -116,16 +126,20 @@ const configSchema = z.object({
       pretty: z.boolean().default(false),
     })
     .prefault({}),
-  mail: z.object({
-    /** Sender of all mails. */
-    from: z.string().default('Lyvely <noreply@localhost>'),
-    /** SMTP connection URL, or `console` to print mails. Sending fails without it. */
-    url: z.string().optional(),
-  }).prefault({}),
-  storage: z.object({
-    /** Folder for uploaded files such as avatars. */
-    dir: z.string().default('.data/files'),
-  }).prefault({}),
+  mail: z
+    .object({
+      /** Sender of all mails. */
+      from: z.string().default('Lyvely <noreply@localhost>'),
+      /** SMTP connection URL, or `console` to print mails. Sending fails without it. */
+      url: z.string().optional(),
+    })
+    .prefault({}),
+  storage: z
+    .object({
+      /** Folder for uploaded files such as avatars. */
+      dir: z.string().default('.data/files'),
+    })
+    .prefault({}),
   /** Changes the defaults of features, see `FeatureType`. */
   features: z
     .object({
@@ -191,7 +205,10 @@ function configFromEnv(env: LyvelyEnv): LyvelyConfig {
     admins: env.LYVELY_ADMIN_EMAILS?.split(',').map((email) => email.trim()),
     http: {
       trustProxy: parseTrustProxy(env.LYVELY_TRUST_PROXY),
-      tls: env.LYVELY_TLS_CERT && env.LYVELY_TLS_KEY ? { cert: env.LYVELY_TLS_CERT, key: env.LYVELY_TLS_KEY } : undefined,
+      tls:
+        env.LYVELY_TLS_CERT && env.LYVELY_TLS_KEY
+          ? { cert: env.LYVELY_TLS_CERT, key: env.LYVELY_TLS_KEY }
+          : undefined,
     },
     log: { level: env.LYVELY_LOG_LEVEL as NonNullable<LyvelyConfig['log']>['level'] },
   };
@@ -205,11 +222,22 @@ function parseTrustProxy(value: string | undefined): boolean | number | undefine
 }
 
 /** Merges the defaults, the environment and `config`, in this order. Lists are replaced, not combined. */
-export function resolveConfig(config: LyvelyConfig = {}, env: LyvelyEnv = process.env): ResolvedConfig {
+export function resolveConfig(
+  config: LyvelyConfig = {},
+  env: LyvelyEnv = process.env
+): ResolvedConfig {
   const defaults =
-    env.NODE_ENV === 'production' ? productionDefaults : env.NODE_ENV === 'test' ? testDefaults : developmentDefaults;
-  const merged = mergeWith({}, defaults, configFromEnv(env), config, (_, value) => (isArray(value) ? value : undefined));
+    env.NODE_ENV === 'production'
+      ? productionDefaults
+      : env.NODE_ENV === 'test'
+        ? testDefaults
+        : developmentDefaults;
+  const merged = mergeWith({}, defaults, configFromEnv(env), config, (_, value) =>
+    isArray(value) ? value : undefined
+  );
   const result = configSchema.safeParse(merged);
-  if (!result.success) throw new Error(`Invalid Lyvely configuration:\n${z.prettifyError(result.error)}`);
+  if (!result.success) {
+    throw new Error(`Invalid Lyvely configuration:\n${z.prettifyError(result.error)}`);
+  }
   return result.data;
 }

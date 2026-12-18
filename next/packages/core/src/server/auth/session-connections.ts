@@ -101,17 +101,27 @@ export class SessionConnections {
 }
 
 /** DELETE notifications are transactional. Check again on reconnect and periodically during listener outages. */
-export async function watchSessions(database: Database, connections: SessionConnections, log: Logger) {
+export async function watchSessions(
+  database: Database,
+  connections: SessionConnections,
+  log: Logger
+) {
   const revalidate = () => {
     void connections.revalidate(database.db).catch((err) => {
       log.error({ err }, 'Session validation failed, closing authenticated connections');
       connections.closeAll();
     });
   };
-  const unlisten = await database.listen('lyvely_session_revoked', (id) => connections.revoke(id), revalidate);
+  const unlisten = await database.listen(
+    'lyvely_session_revoked',
+    (id) => connections.revoke(id),
+    revalidate
+  );
   const check = setInterval(revalidate, 60_000).unref();
   const cleanupExpiredAuthData = () => {
-    void deleteExpiredSessions(database.db).catch((err) => log.error({ err }, 'Session cleanup failed'));
+    void deleteExpiredSessions(database.db).catch((err) =>
+      log.error({ err }, 'Session cleanup failed')
+    );
     void deleteExpiredOtps(database.db).catch((err) => log.error({ err }, 'OTP cleanup failed'));
   };
   cleanupExpiredAuthData();

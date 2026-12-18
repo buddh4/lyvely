@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { t } from '../../../i18n';
 import { computed } from 'vue';
-import { useWorkspacePermissionsStore, type PermissionSetting } from '../../stores/workspace-permissions.store';
+import {
+  useWorkspacePermissionsStore,
+  type PermissionSetting,
+} from '../../stores/workspace-permissions.store';
 
 interface IProps {
   permission: PermissionSetting;
@@ -15,11 +18,15 @@ defineEmits(['toggle', 'select-module-id']);
 
 const activeRole = computed({
   get: () => props.permission.role,
-  set: (role: PermissionSetting['role']) => useWorkspacePermissionsStore().setRole(props.permission, role),
+  set: (role: PermissionSetting['role']) =>
+    useWorkspacePermissionsStore().setRole(props.permission, role),
 });
 
 const options = computed(() =>
-  props.permission.roles.map((role) => ({ label: `workspaces.settings.permissions.roles.${role}`, value: role }))
+  props.permission.roles.map((role) => ({
+    label: `workspaces.settings.permissions.roles.${role}`,
+    value: role,
+  }))
 );
 
 const permissionsStore = useWorkspacePermissionsStore();
@@ -43,7 +50,9 @@ const padding = 'py-1 md:py-4';
             :aria-pressed="permission.groupIds.includes(group.id)"
             :class="[
               'rounded-full border px-2 text-xs',
-              permission.groupIds.includes(group.id) ? 'border-primary bg-primary text-white' : 'border-divide',
+              permission.groupIds.includes(group.id)
+                ? 'border-primary bg-primary text-white'
+                : 'border-divide',
             ]"
             :title="t('workspaces.groups.grant')"
             @click="permissionsStore.toggleGroup(permission, group.id)">
@@ -60,10 +69,7 @@ const padding = 'py-1 md:py-4';
     </td>
     <td :class="['w-auto whitespace-nowrap', padding]">
       <div class="flex items-center">
-        <ly-select
-          v-model="activeRole"
-          input-class="text-xs md:text-sm"
-          :options="options" />
+        <ly-select v-model="activeRole" input-class="text-xs md:text-sm" :options="options" />
       </div>
     </td>
   </tr>

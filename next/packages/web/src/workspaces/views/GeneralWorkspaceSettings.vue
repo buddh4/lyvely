@@ -16,7 +16,8 @@ const updateStore = useUpdateWorkspaceStore();
 const { setModel, submit, status } = updateStore;
 const { model, validator } = storeToRefs(updateStore);
 const showUpdateAvatarModal = ref(false);
-const uploadAvatar = (file: File) => v2().core.workspaces.setAvatar({ wid: workspace.value!.id, file });
+const uploadAvatar = (file: File) =>
+  v2().core.workspaces.setAvatar({ wid: workspace.value!.id, file });
 
 setModel(workspace.value!);
 

@@ -19,7 +19,6 @@ const password = z.string().min(8).max(200);
 /** Input of `auth.resetPassword`. */
 export const ResetPasswordInput = z.object({ token: z.string().min(1).max(200), password });
 
-
 const weekday = z.number().int().min(0).max(6);
 
 /** Overrides of locale specific calendar rules, see v1's `ICalendarPreferences`. */
@@ -31,10 +30,15 @@ export const CalendarPreferencesInput = z.object({
 });
 export type CalendarPreferences = z.infer<typeof CalendarPreferencesInput>;
 
-export const LocaleInput = z.string().regex(/^[a-z]{2}(-[a-z]{2})?$/i).transform((value) => value.toLowerCase());
-export const TimezoneInput = z.string().refine((value) => Intl.supportedValuesOf('timeZone').includes(value) || value === 'UTC', {
-  message: 'Unknown timezone',
-});
+export const LocaleInput = z
+  .string()
+  .regex(/^[a-z]{2}(-[a-z]{2})?$/i)
+  .transform((value) => value.toLowerCase());
+export const TimezoneInput = z
+  .string()
+  .refine((value) => Intl.supportedValuesOf('timeZone').includes(value) || value === 'UTC', {
+    message: 'Unknown timezone',
+  });
 
 /** Input of `account.update`; omitted fields stay as they are. */
 export const AccountUpdateInput = z.object({

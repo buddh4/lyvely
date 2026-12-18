@@ -14,8 +14,16 @@ interface IProps {
 
 const props = defineProps<IProps>();
 const { date } = storeToRefs(useCalendarPlanStore());
-const { title, accessibleTitle, leftCaret, rightCaret, prevTitle, nextTitle, incrementTiming, decrementTiming } =
-  useCalendarPlanNavigation(props.model.config.interval);
+const {
+  title,
+  accessibleTitle,
+  leftCaret,
+  rightCaret,
+  prevTitle,
+  nextTitle,
+  incrementTiming,
+  decrementTiming,
+} = useCalendarPlanNavigation(props.model.config.interval);
 
 const value = computed(() => props.store.getDataPoint(props.model)?.value);
 const disabled = computed(() => !props.store.canRecord(props.model));

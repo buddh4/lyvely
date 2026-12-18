@@ -33,7 +33,10 @@ onUnmounted(() => {
 <template>
   <calendar-plan-filter-navigation :filter="filter" />
   <calendar-planner v-if="!isEmpty()">
-    <task-calendar-plan-section v-for="interval in getCalendarIntervalArray()" :key="interval" :interval="interval" />
+    <task-calendar-plan-section
+      v-for="interval in getCalendarIntervalArray()"
+      :key="interval"
+      :interval="interval" />
   </calendar-planner>
   <ly-content-panel v-else-if="loaded">
     <ly-alert
@@ -42,7 +45,9 @@ onUnmounted(() => {
       @click="createTask">
       <div class="flex flex-col items-center justify-center">
         <ly-icon name="task" class="w-20 text-gray-300 dark:text-gray-500" />
-        <span v-if="canCreateTask" class="font-semibold">{{ t('tasks.calendar-plan.empty-create') }}</span>
+        <span v-if="canCreateTask" class="font-semibold">{{
+          t('tasks.calendar-plan.empty-create')
+        }}</span>
         <span v-else class="font-semibold">{{ t('tasks.calendar-plan.empty') }}</span>
       </div>
     </ly-alert>

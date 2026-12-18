@@ -10,72 +10,61 @@
  */
 
 // @ts-check
-import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
+import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
 
 /** @type {import('@docusaurus/plugin-content-docs').SidebarsConfig} */
 const sidebars: SidebarsConfig = {
-    Guide: [
-        'guide/intro',
-        {
-            type: 'category',
-            label: 'Features',
-            items: [
-                'guide/stream',
-                'guide/tasks',
-                'guide/habits',
-                'guide/journals',
-                'guide/milestones',
-                'guide/analytics',
-                'guide/legal',
-            ]
-        },
-        {
-            type: 'category',
-            label: 'Recipes',
-            items: [
-                'guide/health',
-                'guide/team',
-            ]
-        },
-
+  Guide: [
+    'guide/intro',
+    {
+      type: 'category',
+      label: 'Features',
+      items: [
+        'guide/stream',
+        'guide/tasks',
+        'guide/habits',
+        'guide/journals',
+        'guide/milestones',
+        'guide/analytics',
+        'guide/legal',
       ],
-    Administration: [
-        'admin/intro/installation',
-        'admin/intro/server-configuration',
-    ],
-    Development: [
-        'dev/intro/overview',
-        'dev/intro/qa',
-        {
-            type: 'category',
-            label: 'Framework',
-            items: [
-                'dev/framework/application',
-                'dev/framework/modules',
-                'dev/framework/models',
-                'dev/framework/database',
-                'dev/framework/procedures',
-                'dev/framework/access',
-                'dev/framework/permissions',
-                'dev/framework/policies',
-                'dev/framework/features',
-                'dev/framework/content',
-                'dev/framework/live',
-                'dev/framework/storage',
-                'dev/framework/i18n',
-                'dev/framework/testing'
-            ],
-        },
-        {
-            type: 'category',
-            label: 'UI',
-            items: [
-                'dev/ui/styles',
-                'dev/ui/menus',
-                'dev/ui/icons',
-            ],
-        },
-    ],
+    },
+    {
+      type: 'category',
+      label: 'Recipes',
+      items: ['guide/health', 'guide/team'],
+    },
+  ],
+  Administration: ['admin/intro/installation', 'admin/intro/server-configuration'],
+  Development: [
+    'dev/intro/overview',
+    'dev/intro/qa',
+    {
+      type: 'category',
+      label: 'Framework',
+      items: [
+        'dev/framework/application',
+        'dev/framework/modules',
+        'dev/framework/models',
+        'dev/framework/database',
+        'dev/framework/procedures',
+        'dev/framework/access',
+        'dev/framework/permissions',
+        'dev/framework/policies',
+        'dev/framework/features',
+        'dev/framework/content',
+        'dev/framework/live',
+        'dev/framework/storage',
+        'dev/framework/i18n',
+        'dev/framework/testing',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'UI',
+      items: ['dev/ui/styles', 'dev/ui/menus', 'dev/ui/icons'],
+    },
+  ],
 };
 
 module.exports = sidebars;

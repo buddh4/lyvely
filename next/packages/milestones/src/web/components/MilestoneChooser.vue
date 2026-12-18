@@ -22,7 +22,11 @@ onMounted(async () => {
 
 async function setMilestone(milestone: MilestoneModel | null) {
   try {
-    await client.setMilestone({ wid: props.content.wid, cid: props.content.id, mid: milestone?.id ?? null });
+    await client.setMilestone({
+      wid: props.content.wid,
+      cid: props.content.id,
+      mid: milestone?.id ?? null,
+    });
     emit('select', milestone);
   } catch (e) {
     console.error(e);
@@ -31,7 +35,9 @@ async function setMilestone(milestone: MilestoneModel | null) {
 }
 
 async function createMilestone() {
-  const milestone: MilestoneModel | undefined = await useContentCreateStore().createContentType(MilestoneType.type);
+  const milestone: MilestoneModel | undefined = await useContentCreateStore().createContentType(
+    MilestoneType.type
+  );
   if (milestone) await setMilestone(milestone);
 }
 </script>
@@ -58,7 +64,10 @@ async function createMilestone() {
           <div class="flex w-64 items-center space-x-4">
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium">{{ milestone.content.title }}</p>
-              <ly-dimmed v-if="milestone.content.text" :text="{ plain: milestone.content.text }" :truncate="true" />
+              <ly-dimmed
+                v-if="milestone.content.text"
+                :text="{ plain: milestone.content.text }"
+                :truncate="true" />
             </div>
           </div>
         </ly-list-item>

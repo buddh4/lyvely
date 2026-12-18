@@ -17,8 +17,10 @@ export interface IPropertyDefinitionOptions<TValue> {
 /**
  * This interface defines the type of a property type definition.
  */
-export interface IPropertyDefinition<TTarget = any, TValue = any>
-  extends IPropertyDefinitionOptions<TValue> {
+export interface IPropertyDefinition<
+  TTarget = any,
+  TValue = any,
+> extends IPropertyDefinitionOptions<TValue> {
   type: TTarget;
 }
 
@@ -73,14 +75,14 @@ export function getPropertyTypeDefinition(type: Type, propertyKey: string) {
  * @constructor
  */
 export function PropertyType<
-  TTarget extends Object,
+  TTarget extends object,
   TProperty extends Extract<keyof TTarget, string>,
   TValue = TTarget[TProperty],
 >(
   type: Type<TValue> | Array<Type<TValue>> | null | undefined,
   options: IPropertyDefinitionOptions<TValue> = {}
 ): PropertyDecorator {
-  return function (target: Object, propertyKey: string | symbol) {
+  return function (target: object, propertyKey: string | symbol) {
     const targetConstructor = target.constructor as Type;
     if (!modelPropertyTypes.has(targetConstructor)) modelPropertyTypes.set(targetConstructor, {});
     (modelPropertyTypes.get(targetConstructor) as any)[propertyKey] = Object.assign(

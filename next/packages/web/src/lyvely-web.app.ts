@@ -3,7 +3,14 @@ import { UserAvatar } from './users';
 import { WorkspaceAvatar } from './workspaces';
 import { setupI18n, translationAdapter } from './i18n';
 import { router } from './lyvely.router';
-import { resetStore, installModules, registerModules, useEventBus, LyvelyAppEmitter, initRpcClient } from './core';
+import {
+  resetStore,
+  installModules,
+  registerModules,
+  useEventBus,
+  LyvelyAppEmitter,
+  initRpcClient,
+} from './core';
 import { registerCoreModules } from './core.modules';
 import { markRaw, App as VueApp, createApp } from 'vue';
 import { createPinia, Pinia } from 'pinia';

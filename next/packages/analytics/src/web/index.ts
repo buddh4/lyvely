@@ -9,7 +9,13 @@ import {
   workspacePath,
   type IModule,
 } from '@lyvely/web';
-import { ANALYTICS_MODULE_ID, AnalyticsFeature, ChartSeriesTypes, ChartType, type ChartModel } from '../shared';
+import {
+  ANALYTICS_MODULE_ID,
+  AnalyticsFeature,
+  ChartSeriesTypes,
+  ChartType,
+  type ChartModel,
+} from '../shared';
 import { registerChartSeriesType } from './chart-series.registry';
 
 export * from './chart-series.registry';
@@ -53,8 +59,17 @@ export const analyticsModule = (): IModule => ({
       });
     }
 
-    registerChartSeriesType({ type: ChartSeriesTypes.WorkspaceScore, label: 'analytics.series.types.workspace-score', tags: true });
-    registerChartSeriesType({ type: ChartSeriesTypes.UserScore, label: 'analytics.series.types.user-score', tags: true, members: true });
+    registerChartSeriesType({
+      type: ChartSeriesTypes.WorkspaceScore,
+      label: 'analytics.series.types.workspace-score',
+      tags: true,
+    });
+    registerChartSeriesType({
+      type: ChartSeriesTypes.UserScore,
+      label: 'analytics.series.types.user-score',
+      tags: true,
+      members: true,
+    });
 
     registerContentType({
       definition: ChartType,

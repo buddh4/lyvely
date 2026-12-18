@@ -11,7 +11,10 @@ async function reset(page: Page, url: string) {
   await page.getByTestId('btn-submit').click();
 }
 
-test('forgot password sends a usable link and allows login with the new password', async ({ page, server }) => {
+test('forgot password sends a usable link and allows login with the new password', async ({
+  page,
+  server,
+}) => {
   const { email } = await createUser(server);
   await page.goto('/login');
   await page.getByTestId('login-email').fill(email);

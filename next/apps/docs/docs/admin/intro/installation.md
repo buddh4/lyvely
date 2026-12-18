@@ -97,7 +97,7 @@ cd packages/applications/server/src/config
 cp lyvely.development.config.ts.dist lyvely.development.config.ts
 ```
 
-The only mandatory change in the server configuration is the configuration of JWT secrets. 
+The only mandatory change in the server configuration is the configuration of JWT secrets.
 You can use the following command to generate a secret:
 
 ```shell
@@ -136,15 +136,16 @@ rush pwa:dev
 ```
 
 :::note
-The `@lyvely/server` and `@lyvely/pwa` applications internally depend on `@lyvely/api` and `@lyvely/web` 
+The `@lyvely/server` and `@lyvely/pwa` applications internally depend on `@lyvely/api` and `@lyvely/web`
 and automatically installs all features modules provided by the main repository as:
- - **Habits**
- - **Tasks**
- - **Journals**
- - **Milestones**
- - **Legal**
- - **Analytics**
-:::
+
+- **Habits**
+- **Tasks**
+- **Journals**
+- **Milestones**
+- **Legal**
+- **Analytics**
+  :::
 
 :::tip
 All feature modules as well as the core `@lyvely/web` and `@lyvely/api` workspaces support starting a development
@@ -155,7 +156,7 @@ environment.
 - For a module like `@lyvely/habits` run:
   - `rush run -t @lyvely/habits -s dev` to run the frontend.
   - `rush run -t @lyvely/habits-web -s dev` to run the backend.
-:::
+    :::
 
 ## Docker Installation
 

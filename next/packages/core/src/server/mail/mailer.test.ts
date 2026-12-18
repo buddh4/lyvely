@@ -10,7 +10,9 @@ it('sends through the given transport with the configured sender', async () => {
 });
 
 it('fails without a transport', async () => {
-  await expect(new Mailer({ from: 'a@lyvely.test' }).send(message)).rejects.toThrow('LYVELY_SMTP_URL');
+  await expect(new Mailer({ from: 'a@lyvely.test' }).send(message)).rejects.toThrow(
+    'LYVELY_SMTP_URL'
+  );
 });
 
 it('prints mails with the console transport', async () => {

@@ -19,7 +19,13 @@ const { isEnabled: analyticsEnabled } = useWorkspaceFeatures(AnalyticsFeature.id
 // Text and selections have no numbers to chart.
 const series = computed(() =>
   analyticsEnabled.value && ['number', 'timer'].includes(props.model.config.valueType)
-    ? { id: 'value', type: HABIT_VALUE_SERIES, name: props.model.content.title ?? '', cid: props.model.id, chartType: 'bar' as const }
+    ? {
+        id: 'value',
+        type: HABIT_VALUE_SERIES,
+        name: props.model.content.title ?? '',
+        cid: props.model.id,
+        chartType: 'bar' as const,
+      }
     : undefined
 );
 </script>

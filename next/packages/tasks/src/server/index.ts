@@ -35,7 +35,13 @@ import {
   type TaskUserState,
   type TaskUserStateEvent,
 } from '../shared';
-import { changeTaskTimer, deleteUserStates, getTasksProgress, listUserStates, setTaskDone } from './tasks.service';
+import {
+  changeTaskTimer,
+  deleteUserStates,
+  getTasksProgress,
+  listUserStates,
+  setTaskDone,
+} from './tasks.service';
 
 export * from './tasks.tables';
 export * from './tasks.service';
@@ -62,7 +68,11 @@ function publishUserState(context: TaskProcedureContext, state: TaskUserState) {
   });
 }
 
-async function closeOrOpen(context: TaskProcedureContext, date: string, done: boolean): Promise<TaskDoneResult> {
+async function closeOrOpen(
+  context: TaskProcedureContext,
+  date: string,
+  done: boolean
+): Promise<TaskDoneResult> {
   const shared = (context.content.config as TaskConfig).userStrategy === UserStrategy.Shared;
   await assertCanChange(context, shared);
   const { result, userState } = await setTaskDone(context, context.content, date, done);
@@ -70,7 +80,10 @@ async function closeOrOpen(context: TaskProcedureContext, date: string, done: bo
   return result;
 }
 
-async function changeTimer(context: TaskProcedureContext, change: (timer: Timer) => Timer): Promise<Timer> {
+async function changeTimer(
+  context: TaskProcedureContext,
+  change: (timer: Timer) => Timer
+): Promise<Timer> {
   await assertCanChange(context, false);
   const state = await changeTaskTimer(context, context.content, change);
   publishUserState(context, state);
@@ -90,7 +103,9 @@ export const tasksModule = defineModule({
       .input(z.object({ wid: zId }))
       .use(requireWorkspace(), (input) => input.wid)
       .use(requireFeature(TasksFeature))
-      .handler(({ context }) => listUserStates(context.db, { wid: context.workspace.id, uid: context.user.id })),
+      .handler(({ context }) =>
+        listUserStates(context.db, { wid: context.workspace.id, uid: context.user.id })
+      ),
 
     /** Closes the task for the period of its interval containing `date`. */
     setDone: contentProcedure(TaskType, 'read', TaskDateInput.shape).handler(({ context, input }) =>
@@ -98,8 +113,9 @@ export const tasksModule = defineModule({
     ),
 
     /** Opens a closed task again. */
-    setUndone: contentProcedure(TaskType, 'read', TaskDateInput.shape).handler(({ context, input }) =>
-      closeOrOpen(context, (input as z.infer<typeof TaskDateInput>).date, false)
+    setUndone: contentProcedure(TaskType, 'read', TaskDateInput.shape).handler(
+      ({ context, input }) =>
+        closeOrOpen(context, (input as z.infer<typeof TaskDateInput>).date, false)
     ),
 
     startTimer: contentProcedure(TaskType, 'read', {}).handler(({ context }) =>
@@ -111,13 +127,18 @@ export const tasksModule = defineModule({
     ),
 
     /** Sets the tracked time in milliseconds. */
-    updateTimer: contentProcedure(TaskType, 'read', TimerValueInput.shape).handler(({ context, input }) =>
-      changeTimer(context, (timer) => setTimerTotal(timer, (input as z.infer<typeof TimerValueInput>).value))
+    updateTimer: contentProcedure(TaskType, 'read', TimerValueInput.shape).handler(
+      ({ context, input }) =>
+        changeTimer(context, (timer) =>
+          setTimerTotal(timer, (input as z.infer<typeof TimerValueInput>).value)
+        )
     ),
   },
   async setup(platform) {
     await loadTimingLocale();
-    registerMilestoneProgress(platform, TaskType.type, (tasks, { db, user }) => getTasksProgress(db, tasks, user?.id ?? null));
+    registerMilestoneProgress(platform, TaskType.type, (tasks, { db, user }) =>
+      getTasksProgress(db, tasks, user?.id ?? null)
+    );
     // Content is soft-deleted, so the foreign key cascade doesn't fire; clean up through the event instead.
     platform.events.on(ContentDeletedEvent, async ({ db, model }) => {
       if (model.type === TaskType.type) await deleteUserStates(db, model.id);

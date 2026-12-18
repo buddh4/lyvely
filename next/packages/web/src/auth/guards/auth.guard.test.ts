@@ -25,7 +25,12 @@ it('redirects to the logout route while a logout is pending', async () => {
 });
 
 it('lets the logout route retry a pending logout', async () => {
-  await authGuard.call(undefined, { path: PATH_LOGOUT, meta: { isPublic: true } } as any, {} as any, next);
+  await authGuard.call(
+    undefined,
+    { path: PATH_LOGOUT, meta: { isPublic: true } } as any,
+    {} as any,
+    next
+  );
   expect(next).toHaveBeenCalledExactlyOnceWith();
 });
 

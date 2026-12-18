@@ -60,7 +60,11 @@ const score = z.number().int().min(-100).max(100);
 
 export const TaskType = defineContentType({
   type: 'task',
-  config: z.object({ interval: CalendarIntervalInput, score, userStrategy: UserStrategyInput }) as z.ZodType<TaskConfig>,
+  config: z.object({
+    interval: CalendarIntervalInput,
+    score,
+    userStrategy: UserStrategyInput,
+  }) as z.ZodType<TaskConfig>,
   state: z.object({
     done: z.object({ tid: z.string(), uid: z.string(), at: z.string() }).nullish(),
   }) as z.ZodType<TaskState>,
@@ -71,7 +75,13 @@ export const TaskType = defineContentType({
     score: score.default(1),
     userStrategy: UserStrategyInput.default(UserStrategy.Shared),
   }),
-  update: z.object({ title, text, interval: CalendarIntervalInput, score, userStrategy: UserStrategyInput }),
+  update: z.object({
+    title,
+    text,
+    interval: CalendarIntervalInput,
+    score,
+    userStrategy: UserStrategyInput,
+  }),
   permissions: { create: CreateTaskPermission },
   feature: TasksFeature,
   build: ({ title, text, interval, score, userStrategy }) => ({
@@ -116,5 +126,7 @@ export interface TaskUserStateEvent extends UserLiveEvent {
 
 /** The timing id the task is closed for, as the viewer sees it: shared, or from their own state. */
 export function getTaskDone(task: TaskModel, userState?: TaskUserState | null): string | null {
-  return task.config.userStrategy === UserStrategy.PerUser ? (userState?.done ?? null) : (task.state.done?.tid ?? null);
+  return task.config.userStrategy === UserStrategy.PerUser
+    ? (userState?.done ?? null)
+    : (task.state.done?.tid ?? null);
 }

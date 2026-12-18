@@ -65,7 +65,9 @@ export const useMilestoneRelationsStore = defineStore('milestone-relations', () 
     const progresses = getRelations(mid)
       .map((relation) => relation.progress)
       .filter((progress) => progress !== undefined);
-    return progresses.length ? progresses.reduce((sum, progress) => sum + progress, 0) / progresses.length : undefined;
+    return progresses.length
+      ? progresses.reduce((sum, progress) => sum + progress, 0) / progresses.length
+      : undefined;
   }
 
   return { relations, loadRelations, startWatch, getRelations, getProgress };

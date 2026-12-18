@@ -9,9 +9,12 @@ import { useAppConfigStore } from '../../app-config/app-config.store';
  * @param permissions
  */
 export const useGlobalPermissions = (...permissions: Array<string | { id: string }>) => {
-  const ids = permissions.map((permission) => (typeof permission === 'string' ? permission : permission.id));
+  const ids = permissions.map((permission) =>
+    typeof permission === 'string' ? permission : permission.id
+  );
   const granted = computed(
-    () => useAuthStore().user?.globalPermissions ?? useAppConfigStore().get('visitorPermissions', [])
+    () =>
+      useAuthStore().user?.globalPermissions ?? useAppConfigStore().get('visitorPermissions', [])
   );
 
   return {

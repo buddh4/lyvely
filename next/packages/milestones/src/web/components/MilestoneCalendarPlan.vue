@@ -24,7 +24,9 @@ const createMilestone = () => {
   void createItem();
 };
 
-onBeforeMount(() => Promise.all([loadModels(), relationsStore.loadRelations()]).then(() => (loaded.value = true)));
+onBeforeMount(() =>
+  Promise.all([loadModels(), relationsStore.loadRelations()]).then(() => (loaded.value = true))
+);
 const unwatch = startWatch();
 const unwatchRelations = relationsStore.startWatch();
 onUnmounted(() => {
@@ -49,7 +51,9 @@ onUnmounted(() => {
       @click="createMilestone">
       <div class="flex flex-col items-center justify-center">
         <ly-icon name="target" class="w-20 text-gray-300 dark:text-gray-500" />
-        <span v-if="canCreateMilestone" class="font-semibold">{{ t('milestones.calendar-plan.empty-create') }}</span>
+        <span v-if="canCreateMilestone" class="font-semibold">{{
+          t('milestones.calendar-plan.empty-create')
+        }}</span>
         <span v-else class="font-semibold">{{ t('milestones.calendar-plan.empty') }}</span>
       </div>
     </ly-alert>

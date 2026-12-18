@@ -9,9 +9,9 @@ a dropdown menu with the ID `MY_MENU_ID`.
 
 ```html title=packages/web/src/components/menus/MyMenu.vue
 <script lang="ts" setup>
-  import {useProfileMenu} from "@lyvely/web";
+  import { useProfileMenu } from '@lyvely/web';
   import { MY_MENU_ID } from '@/my.constants';
-  
+
   const { enabledMenuEntries } = useProfileMenu(MY_MENU_ID);
 </script>
 
@@ -21,9 +21,9 @@ a dropdown menu with the ID `MY_MENU_ID`.
       v-for="entry in enabledMenuEntries"
       :key="entry.id"
       :icon="entry.icon"
-      :label="entry.text" 
+      :label="entry.text"
       :route="entry.route"
-      @click="entry.click"/>
+      @click="entry.click" />
   </ly-dropdown>
 </template>
 ```
@@ -59,9 +59,9 @@ export default () => {
         sortOrder: 2000,
         text: 'my-module.labels.main_nav',
       });
-    }
-  }
-}
+    },
+  };
+};
 ```
 
 **Registering a Reactive Menu Entry:**
@@ -82,9 +82,9 @@ export default () => {
         sortOrder: 2000,
         text: 'my-module.labels.main_nav',
       }));
-    }
-  }
-}
+    },
+  };
+};
 ```
 
 **Registering Menu Entry with a Condition:**
@@ -99,11 +99,11 @@ export default () => {
     init: () => {
       registerMenuEntry(MY_MENU_ID, () => ({
         // Other options
-        condition: useMyModuleStore().showMenuEntry()
-      }))
-    }
-  }
-}
+        condition: useMyModuleStore().showMenuEntry(),
+      }));
+    },
+  };
+};
 ```
 
 **Registering Menu Entry with a Feature Switch:**
@@ -119,13 +119,12 @@ export default () => {
       registerMenuEntry(MY_MENU_ID, () => ({
         // Other options
         features: MyModuleFeature.id,
-      }))
-    }
-  }
-}
+      }));
+    },
+  };
+};
 ```
 
 :::info
 The menu entry feature switch is reactive by default, even without using a function.
 :::
-

@@ -9,16 +9,16 @@ fine-grained control over feature switches.
 
 Features are defined with `defineFeature` from `@lyvely/core/shared`, which supports the following properties:
 
-| Property             | Description                                                                                                           |
-|----------------------|-----------------------------------------------------------------------------------------------------------------------|
+| Property             | Description                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | **id**               | A unique identifier, prefixed with the module ID and main feature ID in the case of sub-features, e.g. `polls.anonymous`. |
-| **moduleId**         | The ID of the module to which the feature belongs.                                                                    |
-| **type**             | Either `global` or `workspace`.                                                                                       |
-| **title**            | An optional translatable title used in the feature settings.                                                          |
-| **description**      | An optional translatable description used in the feature settings.                                                    |
-| **enabledByDefault** | Specifies whether this feature is enabled, unless it is configured otherwise.                                         |
-| **installable**      | Whether workspaces can enable or disable this workspace feature. (default: `true`)                                    |
-| **dependencies**     | An optional array of IDs of other features. A feature is only considered enabled if all its dependencies are enabled. |
+| **moduleId**         | The ID of the module to which the feature belongs.                                                                        |
+| **type**             | Either `global` or `workspace`.                                                                                           |
+| **title**            | An optional translatable title used in the feature settings.                                                              |
+| **description**      | An optional translatable description used in the feature settings.                                                        |
+| **enabledByDefault** | Specifies whether this feature is enabled, unless it is configured otherwise.                                             |
+| **installable**      | Whether workspaces can enable or disable this workspace feature. (default: `true`)                                        |
+| **dependencies**     | An optional array of IDs of other features. A feature is only considered enabled if all its dependencies are enabled.     |
 
 #### Example:
 
@@ -196,7 +196,9 @@ To check if a feature is enabled in the active workspace, you can use the `useWo
 follows:
 
 ```typescript
-const isFeatureEnabled = computed(() => useWorkspaceFeatureStore().isFeatureEnabled(PollsFeature.id));
+const isFeatureEnabled = computed(() =>
+  useWorkspaceFeatureStore().isFeatureEnabled(PollsFeature.id)
+);
 ```
 
 The `isFeaturesEnabled` function of the store accepts multiple feature ids and ensures that **all** of them are
@@ -242,15 +244,17 @@ You can restrict route access by defining the `meta.feature` property of a route
 is redirected to the default route of the workspace:
 
 ```typescript
-export const pollsRoutes = [{
-  name: 'Polls',
-  path: workspacePath('/polls'),
-  meta: {
-    feature: PollsFeature.id,
-    // Other options...
+export const pollsRoutes = [
+  {
+    name: 'Polls',
+    path: workspacePath('/polls'),
+    meta: {
+      feature: PollsFeature.id,
+      // Other options...
+    },
+    // ...
   },
-  // ...
-}];
+];
 ```
 
 #### Feature Switch for Content Types

@@ -45,9 +45,10 @@ export function useAsEmitter<Events extends Record<EventType, unknown>>(): Emitt
   };
 }
 
-export class DelegateEmitter<Events extends Record<EventType, unknown>>
-  implements Omit<Emitter<Events>, 'all'>
-{
+export class DelegateEmitter<Events extends Record<EventType, unknown>> implements Omit<
+  Emitter<Events>,
+  'all'
+> {
   emitter: Emitter<Events>;
 
   constructor(emitter?: Emitter<Events>) {

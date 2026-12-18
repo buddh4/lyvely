@@ -47,7 +47,9 @@ const createItem = () => taskPlanStore.createItem(props.interval);
         </div>
       </template>
     </draggable>
-    <div v-if="doneTasks.length" :class="['divide-y divide-divide', { 'border-t border-divide': todoTasks.length }]">
+    <div
+      v-if="doneTasks.length"
+      :class="['divide-y divide-divide', { 'border-t border-divide': todoTasks.length }]">
       <task-calendar-plan-item v-for="task in doneTasks" :key="task.id" :model="task" />
     </div>
     <button

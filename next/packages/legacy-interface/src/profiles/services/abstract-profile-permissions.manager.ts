@@ -41,8 +41,9 @@ export abstract class AbstractProfilePermissionsManager<
 
     const { visibility, hasOrg } = object.getProfilePermissionData();
     const role = super.getRoleByLevel(roleLevel);
-    if (role === ProfileRelationRole.Organization && !hasOrg)
+    if (role === ProfileRelationRole.Organization && !hasOrg) {
       return this.getRoleLevel(ProfileRelationRole.Guest);
+    }
     if (
       role === ProfileRelationRole.Organization &&
       visibility < ProfileVisibilityLevel.Organization

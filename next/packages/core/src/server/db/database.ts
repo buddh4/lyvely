@@ -23,7 +23,8 @@ export function createDatabase(url: string): Database {
   const db = drizzle({ client: pool });
   return {
     db: db as unknown as Db,
-    listen: (channel, onPayload, onReconnect) => listenPostgres(url, channel, onPayload, onReconnect),
+    listen: (channel, onPayload, onReconnect) =>
+      listenPostgres(url, channel, onPayload, onReconnect),
     migrate: (migrationsFolder, options) =>
       migrate(db, { migrationsFolder, migrationsTable: options?.table }),
     close: () => pool.end(),

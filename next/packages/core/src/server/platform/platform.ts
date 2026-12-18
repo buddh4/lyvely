@@ -86,12 +86,18 @@ export class LyvelyPlatform {
     const errors: string[] = [];
 
     for (const module of modules) {
-      const permissions = [...(module.permissions ?? []), ...(module.contentTypes ?? []).map((t) => t.permissions.create)];
+      const permissions = [
+        ...(module.permissions ?? []),
+        ...(module.contentTypes ?? []).map((t) => t.permissions.create),
+      ];
       for (const permission of permissions) {
         register(this.permissions, permission, 'permission');
       }
 
-      const features = [...(module.features ?? []), ...(module.contentTypes ?? []).flatMap((t) => t.feature ?? [])];
+      const features = [
+        ...(module.features ?? []),
+        ...(module.contentTypes ?? []).flatMap((t) => t.feature ?? []),
+      ];
       for (const feature of features) {
         register(this.features, feature, 'feature');
       }
@@ -135,7 +141,9 @@ export class LyvelyPlatform {
   /** Registered permissions, optionally of one type only. */
   listPermissions<T extends PermissionType>(type?: T): Permission<T>[] {
     const permissions = [...this.permissions.values()];
-    return (type ? permissions.filter((permission) => permission.type === type) : permissions) as Permission<T>[];
+    return (
+      type ? permissions.filter((permission) => permission.type === type) : permissions
+    ) as Permission<T>[];
   }
 
   /**
@@ -164,7 +172,11 @@ export class LyvelyPlatform {
     settings?: WorkspaceSettings,
     content?: ContentPermissionOverrides
   ): boolean {
-    return hasPermissionRole(permission.type, role, this.permissionRole(permission, settings, content));
+    return hasPermissionRole(
+      permission.type,
+      role,
+      this.permissionRole(permission, settings, content)
+    );
   }
 
   getFeature(id: string): Feature | undefined {
@@ -199,7 +211,9 @@ export class LyvelyPlatform {
 
     if (!workspace) return false;
     const configured = workspace.settings.features?.[feature.id];
-    if (configured !== undefined && this.isFeatureInstallable(feature, workspace.type)) return configured;
+    if (configured !== undefined && this.isFeatureInstallable(feature, workspace.type)) {
+      return configured;
+    }
     const lists = this.workspaceFeatureLists[workspace.type];
     if (lists.disabled.has(feature.id)) return false;
     if (lists.enabled.has(feature.id)) return true;
@@ -207,7 +221,11 @@ export class LyvelyPlatform {
   }
 
   /** Whether a feature and all features it depends on are switched on, see `featureState`. */
-  isFeatureEnabled(feature: Feature, workspace?: FeatureScope, visited = new Set<string>()): boolean {
+  isFeatureEnabled(
+    feature: Feature,
+    workspace?: FeatureScope,
+    visited = new Set<string>()
+  ): boolean {
     if (visited.has(feature.id)) return true;
     visited.add(feature.id);
 
@@ -248,8 +266,12 @@ export class LyvelyPlatform {
   }
 
   /** The validated configuration of a module, with its schema defaults applied. */
-  moduleConfig<TConfig extends z.ZodType>(module: LyvelyModule<string, any, TConfig>): z.output<TConfig> {
-    if (!this.moduleConfigs.has(module.id)) throw new Error(`Module "${module.id}" is not installed`);
+  moduleConfig<TConfig extends z.ZodType>(
+    module: LyvelyModule<string, any, TConfig>
+  ): z.output<TConfig> {
+    if (!this.moduleConfigs.has(module.id)) {
+      throw new Error(`Module "${module.id}" is not installed`);
+    }
     return this.moduleConfigs.get(module.id) as z.output<TConfig>;
   }
 }
@@ -272,7 +294,11 @@ function mergeWorkspaceFeatureLists(
     const lists = {} as FeatureLists;
     for (const key of FEATURE_LISTS) {
       const own = config[type][key];
-      const merged = !own ? config.default[key] ?? [] : own.includes('^') ? [...(config.default[key] ?? []), ...own] : own;
+      const merged = !own
+        ? (config.default[key] ?? [])
+        : own.includes('^')
+          ? [...(config.default[key] ?? []), ...own]
+          : own;
       lists[key] = new Set(merged.filter((id) => id !== '^'));
     }
     for (const [key, opposite] of FEATURE_LIST_OPPOSITES) {

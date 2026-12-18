@@ -5,10 +5,16 @@ import { createApp } from '../src/lyvely';
 import { createClient, signUp } from './helpers';
 
 const apps: { stop(): Promise<void> }[] = [];
-afterAll(async () => { await Promise.all(apps.map((app) => app.stop())); });
+afterAll(async () => {
+  await Promise.all(apps.map((app) => app.stop()));
+});
 
 async function start(config: LyvelyConfig) {
-  const app = await createApp({ env: { NODE_ENV: 'test' }, config, database: await createTestDatabase() }).start({ port: 0 });
+  const app = await createApp({
+    env: { NODE_ENV: 'test' },
+    config,
+    database: await createTestDatabase(),
+  }).start({ port: 0 });
   apps.push(app);
   return `http://127.0.0.1:${app.address.port}`;
 }
@@ -38,8 +44,12 @@ it('lets visitors read public workspaces when enabled, but not others', async ()
   expect(await visitor.workspaces.get({ wid })).toMatchObject({ role: 'visitor' });
   // Content is only visible to members by default, so a public workspace can still show visitors an empty stream.
   expect((await visitor.content.stream({ wid })).models).toEqual([]);
-  await expect(visitor.workspaces.get({ wid: alice.workspace.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
-  await expect(visitor.messages.create({ wid, data: { text: 'spam' } })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+  await expect(visitor.workspaces.get({ wid: alice.workspace.id })).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+  });
+  await expect(visitor.messages.create({ wid, data: { text: 'spam' } })).rejects.toMatchObject({
+    code: 'UNAUTHORIZED',
+  });
 });
 
 it('limits visitors to the listed handles', async () => {
@@ -48,5 +58,7 @@ it('limits visitors to the listed handles', async () => {
   const unlisted = await publicWorkspace(baseUrl, 'unlisted-public');
   const { rpc: visitor } = createClient(baseUrl);
   expect(await visitor.workspaces.get({ wid: listed })).toMatchObject({ handle: 'listed-public' });
-  await expect(visitor.workspaces.get({ wid: unlisted })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  await expect(visitor.workspaces.get({ wid: unlisted })).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+  });
 });

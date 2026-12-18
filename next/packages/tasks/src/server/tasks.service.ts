@@ -10,8 +10,21 @@ import {
   type WorkspaceContext,
   type WorkspaceRow,
 } from '@lyvely/core/server';
-import { emptyTimer, isTimerStarted, stopTimer, UserStrategy, type Timer } from '@lyvely/core/shared';
-import { getTaskDone, type TaskConfig, type TaskDoneResult, type TaskModel, type TaskState, type TaskUserState } from '../shared';
+import {
+  emptyTimer,
+  isTimerStarted,
+  stopTimer,
+  UserStrategy,
+  type Timer,
+} from '@lyvely/core/shared';
+import {
+  getTaskDone,
+  type TaskConfig,
+  type TaskDoneResult,
+  type TaskModel,
+  type TaskState,
+  type TaskUserState,
+} from '../shared';
 import { taskUserStates, type TaskUserStateRow } from './tasks.tables';
 
 type TaskContext = WorkspaceContext & { user: SessionUser };
@@ -38,7 +51,10 @@ const keyOf = (context: TaskContext, task: ContentRow): UserStateKey => ({
 });
 
 /** The user's own states of the tasks of a workspace. */
-export async function listUserStates(db: Db, query: { wid: string; uid: string; cids?: string[] }): Promise<TaskUserState[]> {
+export async function listUserStates(
+  db: Db,
+  query: { wid: string; uid: string; cids?: string[] }
+): Promise<TaskUserState[]> {
   const rows = await db
     .select()
     .from(taskUserStates)
@@ -52,7 +68,11 @@ export async function listUserStates(db: Db, query: { wid: string; uid: string; 
   return rows.map((row) => toUserState(row.cid, row));
 }
 
-async function findUserState(db: Db, cid: string, uid: string): Promise<TaskUserStateRow | undefined> {
+async function findUserState(
+  db: Db,
+  cid: string,
+  uid: string
+): Promise<TaskUserStateRow | undefined> {
   const [row] = await db
     .select()
     .from(taskUserStates)
@@ -96,11 +116,16 @@ export async function setTaskDone(
   const current = await findUserState(db, task.id, user.id);
   const wasDone = !!getTaskDone(toContentModel(task) as TaskModel, toUserState(task.id, current));
   const tid = done ? taskTimingId(task, date, workspace) : null;
-  const timer = done && current && isTimerStarted(current.timer) ? { timer: stopTimer(current.timer) } : {};
+  const timer =
+    done && current && isTimerStarted(current.timer) ? { timer: stopTimer(current.timer) } : {};
   let userState: TaskUserState | undefined;
 
   if (config.userStrategy === UserStrategy.PerUser) {
-    userState = await saveUserState(db, key, { doneTid: tid, doneAt: done ? new Date() : null, ...timer });
+    userState = await saveUserState(db, key, {
+      doneTid: tid,
+      doneAt: done ? new Date() : null,
+      ...timer,
+    });
   } else {
     const state = task.state as TaskState;
     const at = new Date().toISOString();
@@ -113,7 +138,14 @@ export async function setTaskDone(
   let score = workspace.score;
   if (wasDone !== done && config.score) {
     const points = done ? config.score : -config.score;
-    score = await addScore(db, { wid: workspace.id, oid: workspace.oid, uid: user.id, cid: task.id, points, date });
+    score = await addScore(db, {
+      wid: workspace.id,
+      oid: workspace.oid,
+      uid: user.id,
+      cid: task.id,
+      points,
+      date,
+    });
   }
 
   return { result: { done: tid, score }, userState };
@@ -126,17 +158,27 @@ export async function changeTaskTimer(
   change: (timer: Timer) => Timer
 ): Promise<TaskUserState> {
   const current = await findUserState(context.db, task.id, context.user.id);
-  return saveUserState(context.db, keyOf(context, task), { timer: change(current?.timer ?? emptyTimer()) });
+  return saveUserState(context.db, keyOf(context, task), {
+    timer: change(current?.timer ?? emptyTimer()),
+  });
 }
 
 /** Whether the viewer closed each task, as milestone progress: 1 if closed, 0 if open. */
-export async function getTasksProgress(db: Db, tasks: ContentRow[], uid: string | null): Promise<Map<string, number>> {
-  const states = uid && tasks.length
-    ? await listUserStates(db, { wid: tasks[0]!.wid, uid, cids: tasks.map((task) => task.id) })
-    : [];
+export async function getTasksProgress(
+  db: Db,
+  tasks: ContentRow[],
+  uid: string | null
+): Promise<Map<string, number>> {
+  const states =
+    uid && tasks.length
+      ? await listUserStates(db, { wid: tasks[0]!.wid, uid, cids: tasks.map((task) => task.id) })
+      : [];
   const byCid = new Map(states.map((state) => [state.cid, state]));
   return new Map(
-    tasks.map((task) => [task.id, getTaskDone(toContentModel(task) as TaskModel, byCid.get(task.id)) ? 1 : 0])
+    tasks.map((task) => [
+      task.id,
+      getTaskDone(toContentModel(task) as TaskModel, byCid.get(task.id)) ? 1 : 0,
+    ])
   );
 }
 

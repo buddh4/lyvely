@@ -80,8 +80,10 @@ export const contentRoleHierarchy = [
 /**
  * Interface used to define profile level permissions.
  */
-export interface IContentPermission
-  extends IPermission<ContentUserRole, BasePermissionType.Content> {
+export interface IContentPermission extends IPermission<
+  ContentUserRole,
+  BasePermissionType.Content
+> {
   profileTypes?: ProfileType[];
 }
 
@@ -99,5 +101,7 @@ export interface IContentPermissionObject extends IProfilePermissionObject {}
 /**
  * Represents a permission setting in profile context.
  */
-export interface IContentPermissionSetting<TID = string>
-  extends IPermissionSetting<TID, ContentUserRole> {}
+export interface IContentPermissionSetting<TID = string> extends IPermissionSetting<
+  TID,
+  ContentUserRole
+> {}

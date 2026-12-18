@@ -16,7 +16,13 @@ export const TimerSchema = z.object({
 });
 
 /** Sets the tracked time of a timer, in milliseconds. */
-export const TimerValueInput = z.object({ value: z.number().int().min(0).max(1000 * 60 * 60 * 24 * 366) });
+export const TimerValueInput = z.object({
+  value: z
+    .number()
+    .int()
+    .min(0)
+    .max(1000 * 60 * 60 * 24 * 366),
+});
 
 export const emptyTimer = (): Timer => ({ spans: [] });
 
@@ -59,14 +65,18 @@ export function setTimerTotal(timer: Timer, value: number, now = Date.now()): Ti
   for (const span of timer.spans) {
     if (total >= value) break;
     const length = spanLength(span, now);
-    const to = total + length > value ? span.from + (value - total) : span.to ?? now;
+    const to = total + length > value ? span.from + (value - total) : (span.to ?? now);
     spans.push({ from: span.from, to });
     total += to - span.from;
   }
 
   if (total < value) {
     const latest = spans.pop();
-    spans.push(latest ? { from: latest.from, to: latest.to! + value - total } : { from: now - value, to: now });
+    spans.push(
+      latest
+        ? { from: latest.from, to: latest.to! + value - total }
+        : { from: now - value, to: now }
+    );
   }
 
   // Restarts at the end of the tracked time, so the running span starts from the new value.

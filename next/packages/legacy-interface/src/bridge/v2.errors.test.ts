@@ -22,7 +22,9 @@ describe('toServiceException', () => {
     ['CONFLICT', ConflictException, 409],
     ['TOO_MANY_REQUESTS', RateLimitException, 429],
   ])('maps %s', (code, type, status) => {
-    const result = toServiceException(new ORPCError(code, { message: 'Nope', data: { reason: 'some_reason' } }));
+    const result = toServiceException(
+      new ORPCError(code, { message: 'Nope', data: { reason: 'some_reason' } })
+    );
     expect(result).toBeInstanceOf(type);
     expect(result).toMatchObject({ status, message: 'Nope', data: { reason: 'some_reason' } });
   });
@@ -34,8 +36,13 @@ describe('toServiceException', () => {
   });
 
   it('maps input issues to field errors', () => {
-    const issues = [{ path: ['email'], message: 'Invalid email' }, { path: ['tags', 0], message: 'Too long' }];
-    const result = toServiceException(new ORPCError('BAD_REQUEST', { data: { issues } })) as FieldValidationException;
+    const issues = [
+      { path: ['email'], message: 'Invalid email' },
+      { path: ['tags', 0], message: 'Too long' },
+    ];
+    const result = toServiceException(
+      new ORPCError('BAD_REQUEST', { data: { issues } })
+    ) as FieldValidationException;
     expect(result).toBeInstanceOf(FieldValidationException);
     expect(result.getFields()).toEqual([
       { property: 'email', errors: ['Invalid email'] },

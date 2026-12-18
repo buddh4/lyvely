@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { defineContentType, defineFeature, definePermission, zId, type ModelOf } from '@lyvely/core/shared';
+import {
+  defineContentType,
+  defineFeature,
+  definePermission,
+  zId,
+  type ModelOf,
+} from '@lyvely/core/shared';
 
 export const ANALYTICS_MODULE_ID = 'analytics';
 
@@ -30,7 +36,10 @@ export const CHART_RANGES = ChartRange.options;
 export const ChartSeriesKind = z.enum(['line', 'bar']);
 
 /** Series types registered by core analytics; modules add their own, e.g. `habit-value`. */
-export const ChartSeriesTypes = { WorkspaceScore: 'workspace-score', UserScore: 'user-score' } as const;
+export const ChartSeriesTypes = {
+  WorkspaceScore: 'workspace-score',
+  UserScore: 'user-score',
+} as const;
 
 /**
  * A series of a chart. `type` selects who loads its data; the optional settings are read by the series types that
@@ -74,8 +83,17 @@ export const ChartType = defineContentType({
   update: ChartInput,
   permissions: { create: CreateChartPermission },
   feature: AnalyticsFeature,
-  build: ({ title, text, series }) => ({ title, text: text ?? null, config: { series }, state: {} }),
-  applyUpdate: (_current, { title, text, series }) => ({ title, text: text ?? null, config: { series } }),
+  build: ({ title, text, series }) => ({
+    title,
+    text: text ?? null,
+    config: { series },
+    state: {},
+  }),
+  applyUpdate: (_current, { title, text, series }) => ({
+    title,
+    text: text ?? null,
+    config: { series },
+  }),
 });
 
 export type ChartModel = ModelOf<typeof ChartType>;
@@ -103,7 +121,8 @@ export interface ChartData {
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const toDay = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const toDay = (d: Date) =>
+  `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 const toMonth = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
 
 /** Whether a range is bucketed by day; longer ranges by month. */
@@ -119,12 +138,16 @@ export function getChartBuckets(range: ChartRange, date: string): ChartBucket[] 
       start.setUTCDate(start.getUTCDate() - 6);
     } else {
       // The day after the same day a month ago; a day missing in that month counts as its last day.
-      const lastDayOfPreviousMonth = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), 0)).getUTCDate();
+      const lastDayOfPreviousMonth = new Date(
+        Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), 0)
+      ).getUTCDate();
       start.setUTCDate(1);
       start.setUTCMonth(start.getUTCMonth() - 1);
       start.setUTCDate(Math.min(end.getUTCDate(), lastDayOfPreviousMonth) + 1);
     }
-    for (const day = start; day <= end; day.setUTCDate(day.getUTCDate() + 1)) buckets.push(toDay(day));
+    for (const day = start; day <= end; day.setUTCDate(day.getUTCDate() + 1)) {
+      buckets.push(toDay(day));
+    }
     return buckets;
   }
   const months = { '6M': 6, '1Y': 12, '3Y': 36 }[range];

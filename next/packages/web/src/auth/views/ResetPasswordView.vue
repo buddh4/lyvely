@@ -112,7 +112,6 @@ onUnmounted(() => sendResetPasswordMailStore.reset());
             :password-toggle="false"
             :required="true" />
         </fieldset>
-
       </ly-form-model>
     </template>
 

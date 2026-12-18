@@ -17,16 +17,30 @@ import type { LiveSync, LiveSession } from './live-sync';
 let database: Database;
 const uid = randomUUID();
 const wid = randomUUID();
-const servers: Array<{ sync: LiveSync; session: LiveSession; received: LiveSyncMessage[]; stop: () => Promise<void> }> = [];
+const servers: Array<{
+  sync: LiveSync;
+  session: LiveSession;
+  received: LiveSyncMessage[];
+  stop: () => Promise<void>;
+}> = [];
 
 /** A server with its own listener and one member session watching all content of the workspace. */
 async function startServer() {
-  const platform = new LyvelyPlatform(resolveConfig({ auth: { jwtSecret: 'a-test-secret-of-length' } }), [coreModule]);
+  const platform = new LyvelyPlatform(
+    resolveConfig({ auth: { jwtSecret: 'a-test-secret-of-length' } }),
+    [coreModule]
+  );
   const sync = platform.liveSync;
   const stop = await watchEntityChanges(database, sync);
   const user = { id: uid, email: 'live@test.local', displayName: 'Live', role: 'user' as const };
   const session = await sync.openSession({ db: database.db, platform, user });
-  await sync.subscribe(session, { key: 'all', entity: 'content', scope: 'workspace', params: { wid }, snapshot: false });
+  await sync.subscribe(session, {
+    key: 'all',
+    entity: 'content',
+    scope: 'workspace',
+    params: { wid },
+    snapshot: false,
+  });
   const received: LiveSyncMessage[] = [];
   void (async () => {
     for await (const message of session.messages()) {
@@ -44,8 +58,12 @@ async function startServer() {
 beforeAll(async () => {
   database = await createTestDatabase();
   await database.migrate(fileURLToPath(new URL('../../../drizzle', import.meta.url)));
-  await database.db.insert(users).values({ id: uid, email: 'live@test.local', displayName: 'Live', passwordHash: '-' });
-  await database.db.insert(workspaces).values({ id: wid, name: 'Live', handle: 'live', type: 'user', visibility: 8, ownerId: uid });
+  await database.db
+    .insert(users)
+    .values({ id: uid, email: 'live@test.local', displayName: 'Live', passwordHash: '-' });
+  await database.db
+    .insert(workspaces)
+    .values({ id: wid, name: 'Live', handle: 'live', type: 'user', visibility: 8, ownerId: uid });
   await database.db.insert(memberships).values({ wid, uid, role: 'member' });
 });
 
@@ -65,16 +83,25 @@ it('tracks direct SQL, rollback, soft/hard deletion and audience changes', async
   await database.db.execute(sql`INSERT INTO content (id, wid, type, text, visibility, created_by)
     VALUES (${cid}, ${wid}, 'message', 'raw insert', 3, ${uid})`);
   await expect.poll(() => received.length).toBe(1);
-  expect(received[0]).toMatchObject({ kind: 'sync.upsert', keys: ['all'], model: { id: cid, content: { text: 'raw insert' } } });
+  expect(received[0]).toMatchObject({
+    kind: 'sync.upsert',
+    keys: ['all'],
+    model: { id: cid, content: { text: 'raw insert' } },
+  });
 
-  await expect(database.db.transaction(async (tx) => {
-    await tx.update(content).set({ text: 'rolled back' }).where(eq(content.id, cid));
-    throw new Error('rollback');
-  })).rejects.toThrow('rollback');
+  await expect(
+    database.db.transaction(async (tx) => {
+      await tx.update(content).set({ text: 'rolled back' }).where(eq(content.id, cid));
+      throw new Error('rollback');
+    })
+  ).rejects.toThrow('rollback');
   // A following committed notification is a barrier: there must be no rollback event before it.
   await database.db.execute(sql`UPDATE content SET text = 'committed edit' WHERE id = ${cid}`);
   await expect.poll(() => received.length).toBe(2);
-  expect(received[1]).toMatchObject({ kind: 'sync.upsert', model: { content: { text: 'committed edit' } } });
+  expect(received[1]).toMatchObject({
+    kind: 'sync.upsert',
+    model: { content: { text: 'committed edit' } },
+  });
 
   // Members can't see owner-only content.
   await database.db.update(content).set({ visibility: 0 }).where(eq(content.id, cid));
@@ -98,7 +125,9 @@ it('fans database changes out to independent servers', async () => {
   const first = await startServer();
   const second = await startServer();
   const cid = randomUUID();
-  await database.db.insert(content).values({ id: cid, wid, type: 'message', text: 'fan out', visibility: 3, createdBy: uid });
+  await database.db
+    .insert(content)
+    .values({ id: cid, wid, type: 'message', text: 'fan out', visibility: 3, createdBy: uid });
   await expect.poll(() => first.received.length).toBe(1);
   await expect.poll(() => second.received.length).toBe(1);
   expect(second.received[0]).toMatchObject({ kind: 'sync.upsert', model: { id: cid } });

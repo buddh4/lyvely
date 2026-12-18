@@ -14,7 +14,10 @@ class ProfileRelationInfosClient implements IProfileRelationInfosClient {
     return new ProfileRelationInfos({ profiles: profiles.map(toRelationInfo) });
   }
 
-  async getProfileRelationUserInfo(pid: string, uid: string): Promise<ProfileRelationUserInfoModel> {
+  async getProfileRelationUserInfo(
+    pid: string,
+    uid: string
+  ): Promise<ProfileRelationUserInfoModel> {
     if (!uid) throw new IntegrityException();
 
     let members = membersCache.get(pid);

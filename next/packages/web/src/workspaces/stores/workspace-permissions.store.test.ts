@@ -45,7 +45,9 @@ it('serializes rapid grants and defers live reloads until the last write', async
   second.resolve();
   await Promise.all([b, c]);
   expect(api.setPermissionGroups).toHaveBeenLastCalledWith({
-    wid: 'team', permission: row.id, groupIds: ['a', 'b', 'c'],
+    wid: 'team',
+    permission: row.id,
+    groupIds: ['a', 'b', 'c'],
   });
   expect(api.settings).toHaveBeenCalledTimes(1);
   expect(store.permissions[0]?.groupIds).toEqual(['a', 'b', 'c']);
@@ -56,12 +58,15 @@ it('rebases a queued grant on server state after a failed write', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   try {
     api.setPermissionGroups.mockRejectedValueOnce(new Error('failed'));
-    api.settings.mockResolvedValueOnce({ permissions: [{ ...row, groupIds: ['other'] }] })
+    api.settings
+      .mockResolvedValueOnce({ permissions: [{ ...row, groupIds: ['other'] }] })
       .mockResolvedValueOnce({ permissions: [{ ...row, groupIds: ['other', 'b'] }] });
     await Promise.all([store.toggleGroup(permission, 'a'), store.toggleGroup(permission, 'b')]);
     expect(showUnknownError).toHaveBeenCalledOnce();
     expect(api.setPermissionGroups).toHaveBeenLastCalledWith({
-      wid: 'team', permission: row.id, groupIds: ['other', 'b'],
+      wid: 'team',
+      permission: row.id,
+      groupIds: ['other', 'b'],
     });
     expect(store.permissions[0]?.groupIds).toEqual(['other', 'b']);
   } finally {

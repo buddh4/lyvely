@@ -24,7 +24,11 @@ export type MilestoneProgressProvider = (
 const providers = new WeakMap<LyvelyPlatform, Map<string, MilestoneProgressProvider>>();
 
 /** Lets the module of a content type report its progress, e.g. tasks in their module's `setup`. */
-export function registerMilestoneProgress(platform: LyvelyPlatform, type: string, provider: MilestoneProgressProvider) {
+export function registerMilestoneProgress(
+  platform: LyvelyPlatform,
+  type: string,
+  provider: MilestoneProgressProvider
+) {
   if (!providers.has(platform)) providers.set(platform, new Map());
   providers.get(platform)!.set(type, provider);
 }

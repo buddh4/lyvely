@@ -4,13 +4,7 @@ import { WorkspaceSettingsManagePermission, zId } from '@/shared';
 import { unwrapOrThrow } from '../rpc/errors';
 import { authedProcedure, requirePermission, requireWorkspace } from '../rpc/procedures';
 import type { WorkspaceContext } from '../rpc/procedures';
-import {
-  createGroup,
-  deleteGroup,
-  findGroup,
-  listGroups,
-  updateGroup,
-} from './groups.service';
+import { createGroup, deleteGroup, findGroup, listGroups, updateGroup } from './groups.service';
 
 const groupName = z.string().trim().min(1).max(50);
 const groupDescription = z.string().trim().max(200);
@@ -40,12 +34,27 @@ export const groupsRouter = {
 
   /** Creates a group with the given members of the workspace. */
   create: authedProcedure
-    .input(z.object({ wid: zId, name: groupName, description: groupDescription.optional(), uids: groupUids.optional() }))
+    .input(
+      z.object({
+        wid: zId,
+        name: groupName,
+        description: groupDescription.optional(),
+        uids: groupUids.optional(),
+      })
+    )
     .use(requireWorkspace(), (input) => input.wid)
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
-      const group = unwrapOrThrow(await createGroup(context.db, context.workspace, input), groupErrors);
-      return { id: group.id, name: group.name, description: group.description, uids: [...new Set(input.uids ?? [])] };
+      const group = unwrapOrThrow(
+        await createGroup(context.db, context.workspace, input),
+        groupErrors
+      );
+      return {
+        id: group.id,
+        name: group.name,
+        description: group.description,
+        uids: [...new Set(input.uids ?? [])],
+      };
     }),
 
   /** Updates a group; given `uids` replace its members. */
@@ -70,5 +79,7 @@ export const groupsRouter = {
     .input(z.object({ wid: zId, id: zId }))
     .use(requireWorkspace(), (input) => input.wid)
     .use(requirePermission(WorkspaceSettingsManagePermission))
-    .handler(async ({ context, input }) => deleteGroup(context.db, context.platform, await loadGroup(context, input.id))),
+    .handler(async ({ context, input }) =>
+      deleteGroup(context.db, context.platform, await loadGroup(context, input.id))
+    ),
 };

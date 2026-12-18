@@ -35,7 +35,8 @@ export interface LyvelyServerOptions<TModules extends readonly AnyLyvelyModule[]
   env?: LyvelyEnv;
 }
 
-export type LyvelyRouter<TModules extends readonly AnyLyvelyModule[]> = typeof coreRouter & ModuleRouters<TModules>;
+export type LyvelyRouter<TModules extends readonly AnyLyvelyModule[]> = typeof coreRouter &
+  ModuleRouters<TModules>;
 
 export function createLyvelyServer<const TModules extends readonly AnyLyvelyModule[]>(
   options: LyvelyServerOptions<TModules>
@@ -62,7 +63,8 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
     router,
     platform,
     async start({ port = Number(env.PORT ?? 8080), host }: { port?: number; host?: string } = {}) {
-      const database = typeof databaseSource === 'string' ? createDatabase(databaseSource) : databaseSource;
+      const database =
+        typeof databaseSource === 'string' ? createDatabase(databaseSource) : databaseSource;
       let stopWatching: (() => Promise<void>) | undefined;
       let stopSessions: (() => Promise<void>) | undefined;
       let server: ReturnType<typeof createRpcServer> | undefined;
@@ -71,7 +73,7 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
         await stopWatching?.();
         await stopSessions?.();
         await database.close();
-      }
+      };
       try {
         for (const module of modules) {
           if (module.migrations) {
@@ -89,7 +91,7 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
           address: await server.listen(port, host),
           platform,
           db: database.db,
-          stop
+          stop,
         };
       } catch (error) {
         stop().catch((e) => platform.log.error({ err: e }, 'Stopping after a failed start failed'));
@@ -99,6 +101,5 @@ export function createLyvelyServer<const TModules extends readonly AnyLyvelyModu
   };
 }
 
-export type LyvelyServer<TModules extends readonly AnyLyvelyModule[] = AnyLyvelyModule[]> = ReturnType<
-  typeof createLyvelyServer<TModules>
->;
+export type LyvelyServer<TModules extends readonly AnyLyvelyModule[] = AnyLyvelyModule[]> =
+  ReturnType<typeof createLyvelyServer<TModules>>;

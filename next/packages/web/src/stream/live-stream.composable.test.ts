@@ -6,7 +6,11 @@ import type { LiveSubscription } from '@lyvely/core/shared';
 import type { LiveChangeListener } from '../live/live-sync';
 import { useLiveStream } from './live-stream.composable';
 
-interface Entry { id: string; sort: number; hidden?: boolean }
+interface Entry {
+  id: string;
+  sort: number;
+  hidden?: boolean;
+}
 
 const live = vi.hoisted(() => ({
   subscription: undefined as unknown as MaybeRefOrGetter<LiveSubscription>,
@@ -22,13 +26,20 @@ vi.mock('@lyvely/ui', () => ({
   scrollToTop: () => undefined,
 }));
 vi.mock('../live/composables/use-live-entities', () => ({
-  useLiveEntities: (subscription: MaybeRefOrGetter<LiveSubscription>, listener: LiveChangeListener) => {
+  useLiveEntities: (
+    subscription: MaybeRefOrGetter<LiveSubscription>,
+    listener: LiveChangeListener
+  ) => {
     live.subscription = subscription;
     live.listener = listener;
   },
 }));
 
-const filter = { reset() {}, apply: (items: Entry[]) => items, test: (entry: Entry) => !entry.hidden };
+const filter = {
+  reset() {},
+  apply: (items: Entry[]) => items,
+  test: (entry: Entry) => !entry.hidden,
+};
 
 /** A BBT stream over pages of `rows`, newest first; each load resolves when `release` is called. */
 function setup(rows: () => Entry[], { pageSize = 3 } = {}) {
@@ -38,17 +49,35 @@ function setup(rows: () => Entry[], { pageSize = 3 } = {}) {
       await new Promise<void>((resolve) => loads.push(resolve));
       const offset = state.offset ?? 0;
       const page = rows().slice(offset, offset + pageSize);
-      return { models: page, state: { offset: offset + page.length, isEnd: offset + page.length >= rows().length } };
+      return {
+        models: page,
+        state: { offset: offset + page.length, isEnd: offset + page.length >= rows().length },
+      };
     }),
     loadHead: vi.fn(),
     loadEntry: vi.fn(),
   } as unknown as IStreamClient<Entry, any, any, any>;
   const scope = effectScope();
-  const stream = scope.run(() => useLiveStream<Entry, any, 'content'>(
-    { direction: StreamDirection.BBT, batchSize: pageSize, filter: { value: filter } as any, sortKey: (entry) => entry.sort },
-    client,
-    { subscription: { entity: 'content', scope: 'workspace', params: { wid: 'w' }, snapshot: true }, fromLive: (model) => ({ ...model }) as never }
-  ))!;
+  const stream = scope.run(() =>
+    useLiveStream<Entry, any, 'content'>(
+      {
+        direction: StreamDirection.BBT,
+        batchSize: pageSize,
+        filter: { value: filter } as any,
+        sortKey: (entry) => entry.sort,
+      },
+      client,
+      {
+        subscription: {
+          entity: 'content',
+          scope: 'workspace',
+          params: { wid: 'w' },
+          snapshot: true,
+        },
+        fromLive: (model) => ({ ...model }) as never,
+      }
+    )
+  )!;
   const release = async () => {
     await vi.waitFor(() => expect(loads.length).toBeGreaterThan(0));
     loads.shift()!();
@@ -56,7 +85,8 @@ function setup(rows: () => Entry[], { pageSize = 3 } = {}) {
   return { stream, client, release, scope };
 }
 
-const ids = (stream: { models: { value: Entry[] } }) => stream.models.value.map((entry) => entry.id);
+const ids = (stream: { models: { value: Entry[] } }) =>
+  stream.models.value.map((entry) => entry.id);
 const upsert = (model: Entry) => live.listener({ type: 'upsert', model: model as never });
 
 it('subscribes without a snapshot', () => {
@@ -65,7 +95,12 @@ it('subscribes without a snapshot', () => {
 });
 
 it('places upserts by sort key, drops those beyond the loaded tail and applies removes', async () => {
-  const rows = [{ id: 'e', sort: 5 }, { id: 'c', sort: 3 }, { id: 'b', sort: 2 }, { id: 'a', sort: 1 }];
+  const rows = [
+    { id: 'e', sort: 5 },
+    { id: 'c', sort: 3 },
+    { id: 'b', sort: 2 },
+    { id: 'a', sort: 1 },
+  ];
   const { stream, release } = setup(() => rows);
   const init = stream.init();
   await release();

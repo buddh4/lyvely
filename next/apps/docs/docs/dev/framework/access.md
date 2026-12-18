@@ -50,11 +50,11 @@ The users listed in the `admins` configuration (env: `LYVELY_ADMIN_EMAILS`, comm
 
 Holders of the global `users.manage` permission, by default admins, administer users with the following procedures:
 
-| Procedure           | Description                                                                              |
-|---------------------|------------------------------------------------------------------------------------------|
-| `users.list`        | Lists users by registration date, optionally filtered by part of their email or name.    |
-| `users.setRole`     | Changes the global role of another user.                                                 |
-| `users.setDisabled` | Disables or re-enables the account of another user.                                      |
+| Procedure           | Description                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| `users.list`        | Lists users by registration date, optionally filtered by part of their email or name. |
+| `users.setRole`     | Changes the global role of another user.                                              |
+| `users.setDisabled` | Disables or re-enables the account of another user.                                   |
 
 Nobody changes their own account this way, or a user with a more privileged role than their own. Disabled users can't
 sign in. Re-enabling an account requires a fresh sign-in.
@@ -108,13 +108,13 @@ visible to them. They don't get further rights there.
 A workspace's organization is chosen when it is created and never changes afterwards, so the `oid` of its rows stays
 valid. There is no procedure to add a workspace to an organization or to take it out.
 
-| Procedure                       | Description                                                                                                          |
-|---------------------------------|----------------------------------------------------------------------------------------------------------------------|
-| `workspaces.create`             | With `type: 'organization'`, creates an organization. Needs the global `workspaces.create-organization` permission. With `oid`, creates a workspace in that organization. Needs `organizations.create-workspace` there. |
-| `organizations.workspaces`      | Lists the workspaces of an organization that the user can see.                                                       |
-| `workspaces.follow`             | Follows a visible workspace, which gives the role `follower` there. Needs the `workspaces.follow` permission.        |
-| `workspaces.unfollow`           | Stops following a workspace.                                                                                         |
-| `workspaces.followers`          | Lists the followers of a workspace, for those who may manage its members.                                            |
+| Procedure                  | Description                                                                                                                                                                                                             |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspaces.create`        | With `type: 'organization'`, creates an organization. Needs the global `workspaces.create-organization` permission. With `oid`, creates a workspace in that organization. Needs `organizations.create-workspace` there. |
+| `organizations.workspaces` | Lists the workspaces of an organization that the user can see.                                                                                                                                                          |
+| `workspaces.follow`        | Follows a visible workspace, which gives the role `follower` there. Needs the `workspaces.follow` permission.                                                                                                           |
+| `workspaces.unfollow`      | Stops following a workspace.                                                                                                                                                                                            |
+| `workspaces.followers`     | Lists the followers of a workspace, for those who may manage its members.                                                                                                                                               |
 
 A workspace belongs to at most one organization, whose id the workspace model contains as `organizationId`.
 
@@ -144,19 +144,21 @@ are the `content.write` and `content.delete` [content permissions](permissions.m
 The web app checks the following properties of the `meta` of a route before it opens it:
 
 | Property     | Description                                                                                             |
-|--------------|---------------------------------------------------------------------------------------------------------|
+| ------------ | ------------------------------------------------------------------------------------------------------- |
 | `isPublic`   | The route can be opened without signing in.                                                             |
-| `role`       | The minimum role in the workspace; users with a less privileged role are redirected to an error page.  |
-| `permission` | A workspace permission the user needs; users without it are redirected to an error page.               |
+| `role`       | The minimum role in the workspace; users with a less privileged role are redirected to an error page.   |
+| `permission` | A workspace permission the user needs; users without it are redirected to an error page.                |
 | `feature`    | The workspace feature; if it is disabled, the user is redirected to the default route of the workspace. |
 
 ```typescript
-export const pollsRoutes = [{
-  name: 'PollsSettings',
-  path: workspacePath('/polls/settings'),
-  meta: { permission: PollsManagePermission.id, feature: PollsFeature.id },
-  component: () => import('./components/PollsSettings.vue'),
-}];
+export const pollsRoutes = [
+  {
+    name: 'PollsSettings',
+    path: workspacePath('/polls/settings'),
+    meta: { permission: PollsManagePermission.id, feature: PollsFeature.id },
+    component: () => import('./components/PollsSettings.vue'),
+  },
+];
 ```
 
 Prefer `permission` over `role`, so workspaces can grant the page to other roles or to member groups. The active

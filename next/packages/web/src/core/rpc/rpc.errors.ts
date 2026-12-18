@@ -19,7 +19,10 @@ export function isNetworkError(error: unknown): boolean {
 export function getFieldErrors(error: unknown): Record<string, string[]> | undefined {
   if (!isRpcError(error) || !Array.isArray(error.data?.issues)) return undefined;
   const fields: Record<string, string[]> = {};
-  for (const { path, message } of error.data.issues as Array<{ path?: PropertyKey[]; message: string }>) {
+  for (const { path, message } of error.data.issues as Array<{
+    path?: PropertyKey[];
+    message: string;
+  }>) {
     (fields[path?.join('.') ?? ''] ??= []).push(message);
   }
   return fields;

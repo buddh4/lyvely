@@ -17,7 +17,9 @@ export function useCalendarPlanNavigation(interval: CalendarInterval) {
   const isUnscheduled = interval === CalendarInterval.Unscheduled;
 
   function getAccessibleTitle(d: Date) {
-    let title = t(calendarPlan.getAccessibleTitle(d, locale, workspaceStore.getSetting('calendar')));
+    let title = t(
+      calendarPlan.getAccessibleTitle(d, locale, workspaceStore.getSetting('calendar'))
+    );
 
     if (isDaily && isTodayUtil(d)) {
       title = t('calendar-plan.today') + ' ' + title;
@@ -26,7 +28,9 @@ export function useCalendarPlanNavigation(interval: CalendarInterval) {
     return title;
   }
 
-  const title = computed(() => t(calendarPlan.getTitle(date.value, locale, workspaceStore.getSetting('calendar'))));
+  const title = computed(() =>
+    t(calendarPlan.getTitle(date.value, locale, workspaceStore.getSetting('calendar')))
+  );
 
   const accessibleTitle = computed(() => getAccessibleTitle(date.value));
   const showTodayIcon = computed(() => isDaily && !isToday.value);

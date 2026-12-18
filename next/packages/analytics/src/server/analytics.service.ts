@@ -21,10 +21,15 @@ function scoreConditions(query: ScoreQuery) {
 }
 
 /** Points earned in a workspace per bucket. */
-export async function sumWorkspaceScore(db: Db, query: ScoreQuery): Promise<Record<ChartBucket, number>> {
+export async function sumWorkspaceScore(
+  db: Db,
+  query: ScoreQuery
+): Promise<Record<ChartBucket, number>> {
   const bucket = chartBucket(scoreEntries.date, query.range);
   const base = db.select({ bucket, value: sum(scoreEntries.points) }).from(scoreEntries);
-  const joined = query.tagIds?.length ? base.innerJoin(content, eq(content.id, scoreEntries.cid)) : base;
+  const joined = query.tagIds?.length
+    ? base.innerJoin(content, eq(content.id, scoreEntries.cid))
+    : base;
   return toChartValues(await joined.where(scoreConditions(query)).groupBy(bucket));
 }
 
@@ -37,15 +42,32 @@ export async function sumUserScores(
     .select({ uid: users.id, name: users.displayName })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.uid))
-    .where(and(eq(memberships.wid, query.wid), query.uids?.length ? inArray(memberships.uid, query.uids) : undefined))
+    .where(
+      and(
+        eq(memberships.wid, query.wid),
+        query.uids?.length ? inArray(memberships.uid, query.uids) : undefined
+      )
+    )
     .orderBy(users.displayName);
   if (!members.length) return [];
 
   const bucket = chartBucket(scoreEntries.date, query.range);
-  const base = db.select({ uid: scoreEntries.uid, bucket, value: sum(scoreEntries.points) }).from(scoreEntries);
-  const joined = query.tagIds?.length ? base.innerJoin(content, eq(content.id, scoreEntries.cid)) : base;
+  const base = db
+    .select({ uid: scoreEntries.uid, bucket, value: sum(scoreEntries.points) })
+    .from(scoreEntries);
+  const joined = query.tagIds?.length
+    ? base.innerJoin(content, eq(content.id, scoreEntries.cid))
+    : base;
   const rows = await joined
-    .where(and(scoreConditions(query), inArray(scoreEntries.uid, members.map((member) => member.uid))))
+    .where(
+      and(
+        scoreConditions(query),
+        inArray(
+          scoreEntries.uid,
+          members.map((member) => member.uid)
+        )
+      )
+    )
     .groupBy(scoreEntries.uid, bucket);
 
   return members.map(({ uid, name }) => ({

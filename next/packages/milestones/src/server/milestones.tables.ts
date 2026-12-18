@@ -13,5 +13,8 @@ export const milestoneRelations = pgTable(
       .notNull()
       .references(() => content.id, { onDelete: 'cascade' }),
   },
-  (t) => [uniqueIndex('milestone_relations_cid_idx').on(t.cid), index('milestone_relations_mid_idx').on(t.mid)]
+  (t) => [
+    uniqueIndex('milestone_relations_cid_idx').on(t.cid),
+    index('milestone_relations_mid_idx').on(t.mid),
+  ]
 );

@@ -75,8 +75,9 @@ function getComputedHelpText(props: IBaseInputProps, formModelData?: IFormModelD
 
   return computed(() => {
     if (typeof props.helpText === 'string') return props.helpText;
-    if (props.helpText === true && labelKey && props.property)
+    if (props.helpText === true && labelKey && props.property) {
       return labelKey + '.help.' + property;
+    }
     return '';
   });
 }

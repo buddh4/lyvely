@@ -22,7 +22,10 @@ export const useCreateMessageStore = defineStore('create-message', () => {
     // TODO: Error handling
     if (!(await validator.value.validate())) return;
     const wid = useWorkspaceStore().workspace!.id;
-    const message = await loadingStatus(v2().module<typeof messagesModule>('messages').create({ wid, parentId, data: model.value }), status);
+    const message = await loadingStatus(
+      v2().module<typeof messagesModule>('messages').create({ wid, parentId, data: model.value }),
+      status
+    );
     reset();
     useContentStore().emitPostContentCreateEvent(message.type, message);
     return message;

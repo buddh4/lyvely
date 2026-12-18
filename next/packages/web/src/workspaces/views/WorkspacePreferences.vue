@@ -15,10 +15,7 @@ const { showWeekStartModal, weekStart, showYearStartModal, yearStart } = storeTo
 
 const weekStartName = computed(() => {
   let { weekStart } = getDefaultCalendarPreferences(locale.value || getFallbackLocale());
-  weekStart = workspaceStore.getSetting<number>(
-    'calendar.weekStart',
-    weekStart
-  );
+  weekStart = workspaceStore.getSetting<number>('calendar.weekStart', weekStart);
   return getLocalizedDayName(weekStart, 'long', locale.value || getFallbackLocale());
 });
 
@@ -34,10 +31,7 @@ const weekStrategy = [
 
 const yearStartName = computed(() => {
   let { yearStart } = getDefaultCalendarPreferences(locale.value || getFallbackLocale());
-  yearStart = workspaceStore.getSetting<number>(
-    'calendar.yearStart',
-    yearStart
-  );
+  yearStart = workspaceStore.getSetting<number>('calendar.yearStart', yearStart);
   return weekStrategy[yearStart];
 });
 

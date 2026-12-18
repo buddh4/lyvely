@@ -8,7 +8,9 @@ import { createI18nValidator } from '../../i18n';
 import { useAuthStore } from '../../auth/stores/auth.store';
 
 /** State of the code that was mailed, see the server's `otpInfo`. */
-export type OtpInfo = Awaited<ReturnType<ReturnType<typeof v2>['core']['auth']['resendVerification']>>;
+export type OtpInfo = Awaited<
+  ReturnType<ReturnType<typeof v2>['core']['auth']['resendVerification']>
+>;
 
 const VerifyEmailForm = z.object({ code: VerifyEmailInput.shape.code });
 
@@ -16,14 +18,17 @@ const VerifyEmailForm = z.object({ code: VerifyEmailInput.shape.code });
 export const useVerifyRegistrationEmailStore = defineStore('verify-user-registration-email', () => {
   const email = ref('');
   const model = ref({ code: '' });
-  const validator = reactive(createI18nValidator(VerifyEmailForm, model.value, { labelKey: 'otp.fields' }));
+  const validator = reactive(
+    createI18nValidator(VerifyEmailForm, model.value, { labelKey: 'otp.fields' })
+  );
   const otpInfo = ref<OtpInfo>();
   const attempts = ref(0);
   const errorMsg = ref<string>();
 
   const hasAttemptsLeft = () => !otpInfo.value || attempts.value < otpInfo.value.maxAttempts;
   const isExpired = () =>
-    !!otpInfo.value && addMilliSeconds(new Date(otpInfo.value.issuedAt), otpInfo.value.expiresIn) < new Date();
+    !!otpInfo.value &&
+    addMilliSeconds(new Date(otpInfo.value.issuedAt), otpInfo.value.expiresIn) < new Date();
 
   /** Whether a new code must be sent before trying again. */
   const requiresRefresh = () => !hasAttemptsLeft() || isExpired();
@@ -81,7 +86,11 @@ export const useVerifyRegistrationEmailStore = defineStore('verify-user-registra
 
   function handleError(e: unknown) {
     if (isRpcError(e, 'UNAUTHORIZED') || getFieldErrors(e)) {
-      errorMsg.value = !hasAttemptsLeft() ? 'otp.errors.maxAttempts' : isExpired() ? 'otp.errors.expired' : 'otp.errors.invalid';
+      errorMsg.value = !hasAttemptsLeft()
+        ? 'otp.errors.maxAttempts'
+        : isExpired()
+          ? 'otp.errors.expired'
+          : 'otp.errors.invalid';
     } else {
       errorMsg.value = 'error.unknown';
     }

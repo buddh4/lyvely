@@ -20,7 +20,11 @@ const inline = computed(() => ['number', 'timer'].includes(props.model.config.va
 </script>
 
 <template>
-  <calendar-plan-item :model="model" @move-up="moveUp" @move-down="moveDown" @select-tag="store.selectTag">
+  <calendar-plan-item
+    :model="model"
+    @move-up="moveUp"
+    @move-down="moveDown"
+    @select-tag="store.selectTag">
     <template #menu>
       <content-dropdown :content="model" />
     </template>

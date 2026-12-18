@@ -9,7 +9,16 @@ export const useLiveSyncStore = defineStore('live-sync', () => {
   const live = useLiveStore();
   const auth = useAuthStore();
   const sync = createLiveSync(live.syncTransport);
-  watch(() => [auth.user?.id, auth.visitorId], () => sync.reset(), { flush: 'sync' });
+  watch(
+    () => [auth.user?.id, auth.visitorId],
+    () => sync.reset(),
+    { flush: 'sync' }
+  );
   onScopeDispose(sync.dispose);
-  return { start: sync.start, subscribe: sync.subscribe, user: sync.user, workspaces: sync.workspaces };
+  return {
+    start: sync.start,
+    subscribe: sync.subscribe,
+    user: sync.user,
+    workspaces: sync.workspaces,
+  };
 });

@@ -15,7 +15,10 @@ const canLeave = computed(() => membership.value?.role !== 'owner');
     <ly-list-page-section>
       <div class="flex items-center">
         <ly-icon name="info" class="info mr-1" />
-        <i18n-t keypath="workspaces.settings.membership.your_role" tag="span" class="text-center text-sm text-dimmed">
+        <i18n-t
+          keypath="workspaces.settings.membership.your_role"
+          tag="span"
+          class="text-center text-sm text-dimmed">
           <template #role>
             <b v-if="membership">{{ t(`workspaces.roles.${membership.role}`) }}</b>
           </template>

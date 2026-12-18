@@ -22,9 +22,15 @@ export const useAppConfigStore = defineStore('app-config', () => {
     useEventBus<AppConfigEvents>().emit('app-config.loaded', cfg);
   }
 
-  function get<T extends ConfigKey>(cfg: T, defaultValue: NonNullable<ConfigValue<T>>): NonNullable<ConfigValue<T>>;
+  function get<T extends ConfigKey>(
+    cfg: T,
+    defaultValue: NonNullable<ConfigValue<T>>
+  ): NonNullable<ConfigValue<T>>;
   function get<T extends ConfigKey>(cfg: T, defaultValue?: undefined): ConfigValue<T> | undefined;
-  function get<T extends ConfigKey>(cfg: T, defaultValue?: ConfigValue<T>): ConfigValue<T> | undefined {
+  function get<T extends ConfigKey>(
+    cfg: T,
+    defaultValue?: ConfigValue<T>
+  ): ConfigValue<T> | undefined {
     return config.value?.[cfg] ?? defaultValue;
   }
 

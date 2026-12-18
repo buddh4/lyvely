@@ -26,7 +26,9 @@ async function setActiveSection(section: LegalSection) {
 
   if (!details[section.id]) {
     loading.value = true;
-    details[section.id] = await client.details({ id: section.id, locale }).finally(() => (loading.value = false));
+    details[section.id] = await client
+      .details({ id: section.id, locale })
+      .finally(() => (loading.value = false));
   }
   activeSectionDetails.value = details[section.id];
 }
@@ -36,10 +38,17 @@ async function setActiveSection(section: LegalSection) {
   <div class="flex flex-wrap items-center justify-center gap-x-1">
     <template v-for="(section, index) in sections" :key="section.id">
       <span v-if="index > 0">&middot;</span>
-      <a v-if="section.url" class="text-xs text-main" target="_blank" rel="noopener" :href="section.url">
+      <a
+        v-if="section.url"
+        class="text-xs text-main"
+        target="_blank"
+        rel="noopener"
+        :href="section.url">
         {{ section.label }}
       </a>
-      <a v-else class="text-xs text-main" href="#" @click.prevent="setActiveSection(section)">{{ section.label }}</a>
+      <a v-else class="text-xs text-main" href="#" @click.prevent="setActiveSection(section)">{{
+        section.label
+      }}</a>
     </template>
   </div>
   <ly-modal
@@ -55,7 +64,10 @@ async function setActiveSection(section: LegalSection) {
     <ly-loader v-if="loading" />
     <template v-else-if="activeSectionDetails">
       <!-- HTML comes from the server configuration, which only operators can change. -->
-      <div v-if="activeSectionDetails.format === 'html'" class="prose-sm" v-html="activeSectionDetails.content"></div>
+      <div
+        v-if="activeSectionDetails.format === 'html'"
+        class="prose-sm"
+        v-html="activeSectionDetails.content"></div>
       <ly-markdown-view v-else :md="activeSectionDetails.content ?? ''" />
     </template>
   </ly-modal>

@@ -6,7 +6,11 @@ import {
 } from '../models';
 import { once } from 'lodash-es';
 import profileMembershipRepository from './profile-membership.repository';
-import { IProfileApiRequestOptions, unwrapAndTransformResponse, unwrapResponse } from '../../endpoints';
+import {
+  IProfileApiRequestOptions,
+  unwrapAndTransformResponse,
+  unwrapResponse,
+} from '../../endpoints';
 
 class ProfileMembershipClient implements IProfileMembershipClient {
   async update(
@@ -35,6 +39,4 @@ class ProfileMembershipClient implements IProfileMembershipClient {
   }
 }
 
-export const useProfileMembershipClient = once(
-  () => new ProfileMembershipClient()
-);
+export const useProfileMembershipClient = once(() => new ProfileMembershipClient());

@@ -1,8 +1,8 @@
 # Health Recipes
 
 A very important aspect of our lives should be to lead a healthy lifestyle. In this day and age of office jobs, the lure
-of junk food, social media, and other distractions, it has become increasingly difficult to listen to the needs of our 
-own body and mind. An unhealthy lifestyle can affect every aspect of our lives, from our self-perception to our personal 
+of junk food, social media, and other distractions, it has become increasingly difficult to listen to the needs of our
+own body and mind. An unhealthy lifestyle can affect every aspect of our lives, from our self-perception to our personal
 and professional relationships.
 
 Lyvely offers various tools aimed at nurturing and monitoring the important choices in your life. It is designed to track
@@ -23,12 +23,12 @@ profile with all features you need for managing your health. Note, all settings 
 in case you already created a profile without the `Health` usage, just can still just follow the recipes described
 below.
 
-Most of the recipes described in this guide will consist of creating Tasks, Habits, Journals and Charts which are 
-types of content. You can tag those content with certain tags to categorize content. It is a good idea to create multiple 
+Most of the recipes described in this guide will consist of creating Tasks, Habits, Journals and Charts which are
+types of content. You can tag those content with certain tags to categorize content. It is a good idea to create multiple
 tags for tracking your health or even certain health aspects, for example:
 
 - `Health`: This should serve as general tag for marking health related tasks, habits and resource and should be created
-by `Health` usage setting when creating your profile.
+  by `Health` usage setting when creating your profile.
 - `Body`, `Mental`: You could separate between activities for mental or physical health.
 - `Resource`: For tagging links of articles or other resources.
 
@@ -37,7 +37,7 @@ Tags can either be created in the `Tags` view within your profile or on the fly,
 :::tip
 The **score** value you choose for your activities is highly dependent on your own goals and should reflect the priority
 and how much effort it costs you. If you start with a new habit you may assign a higher score until you've successfully
-integrated into your life. 
+integrated into your life.
 :::
 
 :::tip
@@ -77,29 +77,27 @@ example for every meal and while working.
   - **max**: `5`
   - **score**:
 
-
-
 #### Drink at least 8 units each 1/2 litre a day
 
 The `8x8` rule suggest a water intake of 8 portions (glasses). For this strategy we suggest using another input type
 since 8 checkboxes may be confusing for some users.
 
 - Create a new **daily habit** with
-    - **input type**: `Spinner`
-    - **title**: `Drink 2 litres a day`
-    - **min**: `8`
-    - **optimal**: `8`
-    - **max**: `10`
+  - **input type**: `Spinner`
+  - **title**: `Drink 2 litres a day`
+  - **min**: `8`
+  - **optimal**: `8`
+  - **max**: `10`
 
 ## Units of Sports a Week
 
-Sport is another important activity in our lives that we should engage regularly to keep us healthy. sports positively 
-affect our health by improving physical fitness, mental well-being, sleep quality, cognitive function, and longevity. 
-Regular participation in sports is essential for maintaining a healthy lifestyle and reducing the risk of various 
+Sport is another important activity in our lives that we should engage regularly to keep us healthy. sports positively
+affect our health by improving physical fitness, mental well-being, sleep quality, cognitive function, and longevity.
+Regular participation in sports is essential for maintaining a healthy lifestyle and reducing the risk of various
 chronic diseases.
 
 With Lyvely you can easily track your sports activities. The following recipe will create a new habit with the
-goal of at least 2, optimal 3 and max 5 sport related activities within a week, which you can adapt to your liking: 
+goal of at least 2, optimal 3 and max 5 sport related activities within a week, which you can adapt to your liking:
 
 - Create a new **weekly habit** with
   - **input type**: `Checkboxes`
@@ -116,7 +114,7 @@ Add a `Sport` tag and more specific tags like `Fitness` to assemble links, artic
 
 Meditation is an activity which can easily be integrated into your day and offers proven mental health benefits. Even
 a short meditation practice a day can help you reduce stress and strengthen your ability to cope with other problems
-in your life. 
+in your life.
 
 If you plan to integrate meditations to your daily routine you can follow the following recipe:
 
@@ -199,8 +197,8 @@ Keep track of your weight with the following recipe:
 
 ## Veggy Day(s)
 
-Excessive meat intake, especially of red and processed meats, has been correlated with an increased risk of heart 
-diseases, attributed to their high saturated fat content and potential contribution to weight gain. While the total 
+Excessive meat intake, especially of red and processed meats, has been correlated with an increased risk of heart
+diseases, attributed to their high saturated fat content and potential contribution to weight gain. While the total
 renunciation of meat may be a high burden for many people, you should at least consider reducing your meat consumption.
 
 Lyvely can help you achieve this goal by following this recipe:
@@ -213,7 +211,7 @@ Lyvely can help you achieve this goal by following this recipe:
   - **max**: `7`
 
 :::tip
-You can collect food recipes in the stream with the help of a `Recipe` tag or directly in the detail view of your newly 
+You can collect food recipes in the stream with the help of a `Recipe` tag or directly in the detail view of your newly
 created habit.
 :::
 
@@ -227,7 +225,7 @@ The Journal feature can be used to create a customized journal to track any or v
   - **min**: `0`
   - **optimal**: `6`
   - **max**: `10`
-  
+
 - **How motivated were you today?**:
   - **input type**: `Range`
   - **title**: `How was your day?`
@@ -241,16 +239,16 @@ The Journal feature can be used to create a customized journal to track any or v
   - **min**: `0`
   - **optimal**: `6`
   - **max**: `10`
-  
+
 - **Diary entry**:
   - **input type**: `Text`
   - **title**: `Diary entry`
-  
+
 - **What did you learn today?**:
   - **input type**: `Text`
   - **title**: `What did you learn today`
   - **description**: `Write down something you've learned today.`
-  
+
 - **How much medication of XY did you take today?**:
   - **input type**: `Text`
   - **title**: `How much medication of XY did you take today`

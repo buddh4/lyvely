@@ -1,6 +1,6 @@
 # Styles
 
-This section describes how stylesheets are handled within Lyvely modules and applications. 
+This section describes how stylesheets are handled within Lyvely modules and applications.
 
 To build a web module package, you can execute the following command within the root of your project:
 
@@ -16,25 +16,24 @@ nx run my-module-web:build
 
 ## Module Styles
 
-Lyvely utilizes [tailwindcss](https://tailwindcss.com/) for styling components and views. 
+Lyvely utilizes [tailwindcss](https://tailwindcss.com/) for styling components and views.
 When building a module's web package, it generates the following resources related to styling:
 
-- `tailwind.css`: This file includes all tailwind styles used by your module. 
-Typically, it's only used in the module's development and end-to-end (e2e) environments.
+- `tailwind.css`: This file includes all tailwind styles used by your module.
+  Typically, it's only used in the module's development and end-to-end (e2e) environments.
 - `tailwind.txt`: This file includes all tailwind selectors extracted from `tailwind.css`.
-Consuming modules or applications use these files for scanning for dependent tailwind selectors.
-- `styles.css`: (optional) This file contains custom classes defined in `<style>` blocks within your components and 
-imported styles. These styles are exported by the modules `package.json` and must be imported by consuming applications. 
-
+  Consuming modules or applications use these files for scanning for dependent tailwind selectors.
+- `styles.css`: (optional) This file contains custom classes defined in `<style>` blocks within your components and
+  imported styles. These styles are exported by the modules `package.json` and must be imported by consuming applications.
 
 :::info
-We have chosen this separation to avoid issues that can arise from including multiple tailwind builds within a single 
-application. The order of tailwind selectors is crucial, and mixing them can lead to one import overwriting and 
+We have chosen this separation to avoid issues that can arise from including multiple tailwind builds within a single
+application. The order of tailwind selectors is crucial, and mixing them can lead to one import overwriting and
 disrupting the order of selectors from another import.
 :::
 
 :::note
-The tailwind style handling can (hopefully) be simplified once 
+The tailwind style handling can (hopefully) be simplified once
 [Tailwind v4](https://tailwindcss.com/blog/tailwindcss-v4-alpha) is out.
 :::
 
@@ -42,34 +41,33 @@ The tailwind style handling can (hopefully) be simplified once
 
 ### Including Dependent Tailwind Selectors
 
-To ensure that our consuming module or application includes all dependent tailwind selectors used by dependent modules, 
+To ensure that our consuming module or application includes all dependent tailwind selectors used by dependent modules,
 you must add the `tailwind.txt` file to the `tailwind.config.cjs` file of the consuming module or application, as shown below:
 
 ```javascript title=tailwind.config.cjs
 const baseConfig = require('@lyvely/devtools/tailwind/tailwind.config');
 
 module.exports = {
-    ...baseConfig,
-    content: [
-        ...baseConfig.content,
-        // Here we include core tailwind selectors required for the development and e2e environment.
-        require.resolve('@lyvely/ui/tailwind.txt'),
-        require.resolve('@lyvely/web/tailwind.txt'),
-        // Here we make sure our dependent tailwind selectors are recognized and included.
-        require.resolve('@lyvely/some-dependency-web/tailwind.txt'),
-    ]
+  ...baseConfig,
+  content: [
+    ...baseConfig.content,
+    // Here we include core tailwind selectors required for the development and e2e environment.
+    require.resolve('@lyvely/ui/tailwind.txt'),
+    require.resolve('@lyvely/web/tailwind.txt'),
+    // Here we make sure our dependent tailwind selectors are recognized and included.
+    require.resolve('@lyvely/some-dependency-web/tailwind.txt'),
+  ],
 };
 ```
 
 :::info
-The `tailwind.config.cjs` is used to generate the `tailwind.txt` file for consumption by other modules or applications 
+The `tailwind.config.cjs` is used to generate the `tailwind.txt` file for consumption by other modules or applications
 as well as `tailwind.css` which is used in test environments.
 :::
 
 ### Export of `style.css` and `tailwind.txt`
 
-
-If the consumed module exports a `style.css` file, the module or application that consumes it is responsible for 
+If the consumed module exports a `style.css` file, the module or application that consumes it is responsible for
 importing the style. Your `package.json` file should export the `style.css` (if any) and `tailwind.txt` files as follows:
 
 ```json title=package.json
@@ -95,7 +93,7 @@ importing the style. Your `package.json` file should export the `style.css` (if 
 
 :::warning
 Whenever possible, it is recommended to use tailwind's utility classes or leverage core or UI components instead of
-generating custom styles. This facilitates the consumption of your module and corresponds to the basic philosophy 
+generating custom styles. This facilitates the consumption of your module and corresponds to the basic philosophy
 of tailwindcss.
 :::
 
@@ -106,21 +104,21 @@ module template, the following section explains how the build process of a web p
 files which may be helpful when debugging style related issues.
 
 - Running the `pnpm build` command of your web package will internally run the `lyvely-dev build:web` command which is
-responsible for compiling the sources and generating `tailwind.css`, `tailwind.txt` and `style.css` files within the `dist` directory.
+  responsible for compiling the sources and generating `tailwind.css`, `tailwind.txt` and `style.css` files within the `dist` directory.
 - The `dist/tailwind.css` is internally generated by running `postcss` against the `style/tailwind.css` file within your modules `src`
-directory.
+  directory.
 - The `postcss` command will use the `tailwind.config.cjs` to configure the tailwind postcss plugin which
-is responsible for scanning all used and dependant tailwind classes and include them into the `dist/tailwind.css`. 
+  is responsible for scanning all used and dependant tailwind classes and include them into the `dist/tailwind.css`.
 - The build command then extracts and unescapes all selectors from the `dist/tailwind.css` file and includes them into the `dist/tailwind.txt` file.
-- When running `vite` to start a test server it will include the `src/style/tailwind.css` file and all dependent 
-`style.css` files from other modules imported by `maint.ts`.
+- When running `vite` to start a test server it will include the `src/style/tailwind.css` file and all dependent
+  `style.css` files from other modules imported by `maint.ts`.
 - When running the production build (e.g `pnpm build`) it ignores the `main.ts` and the
-`src/style/tailwind.css` file, in order to prevent the inclusion of tailwind into the `dist/style.css`. 
-This is done by using the following `vite.config.mts`:
+  `src/style/tailwind.css` file, in order to prevent the inclusion of tailwind into the `dist/style.css`.
+  This is done by using the following `vite.config.mts`:
 
 ```javascript title=vite.config.ts
-import { useViteWebLibConfig } from '@lyvely/devtools'
-import { defineConfig } from "vite";
+import { useViteWebLibConfig } from '@lyvely/devtools';
+import { defineConfig } from 'vite';
 
 export default defineConfig(useViteWebLibConfig({ dirname: __dirname }));
 ```
@@ -154,7 +152,7 @@ new LyvelyWebApp({
 ```
 
 :::note
-The process of importing of the `tailwind.txt` and `style.css` files of dependent modules may be automated 
+The process of importing of the `tailwind.txt` and `style.css` files of dependent modules may be automated
 in a future version of the platform.
 :::
 
@@ -163,4 +161,4 @@ Please refer to the following resources for more information about the general b
 
 - [tailwindcss Content configuration](https://tailwindcss.com/docs/configuration#content)
 - [vite documentation](https://vitejs.dev/guide/)
-:::
+  :::

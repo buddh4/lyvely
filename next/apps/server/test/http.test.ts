@@ -10,7 +10,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/lyvely';
 
 const servers: Awaited<ReturnType<ReturnType<typeof createApp>['start']>>[] = [];
-afterAll(async () => { await Promise.all(servers.map((server) => server.stop())); });
+afterAll(async () => {
+  await Promise.all(servers.map((server) => server.stop()));
+});
 
 const hasOpenssl = (() => {
   try {
@@ -22,7 +24,12 @@ const hasOpenssl = (() => {
 })();
 
 async function start(
-  options: { config?: LyvelyConfig; env?: Record<string, string>; logger?: Logger; staticRoot?: string } = {}
+  options: {
+    config?: LyvelyConfig;
+    env?: Record<string, string>;
+    logger?: Logger;
+    staticRoot?: string;
+  } = {}
 ) {
   const server = await createApp({
     env: { NODE_ENV: 'test', ...options.env },
@@ -69,14 +76,20 @@ describe('http', () => {
 
   it('compresses responses above 1 KB unless disabled', async () => {
     const staticRoot = await mkdtemp(join(tmpdir(), 'lyvely-http-'));
-    await writeFile(join(staticRoot, 'index.html'), `<!doctype html><title>Lyvely</title>${'<p>Hello</p>'.repeat(200)}`);
+    await writeFile(
+      join(staticRoot, 'index.html'),
+      `<!doctype html><title>Lyvely</title>${'<p>Hello</p>'.repeat(200)}`
+    );
     const headers = { 'accept-encoding': 'gzip' };
 
     const compressed = await fetch(`${await start({ staticRoot })}/`, { headers });
     expect(compressed.headers.get('content-encoding')).toBe('gzip');
     expect(await compressed.text()).toContain('<title>Lyvely</title>');
 
-    const plain = await fetch(`${await start({ staticRoot, config: { http: { compression: false } } })}/`, { headers });
+    const plain = await fetch(
+      `${await start({ staticRoot, config: { http: { compression: false } } })}/`,
+      { headers }
+    );
     expect(plain.headers.get('content-encoding')).toBeNull();
   });
 
@@ -94,10 +107,17 @@ describe('http', () => {
     const dir = await mkdtemp(join(tmpdir(), 'lyvely-tls-'));
     const [cert, key] = [join(dir, 'cert.pem'), join(dir, 'key.pem')];
     const subject = ['-subj', '/CN=localhost', '-days', '1'];
-    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, ...subject], {
-      stdio: 'ignore',
-    });
-    const url = new URL('/health', (await start({ config: { http: { tls: { cert, key } } } })).replace('http:', 'https:'));
+    execFileSync(
+      'openssl',
+      ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, ...subject],
+      {
+        stdio: 'ignore',
+      }
+    );
+    const url = new URL(
+      '/health',
+      (await start({ config: { http: { tls: { cert, key } } } })).replace('http:', 'https:')
+    );
 
     const body = await new Promise<string>((resolve, reject) => {
       request(url, { rejectUnauthorized: false }, (response) => {
@@ -113,12 +133,23 @@ describe('http', () => {
 
   it('logs requests with the client IP from a trusted proxy', async () => {
     const lines: Array<Record<string, unknown>> = [];
-    const logger = pino({ level: 'info' }, { write: (line: string) => void lines.push(JSON.parse(line)) });
+    const logger = pino(
+      { level: 'info' },
+      { write: (line: string) => void lines.push(JSON.parse(line)) }
+    );
     const baseUrl = await start({ config: { http: { trustProxy: 1 } }, logger });
 
-    await fetch(`${baseUrl}/avatars/unknown`, { headers: { 'x-forwarded-for': '6.6.6.6, 1.2.3.4' } });
+    await fetch(`${baseUrl}/avatars/unknown`, {
+      headers: { 'x-forwarded-for': '6.6.6.6, 1.2.3.4' },
+    });
     expect(lines).toContainEqual(
-      expect.objectContaining({ msg: 'request', method: 'GET', path: '/avatars/unknown', status: 404, ip: '1.2.3.4' })
+      expect.objectContaining({
+        msg: 'request',
+        method: 'GET',
+        path: '/avatars/unknown',
+        status: 404,
+        ip: '1.2.3.4',
+      })
     );
   });
 });

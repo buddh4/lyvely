@@ -77,8 +77,9 @@ export function registerModule(module: IModule) {
   modulesMap.set(module.id, module);
 
   if (module.init) module.init();
-  if (module.routes)
+  if (module.routes) {
     registerRoutes(typeof module.routes === 'function' ? module.routes() : module.routes);
+  }
 
   return module;
 }

@@ -4,8 +4,18 @@ import { defineModule } from '../modules/define-module';
 import { resolveConfig, type LyvelyConfig } from './config';
 import { LyvelyPlatform, type FeatureScope } from './platform';
 
-const Beta = defineFeature({ id: 'beta', moduleId: 'test', type: 'global', enabledByDefault: false });
-const Polls = defineFeature({ id: 'polls', moduleId: 'test', type: 'workspace', enabledByDefault: true });
+const Beta = defineFeature({
+  id: 'beta',
+  moduleId: 'test',
+  type: 'global',
+  enabledByDefault: false,
+});
+const Polls = defineFeature({
+  id: 'polls',
+  moduleId: 'test',
+  type: 'workspace',
+  enabledByDefault: true,
+});
 const BetaPolls = defineFeature({
   id: 'polls.beta',
   moduleId: 'test',
@@ -13,7 +23,13 @@ const BetaPolls = defineFeature({
   enabledByDefault: true,
   dependencies: [Polls.id, Beta.id],
 });
-const Premium = defineFeature({ id: 'premium', moduleId: 'test', type: 'workspace', enabledByDefault: false, installable: false });
+const Premium = defineFeature({
+  id: 'premium',
+  moduleId: 'test',
+  type: 'workspace',
+  enabledByDefault: false,
+  installable: false,
+});
 
 const testModule = defineModule({ id: 'test', features: [Beta, Polls, BetaPolls, Premium] });
 
@@ -21,8 +37,14 @@ function platform(features: LyvelyConfig['features'] = {}) {
   return new LyvelyPlatform(resolveConfig({ features }, {}), [testModule]);
 }
 
-const group = (features: Record<string, boolean> = {}): FeatureScope => ({ type: 'group', settings: { features } });
-const user = (features: Record<string, boolean> = {}): FeatureScope => ({ type: 'user', settings: { features } });
+const group = (features: Record<string, boolean> = {}): FeatureScope => ({
+  type: 'group',
+  settings: { features },
+});
+const user = (features: Record<string, boolean> = {}): FeatureScope => ({
+  type: 'user',
+  settings: { features },
+});
 
 describe('features', () => {
   it('enables global features by the configuration, and workspace features depending on them', () => {
@@ -40,7 +62,9 @@ describe('features', () => {
   });
 
   it('changes the defaults of workspace features per workspace type', () => {
-    const p = platform({ workspaces: { default: { disabled: ['polls'] }, user: { enabled: ['polls'] } } });
+    const p = platform({
+      workspaces: { default: { disabled: ['polls'] }, user: { enabled: ['polls'] } },
+    });
     expect(p.isFeatureEnabled(Polls, group())).toBe(false);
     expect(p.isFeatureEnabled(Polls, user())).toBe(true);
     // Workspaces may still switch it.
@@ -48,11 +72,21 @@ describe('features', () => {
   });
 
   it('replaces the lists of default for a workspace type, unless they contain ^', () => {
-    const replaced = platform({ workspaces: { default: { nonInstallable: ['polls'] }, group: { nonInstallable: ['premium'] } } });
+    const replaced = platform({
+      workspaces: {
+        default: { nonInstallable: ['polls'] },
+        group: { nonInstallable: ['premium'] },
+      },
+    });
     expect(replaced.isFeatureInstallable(Polls, 'group')).toBe(true);
     expect(replaced.isFeatureInstallable(Polls, 'user')).toBe(false);
 
-    const extended = platform({ workspaces: { default: { nonInstallable: ['polls'] }, group: { nonInstallable: ['^', 'premium'] } } });
+    const extended = platform({
+      workspaces: {
+        default: { nonInstallable: ['polls'] },
+        group: { nonInstallable: ['^', 'premium'] },
+      },
+    });
     expect(extended.isFeatureInstallable(Polls, 'group')).toBe(false);
   });
 
@@ -60,7 +94,9 @@ describe('features', () => {
     expect(platform().isFeatureInstallable(Premium, 'group')).toBe(false);
     expect(platform().isFeatureEnabled(Premium, group({ premium: true }))).toBe(false);
 
-    const p = platform({ workspaces: { group: { installable: ['premium'] }, user: { nonInstallable: ['polls'] } } });
+    const p = platform({
+      workspaces: { group: { installable: ['premium'] }, user: { nonInstallable: ['polls'] } },
+    });
     expect(p.isFeatureEnabled(Premium, group({ premium: true }))).toBe(true);
     expect(p.isFeatureEnabled(Polls, user({ polls: false }))).toBe(true);
   });
@@ -69,6 +105,8 @@ describe('features', () => {
     expect(() => platform({ global: { disabled: ['polls'] } })).toThrow(
       'features.global.disabled: "polls" is not a global feature'
     );
-    expect(() => platform({ workspaces: { default: { enabled: ['unknown'] } } })).toThrow('is not a workspace feature');
+    expect(() => platform({ workspaces: { default: { enabled: ['unknown'] } } })).toThrow(
+      'is not a workspace feature'
+    );
   });
 });

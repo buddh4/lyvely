@@ -1,5 +1,10 @@
 import { defineStore } from 'pinia';
-import { TagModel, UpdateTagModel, CreateTagModel, useProfileTagsClient } from '@lyvely/legacy-interface';
+import {
+  TagModel,
+  UpdateTagModel,
+  CreateTagModel,
+  useProfileTagsClient,
+} from '@lyvely/legacy-interface';
 import { computed } from 'vue';
 import { useUpsertModel, useArchiveModel } from '../../common';
 import { useWorkspaceStore } from '../../workspaces/stores/workspace.store';

@@ -20,7 +20,9 @@ async function toggle() {
   const wid = workspace.value!.id;
   busy.value = true;
   try {
-    await (following.value ? v2().core.workspaces.unfollow({ wid }) : v2().core.workspaces.follow({ wid }));
+    await (following.value
+      ? v2().core.workspaces.unfollow({ wid })
+      : v2().core.workspaces.follow({ wid }));
     workspaceStore.updateWorkspace(await v2().core.workspaces.get({ wid }));
   } catch {
     useFlashStore().addUnknownErrorFlash();

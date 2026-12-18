@@ -24,7 +24,9 @@ export interface IProps {
 const props = defineProps<IProps>();
 const emit = defineEmits(ContentEditModalEmits);
 
-const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<typeof HabitType>(props, emit);
+const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<
+  typeof HabitType
+>(props, emit);
 const { isMultiUserWorkspace } = storeToRefs(useWorkspaceStore());
 
 const modalTitle = computed(() => (isCreate.value ? 'habits.create.title' : 'habits.edit.title'));
@@ -33,7 +35,11 @@ const modalTitle = computed(() => (isCreate.value ? 'habits.create.title' : 'hab
 <template>
   <ly-modal v-model="showModal" :title="modalTitle" @submit="submit" @cancel="$emit('cancel')">
     <template #preHeader><slot name="navigation"></slot></template>
-    <ly-form-model v-model="model" :validator="validator" :status="status" label-key="common.fields">
+    <ly-form-model
+      v-model="model"
+      :validator="validator"
+      :status="status"
+      label-key="common.fields">
       <fieldset>
         <ly-text-field
           property="title"
@@ -43,7 +49,11 @@ const modalTitle = computed(() => (isCreate.value ? 'habits.create.title' : 'hab
       </fieldset>
       <fieldset>
         <div :class="isMultiUserWorkspace ? 'grid grid-cols-2 gap-2' : ''">
-          <ly-select property="interval" type="number" :required="true" :options="getCalendarPlanOptions()" />
+          <ly-select
+            property="interval"
+            type="number"
+            :required="true"
+            :options="getCalendarPlanOptions()" />
           <ly-select
             v-if="isMultiUserWorkspace"
             property="userStrategy"

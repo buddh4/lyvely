@@ -15,9 +15,14 @@ const { groups } = useMemberGroups();
 
 const canManage = computed(() => workspaceStore.hasPermission(WorkspaceSettingsManagePermission));
 const members = computed(() => workspace.value?.members ?? []);
-const memberName = (uid: string) => members.value.find((member) => member.uid === uid)?.displayName ?? uid;
+const memberName = (uid: string) =>
+  members.value.find((member) => member.uid === uid)?.displayName ?? uid;
 const memberOptions = computed(() =>
-  members.value.map((member) => ({ key: member.uid, label: member.displayName, avatar: toUserInfo(member) }))
+  members.value.map((member) => ({
+    key: member.uid,
+    label: member.displayName,
+    avatar: toUserInfo(member),
+  }))
 );
 
 // The group being created (`id` undefined) or edited in the modal.
@@ -30,7 +35,9 @@ const wid = () => workspace.value!.id;
 
 function openModal(group?: MemberGroup) {
   nameError.value = undefined;
-  editing.value = group ? { id: group.id, name: group.name, uids: [...group.uids] } : { name: '', uids: [] };
+  editing.value = group
+    ? { id: group.id, name: group.name, uids: [...group.uids] }
+    : { name: '', uids: [] };
   showModal.value = true;
 }
 
@@ -100,7 +107,9 @@ async function remove(group: MemberGroup) {
         <tr v-for="group in groups" :key="group.id" data-id="member-group">
           <td class="border-b border-divide p-3 font-bold">{{ group.name }}</td>
           <td class="border-b border-divide p-3">
-            <template v-if="group.uids.length">{{ group.uids.map(memberName).join(', ') }}</template>
+            <template v-if="group.uids.length">{{
+              group.uids.map(memberName).join(', ')
+            }}</template>
             <ly-dimmed v-else class="text-xs" text="workspaces.groups.empty" />
           </td>
           <td v-if="canManage" class="border-b border-divide p-3">
@@ -116,7 +125,9 @@ async function remove(group: MemberGroup) {
                 data-id="btn-delete-group"
                 class="danger text-xs"
                 :title="t('workspaces.groups.delete.title')"
-                :options="{ text: () => t('workspaces.groups.delete.confirm', { name: group.name }) }"
+                :options="{
+                  text: () => t('workspaces.groups.delete.confirm', { name: group.name }),
+                }"
                 @click="remove(group)">
                 <ly-icon name="delete" class="w-3.5" />
               </ly-confirm-button>
@@ -139,12 +150,15 @@ async function remove(group: MemberGroup) {
       <ly-text-field
         v-model="editing.name"
         :error="nameError"
-        @update:model-value="nameError = undefined"
         data-id="group-name"
         class="mb-3"
         label="workspaces.groups.name"
-        :autofocus="true" />
-      <ly-picker v-model="editing.uids" label="workspaces.groups.members" :provider="memberOptions" />
+        :autofocus="true"
+        @update:model-value="nameError = undefined" />
+      <ly-picker
+        v-model="editing.uids"
+        label="workspaces.groups.members"
+        :provider="memberOptions" />
     </div>
   </ly-modal>
 </template>

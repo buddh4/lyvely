@@ -1,7 +1,12 @@
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import { getWorkspaceAccess } from '../workspaces/workspaces.service';
-import { authedProcedure, publicProcedure, requireWorkspace, type SessionContext } from '../rpc/procedures';
+import {
+  authedProcedure,
+  publicProcedure,
+  requireWorkspace,
+  type SessionContext,
+} from '../rpc/procedures';
 import {
   canSee,
   liveSubscribeSchema,
@@ -13,7 +18,11 @@ import {
 } from '@/shared';
 
 function findSession(context: SessionContext, sessionId: string) {
-  const session = context.platform.liveSync.findSession(sessionId, context.user?.id, context.session?.id);
+  const session = context.platform.liveSync.findSession(
+    sessionId,
+    context.user?.id,
+    context.session?.id
+  );
   if (!session) throw new ORPCError('NOT_FOUND', { message: 'Live session not found' });
   return session;
 }
@@ -35,7 +44,9 @@ async function* whileActive<T>(
     signals.push(socketSession.signal);
   } else if (session) {
     // HTTP event streams have no parent connection tracking their session.
-    detach = await context.platform.sessionConnections.attach(context.db, session, () => controller.abort());
+    detach = await context.platform.sessionConnections.attach(context.db, session, () =>
+      controller.abort()
+    );
   }
   const active = AbortSignal.any(signals);
   try {
@@ -57,11 +68,17 @@ export const liveRouter = {
    * The entity sync stream of one client. Starts with `sync.ready`, whose `sessionId` `subscribe` and
    * `unsubscribe` take. Signed-in users are subscribed to their user (`$user`) and workspaces (`$workspaces`).
    */
-  sync: publicProcedure.handler(async function* ({ context, signal }): AsyncGenerator<LiveSyncMessage> {
+  sync: publicProcedure.handler(async function* ({
+    context,
+    signal,
+  }): AsyncGenerator<LiveSyncMessage> {
     yield* whileActive(context, signal, async function* (active) {
       const sync = context.platform.liveSync;
       const session = await sync.openSession({
-        db: context.db, platform: context.platform, user: context.user, authSessionId: context.session?.id,
+        db: context.db,
+        platform: context.platform,
+        user: context.user,
+        authSessionId: context.session?.id,
       });
       try {
         yield* session.messages(active);
@@ -90,13 +107,24 @@ export const liveRouter = {
   workspace: publicProcedure
     .input(z.object({ wid: zId }))
     .use(requireWorkspace(), (input) => input.wid)
-    .handler(async function* ({ context, input, signal }): AsyncGenerator<LiveReadyEvent | WorkspaceLiveEvent> {
-      yield* whileActive(context, signal, async function* (active): AsyncGenerator<LiveReadyEvent | WorkspaceLiveEvent> {
+    .handler(async function* ({
+      context,
+      input,
+      signal,
+    }): AsyncGenerator<LiveReadyEvent | WorkspaceLiveEvent> {
+      yield* whileActive(context, signal, async function* (active): AsyncGenerator<
+        LiveReadyEvent | WorkspaceLiveEvent
+      > {
         const events = context.platform.live.subscribeWorkspace(input.wid, active);
         yield { kind: 'live.ready' };
 
         for await (const event of events) {
-          const access = await getWorkspaceAccess(context.db, input.wid, context.user, context.platform.config.visitors);
+          const access = await getWorkspaceAccess(
+            context.db,
+            input.wid,
+            context.user,
+            context.platform.config.visitors
+          );
           if (!access) return;
           if (!('visibility' in event) || canSee(access.role, event.visibility)) {
             yield event;
@@ -106,8 +134,13 @@ export const liveRouter = {
     }),
 
   /** Streams events addressed to the signed-in user, e.g. notifications. */
-  user: authedProcedure.handler(async function* ({ context, signal }): AsyncGenerator<LiveReadyEvent | UserLiveEvent> {
-    yield* whileActive(context, signal, async function* (active): AsyncGenerator<LiveReadyEvent | UserLiveEvent> {
+  user: authedProcedure.handler(async function* ({
+    context,
+    signal,
+  }): AsyncGenerator<LiveReadyEvent | UserLiveEvent> {
+    yield* whileActive(context, signal, async function* (active): AsyncGenerator<
+      LiveReadyEvent | UserLiveEvent
+    > {
       const events = context.platform.live.subscribeUser(context.user.id, active);
       yield { kind: 'live.ready' };
       yield* events;

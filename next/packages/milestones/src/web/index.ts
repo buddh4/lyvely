@@ -14,7 +14,12 @@ import {
 import { CalendarInterval } from '@lyvely/dates';
 import { calendarPlanModule } from '@lyvely/calendar-plan/web';
 import { ROUTE_MILESTONES_HOME_NAME } from './milestones.constants';
-import { MILESTONES_MODULE_ID, MilestonesFeature, MilestoneType, type MilestoneModel } from '../shared';
+import {
+  MILESTONES_MODULE_ID,
+  MilestonesFeature,
+  MilestoneType,
+  type MilestoneModel,
+} from '../shared';
 
 export { ROUTE_MILESTONES_HOME_NAME };
 export * from './milestones.store';
@@ -82,10 +87,13 @@ export const milestonesModule = (): IModule => ({
       },
     });
 
-    registerComponentStackEntry<IContentDetailsHeadAdditionStackSpec>(STACK_CONTENT_DETAILS_HEAD_ADDITION, {
-      id: 'milestone-chooser',
-      component: () => import('./components/MilestoneDropdown.vue'),
-      sortOrder: 100,
-    });
+    registerComponentStackEntry<IContentDetailsHeadAdditionStackSpec>(
+      STACK_CONTENT_DETAILS_HEAD_ADDITION,
+      {
+        id: 'milestone-chooser',
+        component: () => import('./components/MilestoneDropdown.vue'),
+        sortOrder: 100,
+      }
+    );
   },
 });

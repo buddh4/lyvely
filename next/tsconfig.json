@@ -2,16 +2,10 @@
   "compilerOptions": {
     "paths": { "@/*": ["./packages/core/src/*"] },
     "target": "ES2023",
-    "lib": [
-      "ES2023",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
@@ -47,8 +41,5 @@
     "vitest.config.ts",
     "packages/*/drizzle.config.ts"
   ],
-  "exclude": [
-    "apps/web",
-    "apps/docs"
-  ]
+  "exclude": ["apps/web", "apps/docs"]
 }

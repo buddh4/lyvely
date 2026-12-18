@@ -2,7 +2,11 @@ import { and, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
 import type { Db } from '../db/database';
 import type { LiveBus } from '../live/live.bus';
 import { users } from '../users/users.tables';
-import { notifications, type NotificationRoute, type NotificationRow } from './notifications.tables';
+import {
+  notifications,
+  type NotificationRoute,
+  type NotificationRow,
+} from './notifications.tables';
 
 export interface NotifyInput {
   uids: string[];
@@ -29,7 +33,11 @@ export async function notify(db: Db, live: LiveBus, input: NotifyInput): Promise
     }))
   );
   for (const uid of uids) {
-    live.publishUserEvent({ kind: 'notifications.notificationUpdateStateEvent', uid, updatesAvailable: true });
+    live.publishUserEvent({
+      kind: 'notifications.notificationUpdateStateEvent',
+      uid,
+      updatesAvailable: true,
+    });
   }
 }
 
@@ -72,19 +80,32 @@ export async function listNotifications(
 
   const actorIds = [...new Set(rows.flatMap((row) => (row.actorId ? [row.actorId] : [])))];
   const actors = actorIds.length
-    ? await db.select({ id: users.id, displayName: users.displayName }).from(users).where(inArray(users.id, actorIds))
+    ? await db
+        .select({ id: users.id, displayName: users.displayName })
+        .from(users)
+        .where(inArray(users.id, actorIds))
     : [];
   const names = new Map(actors.map((actor) => [actor.id, actor.displayName]));
   return rows.map((row) => toNotificationModel(row, names));
 }
 
-export async function markNotificationSeen(db: Db, live: LiveBus, uid: string, id: string): Promise<void> {
+export async function markNotificationSeen(
+  db: Db,
+  live: LiveBus,
+  uid: string,
+  id: string
+): Promise<void> {
   const [row] = await db
     .update(notifications)
     .set({ seenAt: new Date() })
     .where(and(eq(notifications.id, id), eq(notifications.uid, uid), isNull(notifications.seenAt)))
     .returning();
   if (row) {
-    live.publishUserEvent({ kind: 'notifications.notificationSeenStateEvent', uid, nid: id, state: true });
+    live.publishUserEvent({
+      kind: 'notifications.notificationSeenStateEvent',
+      uid,
+      nid: id,
+      state: true,
+    });
   }
 }

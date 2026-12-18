@@ -1,6 +1,11 @@
 import { defineStore, storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
-import { CalendarInterval, everyFullMinute, isToday as isTodayUtil, toTimingId } from '@lyvely/dates';
+import {
+  CalendarInterval,
+  everyFullMinute,
+  isToday as isTodayUtil,
+  toTimingId,
+} from '@lyvely/dates';
 import { useWorkspaceStore } from '@lyvely/web';
 import { CalendarPlan } from '../shared';
 

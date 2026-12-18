@@ -17,7 +17,12 @@ created and updated, and which permission and feature it requires:
 
 ```typescript title=src/modules/polls/shared.ts
 import { z } from 'zod';
-import { defineContentType, definePermission, defineFeature, type ModelOf } from '@lyvely/core/shared';
+import {
+  defineContentType,
+  definePermission,
+  defineFeature,
+  type ModelOf,
+} from '@lyvely/core/shared';
 
 export const POLLS_MODULE_ID = 'polls';
 
@@ -48,13 +53,18 @@ export const PollType = defineContentType({
   type: 'poll',
   config: z.object({ options: z.array(z.object({ id: z.string(), label: z.string() })) }),
   state: z.object({ closed: z.boolean() }),
-  create: z.object({ question, options: z.array(z.string().trim().min(1).max(100)).min(2).max(10) }),
+  create: z.object({
+    question,
+    options: z.array(z.string().trim().min(1).max(100)).min(2).max(10),
+  }),
   update: z.object({ question }),
   permissions: { create: CreatePollPermission },
   feature: PollsFeature,
   build: (input) => ({
     title: input.question,
-    config: { options: input.options.map((label, index): PollOption => ({ id: `o${index + 1}`, label })) },
+    config: {
+      options: input.options.map((label, index): PollOption => ({ id: `o${index + 1}`, label })),
+    },
     state: { closed: false },
   }),
   applyUpdate: (_current, input) => ({ title: input.question }),
@@ -65,11 +75,11 @@ export type PollModel = ModelOf<typeof PollType>;
 
 The data of a content is divided into the following parts:
 
-| Part     | Description                                                                                         |
-|----------|-----------------------------------------------------------------------------------------------------|
-| `title`  | An optional title, shown in the stream and in lists.                                                |
-| `text`   | An optional text, e.g. the description of a task or the text of a message, supporting Markdown.     |
-| `config` | The type-specific configuration, which usually changes through updates, e.g. the options of a poll. |
+| Part     | Description                                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------------------------------- |
+| `title`  | An optional title, shown in the stream and in lists.                                                              |
+| `text`   | An optional text, e.g. the description of a task or the text of a message, supporting Markdown.                   |
+| `config` | The type-specific configuration, which usually changes through updates, e.g. the options of a poll.               |
 | `state`  | The type-specific state shared by all users, which changes through domain actions, e.g. whether a poll is closed. |
 
 `build` maps the validated input of `create` to these parts, and `applyUpdate` maps the input of `update` to the parts
@@ -89,18 +99,18 @@ For all properties of a content type and the `ContentModel` clients receive, see
 Content of all types is stored in the core `content` table. Besides the parts above, it stores the following data,
 which clients receive in the `meta` of the content model:
 
-| Data           | Description                                                                                       |
-|----------------|---------------------------------------------------------------------------------------------------|
-| `wid`          | The workspace the content belongs to.                                                             |
-| `type`         | The content type.                                                                                 |
-| `createdBy`    | The author of the content.                                                                        |
-| `visibility`   | The least privileged workspace role that may see the content, `member` by default.                |
-| `parentId`     | The content this content replies to, if any. `childCount` counts the replies.                     |
-| `tagIds`       | The tags of the content.                                                                          |
-| `archivedAt`   | Archived content stays readable, but only shows up in the stream when asked for archived content. |
-| `deletedAt`    | Content is deleted softly and is no longer listed or returned afterwards.                        |
-| `streamSort`   | The sort key of the workspace stream.                                                             |
-| `sortOrder`    | The position within lists sorted by hand, e.g. the interval of a calendar plan.                   |
+| Data         | Description                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| `wid`        | The workspace the content belongs to.                                                             |
+| `type`       | The content type.                                                                                 |
+| `createdBy`  | The author of the content.                                                                        |
+| `visibility` | The least privileged workspace role that may see the content, `member` by default.                |
+| `parentId`   | The content this content replies to, if any. `childCount` counts the replies.                     |
+| `tagIds`     | The tags of the content.                                                                          |
+| `archivedAt` | Archived content stays readable, but only shows up in the stream when asked for archived content. |
+| `deletedAt`  | Content is deleted softly and is no longer listed or returned afterwards.                         |
+| `streamSort` | The sort key of the workspace stream.                                                             |
+| `sortOrder`  | The position within lists sorted by hand, e.g. the interval of a calendar plan.                   |
 
 ## Content Procedures
 
@@ -109,13 +119,13 @@ which clients receive in the `meta` of the content model:
 `contentCrud(type)` generates the following procedures for a content type, which check the type's feature, its create
 permission, the visibility of the content and the content policies:
 
-| Procedure | Input                                     | Description                                              |
-|-----------|-------------------------------------------|----------------------------------------------------------|
-| `create`  | `{ wid, parentId?, data, tagNames? }`     | Creates content from `data`, validated by `create`.      |
-| `update`  | `{ wid, cid, data, tagNames? }`           | Updates content with `data`, validated by `update`.      |
-| `delete`  | `{ wid, cid }`                            | Deletes content softly.                                  |
-| `get`     | `{ wid, cid }`                            | Returns content of the type.                             |
-| `list`    | `{ wid, before?, limit? }`                | Lists visible content of the type, newest first.         |
+| Procedure | Input                                 | Description                                         |
+| --------- | ------------------------------------- | --------------------------------------------------- |
+| `create`  | `{ wid, parentId?, data, tagNames? }` | Creates content from `data`, validated by `create`. |
+| `update`  | `{ wid, cid, data, tagNames? }`       | Updates content with `data`, validated by `update`. |
+| `delete`  | `{ wid, cid }`                        | Deletes content softly.                             |
+| `get`     | `{ wid, cid }`                        | Returns content of the type.                        |
+| `list`    | `{ wid, before?, limit? }`            | Lists visible content of the type, newest first.    |
 
 Tag names that do not exist yet are created for users with the `tags.manage` permission and left out for others.
 
@@ -197,15 +207,15 @@ registerContentType({
 
 `registerContentType` supports the following options:
 
-| Option       | Description                                                                                     |
-|--------------|-------------------------------------------------------------------------------------------------|
-| `definition` | The content type of the `shared` part, which provides the type, its feature and its schemas.    |
-| `moduleId`   | The id of the module.                                                                           |
-| `name`       | A translatable name of the content type.                                                        |
-| `icon`       | An optional icon, used by stream entries without message layout. (default: the module icon)     |
-| `route`      | The home route of the content type, if any.                                                     |
-| `meta`       | Further information about the content type, e.g. whether it is collaborative.                   |
-| `interfaces` | The components and forms of the content type, see below.                                       |
+| Option       | Description                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `definition` | The content type of the `shared` part, which provides the type, its feature and its schemas. |
+| `moduleId`   | The id of the module.                                                                        |
+| `name`       | A translatable name of the content type.                                                     |
+| `icon`       | An optional icon, used by stream entries without message layout. (default: the module icon)  |
+| `route`      | The home route of the content type, if any.                                                  |
+| `meta`       | Further information about the content type, e.g. whether it is collaborative.                |
+| `interfaces` | The components and forms of the content type, see below.                                     |
 
 ### Create and Edit Content
 
@@ -222,23 +232,30 @@ and the submit function:
 
 ```html title=src/modules/polls/web/components/UpsertPollModal.vue
 <script lang="ts" setup>
-import { computed } from 'vue';
-import { ContentEditModalEmits, TagPicker, useContentUpsertModal, type ICreateContentInitOptions } from '@lyvely/web';
-import { LyFormModel, LyModal, LyTextField } from '@lyvely/ui';
-import type { PollModel, PollType } from '../../shared';
+  import { computed } from 'vue';
+  import {
+    ContentEditModalEmits,
+    TagPicker,
+    useContentUpsertModal,
+    type ICreateContentInitOptions,
+  } from '@lyvely/web';
+  import { LyFormModel, LyModal, LyTextField } from '@lyvely/ui';
+  import type { PollModel, PollType } from '../../shared';
 
-export interface IProps {
-  modelValue: boolean;
-  content?: PollModel;
-  type: string;
-  initOptions?: ICreateContentInitOptions;
-}
+  export interface IProps {
+    modelValue: boolean;
+    content?: PollModel;
+    type: string;
+    initOptions?: ICreateContentInitOptions;
+  }
 
-const props = defineProps<IProps>();
-const emit = defineEmits(ContentEditModalEmits);
+  const props = defineProps<IProps>();
+  const emit = defineEmits(ContentEditModalEmits);
 
-const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<typeof PollType>(props, emit);
-const modalTitle = computed(() => (isCreate.value ? 'polls.create.title' : 'polls.edit.title'));
+  const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<
+    typeof PollType
+  >(props, emit);
+  const modalTitle = computed(() => (isCreate.value ? 'polls.create.title' : 'polls.edit.title'));
 </script>
 
 <template>
@@ -255,11 +272,11 @@ const modalTitle = computed(() => (isCreate.value ? 'polls.create.title' : 'poll
 
 Content shows up in the stream of its workspace. The `stream` interface changes how:
 
-| Option         | Description                                                                                            |
-|----------------|--------------------------------------------------------------------------------------------------------|
+| Option         | Description                                                                                              |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
 | `entryOptions` | Options of the default stream entry, e.g. `layout: StreamEntryLayout.Message` to show it like a message. |
-| `entry`        | A custom stream entry component, which receives the content as `model`.                                |
-| `details`      | A custom component for the details view of the content, which receives the content as `model`.         |
+| `entry`        | A custom stream entry component, which receives the content as `model`.                                  |
+| `details`      | A custom component for the details view of the content, which receives the content as `model`.           |
 
 ## Content Access
 

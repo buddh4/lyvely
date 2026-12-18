@@ -4,7 +4,9 @@ import { WorkspaceSettingsManagePermission } from '@lyvely/core/shared';
 import { useGlobalDialogStore, v2 } from '../../core';
 import { useWorkspaceStore } from './workspace.store';
 
-type WorkspaceSettings = Awaited<ReturnType<ReturnType<typeof v2>['core']['workspaces']['settings']>>;
+type WorkspaceSettings = Awaited<
+  ReturnType<ReturnType<typeof v2>['core']['workspaces']['settings']>
+>;
 export type FeatureSetting = WorkspaceSettings['features'][number];
 
 export const useWorkspaceFeatureStore = defineStore('workspace-feature-store', () => {
@@ -21,7 +23,9 @@ export const useWorkspaceFeatureStore = defineStore('workspace-feature-store', (
   async function load() {
     const workspaceStore = useWorkspaceStore();
     if (!workspaceStore.hasPermission(WorkspaceSettingsManagePermission)) return;
-    features.value = (await v2().core.workspaces.settings({ wid: workspaceStore.workspace!.id })).features;
+    features.value = (
+      await v2().core.workspaces.settings({ wid: workspaceStore.workspace!.id })
+    ).features;
   }
 
   async function setFeatureEnabled(feature: FeatureSetting, enabled: boolean) {

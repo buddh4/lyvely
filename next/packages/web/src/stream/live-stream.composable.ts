@@ -1,7 +1,12 @@
 import { onScopeDispose, toRaw, toValue, type DeepReadonly, type MaybeRefOrGetter } from 'vue';
 import { until } from '@vueuse/core';
 import { cloneDeep } from 'lodash-es';
-import type { IStreamClient, IStreamFilter, IStreamHistory, IStreamState } from '@lyvely/legacy-interface';
+import type {
+  IStreamClient,
+  IStreamFilter,
+  IStreamHistory,
+  IStreamState,
+} from '@lyvely/legacy-interface';
 import type { LiveEntityName, LiveModel, LiveSubscription } from '@lyvely/core/shared';
 import { useLiveEntities } from '../live/composables/use-live-entities';
 import type { LiveEntityChange } from '../live/live-sync';
@@ -23,7 +28,11 @@ export interface LiveStreamOptions<TModel extends { id: string }, E extends Live
  * stream's filter rejects them, removes are applied, and missed changes reload the stream. Changes before the
  * stream is initialized, or during a reload, may not be in what it loads, so they reload it again.
  */
-export function useLiveStream<TModel extends { id: string }, TFilter extends IStreamFilter, E extends LiveEntityName>(
+export function useLiveStream<
+  TModel extends { id: string },
+  TFilter extends IStreamFilter,
+  E extends LiveEntityName,
+>(
   streamOptions: IStreamViewOptions<TFilter, TModel> & { sortKey: (model: TModel) => number },
   client: IStreamClient<TModel, TFilter, IStreamState, any>,
   live: LiveStreamOptions<TModel, E>
@@ -34,7 +43,10 @@ export function useLiveStream<TModel extends { id: string }, TFilter extends ISt
   let reloadRequested = false;
   let reloading: Promise<void> | undefined;
 
-  useLiveEntities(() => ({ ...toValue(live.subscription), snapshot: false }) as LiveSubscription<E>, onLiveChange);
+  useLiveEntities(
+    () => ({ ...toValue(live.subscription), snapshot: false }) as LiveSubscription<E>,
+    onLiveChange
+  );
   onScopeDispose(() => {
     accepting = false;
   });

@@ -1,5 +1,13 @@
 import { and, between, eq, gte, inArray, isNull, or, sql, sum } from 'drizzle-orm';
-import { content, fail, ok, type ContentRow, type Db, type Result, type WorkspaceRow } from '@lyvely/core/server';
+import {
+  content,
+  fail,
+  ok,
+  type ContentRow,
+  type Db,
+  type Result,
+  type WorkspaceRow,
+} from '@lyvely/core/server';
 import { roleLevel, UserStrategy, type WorkspaceRole } from '@lyvely/core/shared';
 import { workspaceTimingId, workspaceTimingIds } from '@lyvely/calendar-plan/server';
 import {
@@ -29,7 +37,13 @@ export const toDataPoint = (row: DataPointRow): DataPoint => ({
  */
 export async function listDataPoints(
   db: Db,
-  query: { workspace: WorkspaceRow; role: WorkspaceRole; type: string; uid: string | null; date: string }
+  query: {
+    workspace: WorkspaceRow;
+    role: WorkspaceRole;
+    type: string;
+    uid: string | null;
+    date: string;
+  }
 ): Promise<DataPoint[]> {
   const rows = await db
     .select({ dataPoint: dataPoints })
@@ -39,7 +53,9 @@ export async function listDataPoints(
       and(
         eq(dataPoints.wid, query.workspace.id),
         inArray(dataPoints.tid, workspaceTimingIds(query.date, query.workspace)),
-        query.uid ? or(isNull(dataPoints.uid), eq(dataPoints.uid, query.uid)) : isNull(dataPoints.uid),
+        query.uid
+          ? or(isNull(dataPoints.uid), eq(dataPoints.uid, query.uid))
+          : isNull(dataPoints.uid),
         eq(content.type, query.type),
         isNull(content.deletedAt),
         gte(content.visibility, roleLevel(query.role))
@@ -49,7 +65,8 @@ export async function listDataPoints(
 }
 
 /** Who a value belongs to: the user for per-user time series, nobody for shared ones. */
-const ownerOf = (config: TimeSeriesConfig, uid: string) => (config.userStrategy === UserStrategy.PerUser ? uid : null);
+const ownerOf = (config: TimeSeriesConfig, uid: string) =>
+  config.userStrategy === UserStrategy.PerUser ? uid : null;
 
 /** The value of content for the period containing `date`, as the user sees it. */
 export async function findDataPoint(

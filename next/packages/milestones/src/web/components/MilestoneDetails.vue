@@ -17,8 +17,12 @@ const router = useRouter();
 const relations = ref<MilestoneRelation[]>([]);
 
 const progress = computed(() => {
-  const progresses = relations.value.map((relation) => relation.progress).filter((value) => value !== undefined);
-  return progresses.length ? progresses.reduce((sum, value) => sum + value, 0) / progresses.length : undefined;
+  const progresses = relations.value
+    .map((relation) => relation.progress)
+    .filter((value) => value !== undefined);
+  return progresses.length
+    ? progresses.reduce((sum, value) => sum + value, 0) / progresses.length
+    : undefined;
 });
 
 onMounted(async () => {
@@ -64,7 +68,9 @@ const getIcon = (relation: MilestoneRelation) => getContentTypeOptions(relation.
               </span>
             </td>
             <td class="w-40 px-4 py-2 pl-8 text-center">
-              <ly-progress-bar v-if="relation.progress !== undefined" :progress="relation.progress" />
+              <ly-progress-bar
+                v-if="relation.progress !== undefined"
+                :progress="relation.progress" />
               <span v-else>-</span>
             </td>
           </tr>

@@ -1,7 +1,7 @@
 # API Configuration
 
-This section provides an overview of common configuration options for the Lyvely backend server. 
-Typically, backend configuration is managed within the `config/lyvely.ts` file. 
+This section provides an overview of common configuration options for the Lyvely backend server.
+Typically, backend configuration is managed within the `config/lyvely.ts` file.
 However, at present, you have the flexibility to modify server options by specifying them in your main.ts file as shown
 below:
 
@@ -24,19 +24,18 @@ The following basic server configurations are available:
 - `contactMail`: Contact email address for support and inquiries.
 - `operationMode`: Operation mode setting, with plans for future expansion. Currently supports `standalone` mode.
 
-
 ## Serve Static
 
-Lyvely can utilize the [Serve Static NestJs module](https://docs.nestjs.com/recipes/serve-static) to serve the frontend 
+Lyvely can utilize the [Serve Static NestJs module](https://docs.nestjs.com/recipes/serve-static) to serve the frontend
 through the backend. To set up this configuration, follow these steps.
 
-Add the following snippet to your `lyvely.ts`  configuration, specifying the rootPath as the path to your web
+Add the following snippet to your `lyvely.ts` configuration, specifying the rootPath as the path to your web
 application's distribution folder:
 
 ```typescript
 {
   serveStatic: {
-    rootPath: '/path/to/your/web/dist'
+    rootPath: '/path/to/your/web/dist';
   }
 }
 ```
@@ -55,13 +54,12 @@ For a basic MongoDB configuration, you can use the following example:
 ```typescript
 {
   mongodb: {
-    uri: 'mongodb://localhost:27017/lyvely'
+    uri: 'mongodb://localhost:27017/lyvely';
   }
 }
 ```
 
 If you run a MongoDB configuration with a replica set, you can use the following example:
-
 
 ```typescript
 {
@@ -73,10 +71,10 @@ If you run a MongoDB configuration with a replica set, you can use the following
 }
 ```
 
-The `replicaSet` and `transactions` flags are used to indicate that replicaset and transaction support are enabled 
+The `replicaSet` and `transactions` flags are used to indicate that replicaset and transaction support are enabled
 on the server.
 
-> For additional configuration options and detailed information, please consult the 
+> For additional configuration options and detailed information, please consult the
 > [NestJs Mongoose module documentation](https://docs.nestjs.com/techniques/mongodb).
 
 ## Redis
@@ -95,7 +93,6 @@ Redis is used for multiple purposes the default redis endpoint can be configured
 ## Http
 
 The following `http` configuration under the http configuration key are supported:
-
 
 - `baseUrl`: The base url of the API.
 - `host`: The host name of the API.
@@ -116,7 +113,7 @@ The I18n configuration can be used to restrict the supported locales.
 ```typescript
 {
   i18n: {
-    locales: ['en-us']
+    locales: ['en-us'];
   }
 }
 ```
@@ -133,7 +130,7 @@ within the application. Lyvely employs three distinct types of JWT tokens
 **Example Configuration:**
 
 ```typescript
-{ 
+{
   modules: {
     auth: {
       jwt: {
@@ -189,7 +186,7 @@ The following example shows a very simple content-security-policy header configu
 ```
 
 > Please consult the [Helmet documentation](https://github.com/helmetjs/helmet#how-it-works) for more
-available and default configuration options.
+> available and default configuration options.
 
 ## Files & Storage
 
@@ -212,8 +209,8 @@ The `files` configuration can be used to configure different storage providers a
       providers: [
         id: 'MyStorage',
         class: MyStorageProvider,
-        options: { 
-        // Some provider options 
+        options: {
+        // Some provider options
         }
       ],
       buckets: [
@@ -270,7 +267,7 @@ Below, you'll find a production-ready mail configuration:
     defaults: {
       from: '"MyApp" <no-reply@myapp.com>',
     },
-  }, 
+  },
 }
 ```
 
@@ -314,7 +311,6 @@ Enable the `premium` feature for organization profiles and disable it on all oth
 }
 ```
 
-
 Only enable the `premium` feature for profiles with a subscription of `professional`.
 
 ```typescript
@@ -335,7 +331,7 @@ Further restrict the example above by only enabling the `premium` feature for or
   features: {
     profiles: {
       default: { disabled: ['premium'], fixed: ['premium'], nonInstallable: ['premium'] },
-      Organization: { 
+      Organization: {
           subscription: { professional: { enabled: ['premium'], suggested: ['premium'] }}
       }
     }

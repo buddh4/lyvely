@@ -10,7 +10,10 @@ interface IProps {
   disabled?: boolean;
 }
 
-const props = withDefaults(defineProps<IProps>(), { modelValue: () => ({ selection: [] }), disabled: false });
+const props = withDefaults(defineProps<IProps>(), {
+  modelValue: () => ({ selection: [] }),
+  disabled: false,
+});
 const emit = defineEmits<{ 'update:modelValue': [value: SelectionValue] }>();
 
 const otherValue = ref(props.modelValue.otherValue ?? '');
@@ -21,14 +24,19 @@ watch(
 
 const options = computed(() => [
   ...(props.config.options ?? []).map((value) => ({ label: { plain: value }, value })),
-  ...(props.config.allowOther ? [{ label: 'time-series.labels.other', value: SELECTION_OTHER_OPTION }] : []),
+  ...(props.config.allowOther
+    ? [{ label: 'time-series.labels.other', value: SELECTION_OTHER_OPTION }]
+    : []),
 ]);
 
 function emitSelection(selection: string[]) {
   // The other option only counts with a value; it is sent once one was entered.
   const withOther = selection.includes(SELECTION_OTHER_OPTION);
   if (withOther && !otherValue.value.trim()) return;
-  emit('update:modelValue', withOther ? { selection, otherValue: otherValue.value } : { selection });
+  emit(
+    'update:modelValue',
+    withOther ? { selection, otherValue: otherValue.value } : { selection }
+  );
 }
 
 const selection = computed({
@@ -43,7 +51,9 @@ const singleSelection = computed({
 
 /** The other option was picked, but has no value yet. */
 const pendingOther = ref(false);
-const showOther = computed(() => pendingOther.value || props.modelValue.selection.includes(SELECTION_OTHER_OPTION));
+const showOther = computed(
+  () => pendingOther.value || props.modelValue.selection.includes(SELECTION_OTHER_OPTION)
+);
 
 function toggleOther(checked: boolean) {
   pendingOther.value = checked;
@@ -56,7 +66,10 @@ function selectRadio(value: string) {
 }
 
 function submitOther() {
-  const others = props.config.inputType === 'checkbox' ? props.modelValue.selection.filter((key) => key !== SELECTION_OTHER_OPTION) : [];
+  const others =
+    props.config.inputType === 'checkbox'
+      ? props.modelValue.selection.filter((key) => key !== SELECTION_OTHER_OPTION)
+      : [];
   emitSelection([...others, SELECTION_OTHER_OPTION]);
 }
 </script>
@@ -65,7 +78,11 @@ function submitOther() {
   <div class="flex flex-col gap-2 pt-2">
     <template v-if="config.inputType === 'checkbox'">
       <div v-for="option in config.options" :key="option" class="ml-2">
-        <ly-checkbox v-model="selection" :label="{ plain: option }" :value="option" :disabled="disabled" />
+        <ly-checkbox
+          v-model="selection"
+          :label="{ plain: option }"
+          :value="option"
+          :disabled="disabled" />
       </div>
       <div v-if="config.allowOther" class="ml-2">
         <ly-checkbox

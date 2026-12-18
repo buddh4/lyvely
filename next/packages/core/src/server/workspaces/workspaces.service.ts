@@ -21,7 +21,14 @@ import {
 import { fail, ok, type Result } from '../common/result';
 import { users } from '../users/users.tables';
 import { toAvatarModel, type AvatarModel } from '../avatars/avatars.service';
-import { follows, memberGroupMembers, memberships, workspaces, type WorkspaceRow, type WorkspaceType } from './workspaces.tables';
+import {
+  follows,
+  memberGroupMembers,
+  memberships,
+  workspaces,
+  type WorkspaceRow,
+  type WorkspaceType,
+} from './workspaces.tables';
 
 export interface WorkspaceAccess {
   workspace: WorkspaceRow;
@@ -55,15 +62,24 @@ export async function getWorkspaceAccess(
       membershipRole: memberships.role,
       organizationMember: orgMemberships.id,
       follower: follows.id,
-      groupIds: sql<string[]>`coalesce((select array_agg(${memberGroupMembers.groupId}) from ${memberGroupMembers}
+      groupIds: sql<
+        string[]
+      >`coalesce((select array_agg(${memberGroupMembers.groupId}) from ${memberGroupMembers}
         where ${memberGroupMembers.membershipId} = ${memberships.id}), '{}')`,
     })
     .from(workspaces)
-    .leftJoin(memberships, uid ? and(eq(memberships.wid, workspaces.id), eq(memberships.uid, uid)) : sql`false`)
+    .leftJoin(
+      memberships,
+      uid ? and(eq(memberships.wid, workspaces.id), eq(memberships.uid, uid)) : sql`false`
+    )
     .leftJoin(
       orgMemberships,
       uid
-        ? and(eq(orgMemberships.wid, workspaces.oid), ne(workspaces.oid, workspaces.id), eq(orgMemberships.uid, uid))
+        ? and(
+            eq(orgMemberships.wid, workspaces.oid),
+            ne(workspaces.oid, workspaces.id),
+            eq(orgMemberships.uid, uid)
+          )
         : sql`false`
     )
     .leftJoin(follows, uid ? and(eq(follows.wid, workspaces.id), eq(follows.uid, uid)) : sql`false`)
@@ -75,9 +91,18 @@ export async function getWorkspaceAccess(
   // A membership in the workspace counts first, then one in its organization, then a follow.
   const role: WorkspaceRole =
     row.membershipRole ??
-    (row.organizationMember ? 'organization' : row.follower ? 'follower' : user ? 'user' : 'visitor');
+    (row.organizationMember
+      ? 'organization'
+      : row.follower
+        ? 'follower'
+        : user
+          ? 'user'
+          : 'visitor');
   if (!canSee(role, roleOfLevel(row.workspace.visibility))) return null;
-  if (role === 'visitor' && !(visitors.enabled && (visitors.handles?.includes(row.workspace.handle) ?? true))) {
+  if (
+    role === 'visitor' &&
+    !(visitors.enabled && (visitors.handles?.includes(row.workspace.handle) ?? true))
+  ) {
     return null;
   }
 
@@ -86,7 +111,12 @@ export async function getWorkspaceAccess(
 
 /** A handle for a new workspace from its name, e.g. `book-club-k3x9q2`. The suffix keeps it unique. */
 export function createHandle(name: string) {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'workspace';
+  const slug =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 30) || 'workspace';
   return `${slug}-${randomBytes(4).readUInt32BE().toString(36)}`;
 }
 
@@ -112,7 +142,13 @@ export async function createWorkspace(
     // An organization is its own tenant, so its rows carry its id like those of the workspaces belonging to it.
     const workspace =
       data.type === 'organization'
-        ? (await tx.update(workspaces).set({ oid: inserted.id }).where(eq(workspaces.id, inserted.id)).returning())[0]!
+        ? (
+            await tx
+              .update(workspaces)
+              .set({ oid: inserted.id })
+              .where(eq(workspaces.id, inserted.id))
+              .returning()
+          )[0]!
         : inserted;
 
     await tx.insert(memberships).values({ wid: workspace.id, uid: owner.id, role: 'owner' });
@@ -121,7 +157,11 @@ export async function createWorkspace(
 }
 
 export async function findWorkspaceIdByHandle(db: Db, handle: string): Promise<string | undefined> {
-  const [workspace] = await db.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.handle, handle)).limit(1);
+  const [workspace] = await db
+    .select({ id: workspaces.id })
+    .from(workspaces)
+    .where(eq(workspaces.handle, handle))
+    .limit(1);
   return workspace?.id;
 }
 
@@ -153,7 +193,11 @@ export async function listMembers(db: Db, wid: string): Promise<WorkspaceMember[
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
-export async function getMembershipRole(db: Db, wid: string, uid: string): Promise<MembershipRole | null> {
+export async function getMembershipRole(
+  db: Db,
+  wid: string,
+  uid: string
+): Promise<MembershipRole | null> {
   const [membership] = await db
     .select({ role: memberships.role })
     .from(memberships)
@@ -186,7 +230,9 @@ async function checkMemberChange(
   const current = await getMembershipRole(db, wid, uid);
   if (!current) return fail('not_found');
   if (current === 'owner' || newRole === 'owner') return fail('forbidden');
-  if (!hasRole(actor.role, current) || (newRole && !hasRole(actor.role, newRole))) return fail('forbidden');
+  if (!hasRole(actor.role, current) || (newRole && !hasRole(actor.role, newRole))) {
+    return fail('forbidden');
+  }
   return ok(undefined);
 }
 
@@ -209,12 +255,18 @@ export async function removeMember(
   uid: string
 ): Promise<Result<void, MemberChangeFailure>> {
   const check = await checkMemberChange(db, wid, actor, uid);
-  if (check.ok) await db.delete(memberships).where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
+  if (check.ok) {
+    await db.delete(memberships).where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
+  }
   return check;
 }
 
 /** Ends the user's own membership. The owner can't leave, as nobody would own the workspace anymore. */
-export async function leaveWorkspace(db: Db, wid: string, uid: string): Promise<Result<void, 'not_member' | 'owner'>> {
+export async function leaveWorkspace(
+  db: Db,
+  wid: string,
+  uid: string
+): Promise<Result<void, 'not_member' | 'owner'>> {
   const role = await getMembershipRole(db, wid, uid);
   if (!role) return fail('not_member');
   if (role === 'owner') return fail('owner');
@@ -237,7 +289,11 @@ export async function updateWorkspace(
   return workspace;
 }
 
-export async function setWorkspaceArchived(db: Db, wid: string, archived: boolean): Promise<WorkspaceRow> {
+export async function setWorkspaceArchived(
+  db: Db,
+  wid: string,
+  archived: boolean
+): Promise<WorkspaceRow> {
   const [workspace] = await db
     .update(workspaces)
     .set({ archivedAt: archived ? new Date() : null })
@@ -261,7 +317,12 @@ export function hasWorkspacePermission(
   if (workspace.archivedAt && permission.id !== WorkspaceSettingsManagePermission.id) return false;
   return (
     platform.hasPermission(permission, role, workspace.settings) ||
-    isGrantedToGroups(permission, role, workspace.settings.permissionGroups?.[permission.id], groupIds)
+    isGrantedToGroups(
+      permission,
+      role,
+      workspace.settings.permissionGroups?.[permission.id],
+      groupIds
+    )
   );
 }
 
@@ -275,7 +336,9 @@ export async function listMembershipAccess(
     .select({
       wid: memberships.wid,
       role: memberships.role,
-      groupIds: sql<string[]>`coalesce((select array_agg(${memberGroupMembers.groupId}) from ${memberGroupMembers}
+      groupIds: sql<
+        string[]
+      >`coalesce((select array_agg(${memberGroupMembers.groupId}) from ${memberGroupMembers}
         where ${memberGroupMembers.membershipId} = ${memberships.id}), '{}')`,
     })
     .from(memberships)
@@ -288,7 +351,9 @@ export async function listUserWorkspaces(db: Db, uid: string) {
     .select({
       workspace: workspaces,
       role: memberships.role,
-      groupIds: sql<string[]>`coalesce((select array_agg(${memberGroupMembers.groupId}) from ${memberGroupMembers}
+      groupIds: sql<
+        string[]
+      >`coalesce((select array_agg(${memberGroupMembers.groupId}) from ${memberGroupMembers}
         where ${memberGroupMembers.membershipId} = ${memberships.id}), '{}')`,
     })
     .from(memberships)
@@ -307,7 +372,10 @@ export async function updateWorkspaceSetting(
     | { features: { id: string; value: boolean } }
     | { calendar: { id: string; value: number } }
 ) {
-  const [key, { id, value }] = Object.entries(setting)[0] as [string, { id: string; value: unknown }];
+  const [key, { id, value }] = Object.entries(setting)[0] as [
+    string,
+    { id: string; value: unknown },
+  ];
   await db
     .update(workspaces)
     .set({
@@ -380,7 +448,9 @@ export function toWorkspaceModel(
     /** Ids of the workspace permissions the viewer has. */
     permissions: platform
       .listPermissions('workspace')
-      .filter((permission) => hasWorkspacePermission(platform, workspace, role, permission, groupIds))
+      .filter((permission) =>
+        hasWorkspacePermission(platform, workspace, role, permission, groupIds)
+      )
       .map((permission) => permission.id),
     /** Ids of the viewer's member groups in the workspace. */
     groupIds,
@@ -388,11 +458,19 @@ export function toWorkspaceModel(
     contentPermissionGroups: Object.fromEntries(
       platform
         .listPermissions('content')
-        .map((permission) => [permission.id, workspace.settings.permissionGroups?.[permission.id] ?? []])
+        .map((permission) => [
+          permission.id,
+          workspace.settings.permissionGroups?.[permission.id] ?? [],
+        ])
     ),
     /** The least privileged content role granted each content permission, by id, see `contentRole`. */
     contentPermissions: Object.fromEntries(
-      platform.listPermissions('content').map((permission) => [permission.id, platform.permissionRole(permission, workspace.settings)])
+      platform
+        .listPermissions('content')
+        .map((permission) => [
+          permission.id,
+          platform.permissionRole(permission, workspace.settings),
+        ])
     ),
     /** Calendar rules of the workspace, which override those of the locale. */
     calendar: workspace.settings.calendar ?? {},
@@ -413,7 +491,9 @@ export async function listOrganizationWorkspaces(
     .from(workspaces)
     .where(and(eq(workspaces.oid, oid), ne(workspaces.id, oid)))
     .orderBy(asc(workspaces.name));
-  const access = await Promise.all(rows.map(({ id }) => getWorkspaceAccess(db, id, user, visitors)));
+  const access = await Promise.all(
+    rows.map(({ id }) => getWorkspaceAccess(db, id, user, visitors))
+  );
   return access.filter((entry): entry is WorkspaceAccess => !!entry);
 }
 
@@ -429,7 +509,12 @@ export async function unfollowWorkspace(db: Db, wid: string, uid: string): Promi
 /** Followers of a workspace, in the order they followed it. */
 export async function listFollowers(db: Db, wid: string) {
   const rows = await db
-    .select({ uid: follows.uid, displayName: users.displayName, avatarAt: users.avatarUpdatedAt, since: follows.createdAt })
+    .select({
+      uid: follows.uid,
+      displayName: users.displayName,
+      avatarAt: users.avatarUpdatedAt,
+      since: follows.createdAt,
+    })
     .from(follows)
     .innerJoin(users, eq(users.id, follows.uid))
     .where(eq(follows.wid, wid))
@@ -441,4 +526,3 @@ export async function listFollowers(db: Db, wid: string) {
     followerSince: since,
   }));
 }
-

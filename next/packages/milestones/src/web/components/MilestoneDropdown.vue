@@ -48,7 +48,9 @@ onMounted(() => {
   void load();
   useLiveStore().on<any>(MILESTONES_MODULE_ID, 'relationChanged', onRelationChanged);
 });
-onUnmounted(() => useLiveStore().off<any>(MILESTONES_MODULE_ID, 'relationChanged', onRelationChanged));
+onUnmounted(() =>
+  useLiveStore().off<any>(MILESTONES_MODULE_ID, 'relationChanged', onRelationChanged)
+);
 </script>
 
 <template>
@@ -69,7 +71,10 @@ onUnmounted(() => useLiveStore().off<any>(MILESTONES_MODULE_ID, 'relationChanged
       </button>
     </template>
     <template #default>
-      <milestone-chooser :content="content" :mid="milestone?.id ?? null" @select="(m) => (milestone = m)" />
+      <milestone-chooser
+        :content="content"
+        :mid="milestone?.id ?? null"
+        @select="(m) => (milestone = m)" />
     </template>
   </ly-dropdown>
 </template>

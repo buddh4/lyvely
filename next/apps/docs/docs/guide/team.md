@@ -41,11 +41,11 @@ for testing.
 
 ## Tasks
 
-- **Review**: Create a per-user review task for your team to ensure each member has reviewed a specific document, 
-proposal, or deliverable.
+- **Review**: Create a per-user review task for your team to ensure each member has reviewed a specific document,
+  proposal, or deliverable.
 - **Attend a Training Session**: All team members may need to attend a training session or workshop together.
-- **Contribute in a Brainstorming Session**: Team members may need to participate in a brainstorming session to generate 
-ideas for a project or problem-solving.
+- **Contribute in a Brainstorming Session**: Team members may need to participate in a brainstorming session to generate
+  ideas for a project or problem-solving.
 - **Test a New Feature**: Each team member may need to test a new feature or product version and provide feedback.
 - **Contribute to a Project Kickoff**: Each team member may need to contribute ideas or insights to a project kickoff meeting.
 - **Prepare for a Presentation**: Team members may need to prepare slides, notes, or talking points for a presentation.

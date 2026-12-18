@@ -9,7 +9,10 @@ import { signUp } from './helpers';
 const WEB_ORIGIN = 'https://app.example.test';
 
 async function start(env: Record<string, string>) {
-  const app = await createApp({ env: { NODE_ENV: 'test', ...env }, database: await createTestDatabase() }).start({ port: 0 });
+  const app = await createApp({
+    env: { NODE_ENV: 'test', ...env },
+    database: await createTestDatabase(),
+  }).start({ port: 0 });
   return { app, baseUrl: `http://127.0.0.1:${app.address.port}` };
 }
 
@@ -60,7 +63,10 @@ describe('cors', () => {
   });
 
   it('still requires the CSRF header', async () => {
-    const call = await fetch(`${server.baseUrl}/rpc/auth/me`, { method: 'POST', headers: { origin: WEB_ORIGIN } });
+    const call = await fetch(`${server.baseUrl}/rpc/auth/me`, {
+      method: 'POST',
+      headers: { origin: WEB_ORIGIN },
+    });
     expect(call.status).toBe(403);
   });
 
@@ -86,7 +92,11 @@ describe('cors', () => {
 describe('session cookie', () => {
   it('uses the configured SameSite when signing in and out', async () => {
     const config = { auth: { cookieSecure: true, cookieSameSite: 'none' as const } };
-    const app = await createApp({ config, env: { NODE_ENV: 'test' }, database: await createTestDatabase() }).start({ port: 0 });
+    const app = await createApp({
+      config,
+      env: { NODE_ENV: 'test' },
+      database: await createTestDatabase(),
+    }).start({ port: 0 });
     const baseUrl = `http://127.0.0.1:${app.address.port}`;
 
     const alice = await signUp(baseUrl, 'cookie-alice');

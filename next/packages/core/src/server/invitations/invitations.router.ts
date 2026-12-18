@@ -27,10 +27,23 @@ export const invitationsRouter = {
     .handler(async ({ context, input }) => {
       let workspace: { id: string; name: string } | undefined;
       if (input.wid) {
-        const access = await getWorkspaceAccess(context.db, input.wid, context.user, context.platform.config.visitors);
+        const access = await getWorkspaceAccess(
+          context.db,
+          input.wid,
+          context.user,
+          context.platform.config.visitors
+        );
         if (!access) throw new ORPCError('NOT_FOUND', { message: 'Workspace not found' });
-        const workspaceContext = { ...context, workspace: access.workspace, role: access.role, groupIds: access.groupIds };
-        if (!can(workspaceContext, WorkspaceMembersManagePermission) || !hasRole(access.role, input.role)) {
+        const workspaceContext = {
+          ...context,
+          workspace: access.workspace,
+          role: access.role,
+          groupIds: access.groupIds,
+        };
+        if (
+          !can(workspaceContext, WorkspaceMembersManagePermission) ||
+          !hasRole(access.role, input.role)
+        ) {
           throw new ORPCError('FORBIDDEN');
         }
         workspace = access.workspace;
@@ -41,11 +54,13 @@ export const invitationsRouter = {
     }),
 
   /** The invitation of a mailed link, for the screen it opens. */
-  byToken: publicProcedure.input(z.object({ token: z.string().max(200) })).handler(async ({ context, input }) => {
-    const invitation = await findInvitationByToken(context.db, input.token);
-    if (!invitation) throw new ORPCError('NOT_FOUND', { message: 'Invitation not found' });
-    return toInvitationInfo(context.db, invitation);
-  }),
+  byToken: publicProcedure
+    .input(z.object({ token: z.string().max(200) }))
+    .handler(async ({ context, input }) => {
+      const invitation = await findInvitationByToken(context.db, input.token);
+      if (!invitation) throw new ORPCError('NOT_FOUND', { message: 'Invitation not found' });
+      return toInvitationInfo(context.db, invitation);
+    }),
 
   /** The signed-in user's pending invitation to a workspace. */
   mine: authedProcedure.input(z.object({ wid: zId })).handler(async ({ context, input }) => {

@@ -67,7 +67,7 @@ const isEmptyUnscheduled = computed(
     :data-count="count"
     :class="[
       'relative bg-shadow px-3 py-2 text-center',
-      'border border-divide first:rounded-t ',
+      'border border-divide first:rounded-t',
       { 'border-b-0': !isEmptyUnscheduled },
       { 'rounded-b border-b': isEmptyUnscheduled },
     ]"

@@ -26,7 +26,7 @@ module.exports = {
         main: 'rgb(var(--elements-main) / <alpha-value>)',
         shadow: 'rgb(var(--elements-shadow) / <alpha-value>)',
         sidebar: 'rgb(var(--elements-sidebar) / <alpha-value>)',
-        highlight:'rgb(var(--elements-highlight) / <alpha-value>)',
+        highlight: 'rgb(var(--elements-highlight) / <alpha-value>)',
       }),
       textColor: {
         highlight: 'rgb(var(--text-highlight) / <alpha-value>)',

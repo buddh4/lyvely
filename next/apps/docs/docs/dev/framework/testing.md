@@ -84,16 +84,24 @@ function createClient() {
 
 it('lets members create polls once the feature is enabled', async () => {
   const client = createClient();
-  await client.core.auth.register({ email: 'alice@polls.test', password: 'correct-horse-battery', displayName: 'Alice' });
+  await client.core.auth.register({
+    email: 'alice@polls.test',
+    password: 'correct-horse-battery',
+    displayName: 'Alice',
+  });
   const [workspace] = await client.core.workspaces.mine();
   const wid = workspace!.id;
   const polls = client.module<typeof pollsModule>('polls');
 
-  await expect(polls.create({ wid, data: { question: 'Lunch?', options: ['Pizza', 'Sushi'] } })).rejects.toMatchObject({
+  await expect(
+    polls.create({ wid, data: { question: 'Lunch?', options: ['Pizza', 'Sushi'] } })
+  ).rejects.toMatchObject({
     code: 'FORBIDDEN',
   });
   await client.core.workspaces.setFeature({ wid, feature: 'polls', enabled: true });
-  expect(await polls.create({ wid, data: { question: 'Lunch?', options: ['Pizza', 'Sushi'] } })).toMatchObject({
+  expect(
+    await polls.create({ wid, data: { question: 'Lunch?', options: ['Pizza', 'Sushi'] } })
+  ).toMatchObject({
     content: { title: 'Lunch?' },
   });
 });

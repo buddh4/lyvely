@@ -7,7 +7,9 @@ import { useWorkspacePermissionsStore } from '../stores';
  * @param permissions
  */
 export const useWorkspacePermissions = (...permissions: Array<string | { id: string }>) => {
-  const ids = permissions.map((permission) => (typeof permission === 'string' ? permission : permission.id));
+  const ids = permissions.map((permission) =>
+    typeof permission === 'string' ? permission : permission.id
+  );
   const store = useWorkspacePermissionsStore();
 
   return {

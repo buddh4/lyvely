@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { emptyTimer, isTimerStarted, setTimerTotal, startTimer, stopTimer, timerTotal } from './timer';
+import {
+  emptyTimer,
+  isTimerStarted,
+  setTimerTotal,
+  startTimer,
+  stopTimer,
+  timerTotal,
+} from './timer';
 
 describe('timer', () => {
   it('tracks started and stopped spans', () => {
@@ -14,7 +21,12 @@ describe('timer', () => {
   });
 
   it('sets the total of a stopped timer', () => {
-    const timer = { spans: [{ from: 0, to: 1000 }, { from: 2000, to: 4000 }] };
+    const timer = {
+      spans: [
+        { from: 0, to: 1000 },
+        { from: 2000, to: 4000 },
+      ],
+    };
     expect(timerTotal(setTimerTotal(timer, 5000, 10_000))).toBe(5000);
     expect(setTimerTotal(timer, 500, 10_000).spans).toEqual([{ from: 0, to: 500 }]);
     expect(timerTotal(setTimerTotal(timer, 1500, 10_000))).toBe(1500);

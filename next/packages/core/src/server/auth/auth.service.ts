@@ -37,14 +37,28 @@ async function sendVerificationCode(platform: LyvelyPlatform, email: string, cod
 export async function registerUser(
   db: Db,
   platform: LyvelyPlatform,
-  input: { email: string; password: string; displayName: string; inviteToken?: string; locale?: string; timezone?: string },
+  input: {
+    email: string;
+    password: string;
+    displayName: string;
+    inviteToken?: string;
+    locale?: string;
+    timezone?: string;
+  },
   session: SessionOptions
-): Promise<Result<{ user: SessionUser; otp: OtpInfo | null; token: string | null; revokedSessionIds: string[] }, RegisterFailure>> {
+): Promise<
+  Result<
+    { user: SessionUser; otp: OtpInfo | null; token: string | null; revokedSessionIds: string[] },
+    RegisterFailure
+  >
+> {
   const { registrationMode } = platform.config;
   const found = input.inviteToken ? await findInvitationByToken(db, input.inviteToken) : undefined;
   // An invitation only counts for the email it was sent to.
   const invitation = found?.email === input.email.toLowerCase() ? found : undefined;
-  if (registrationMode === 'none' || (registrationMode === 'invite' && !invitation)) return fail('registration_closed');
+  if (registrationMode === 'none' || (registrationMode === 'invite' && !invitation)) {
+    return fail('registration_closed');
+  }
   const verifyEmail = platform.config.auth.verifyEmail && !invitation;
   const passwordHash = await hashPassword(input.password);
 
@@ -73,7 +87,11 @@ export async function registerUser(
       type: 'user',
       visibility: 'member',
     });
-    await createSystemMessage(tx, { workspace, uid: user.id, text: 'workspaces.intro.private_first' });
+    await createSystemMessage(tx, {
+      workspace,
+      uid: user.id,
+      text: 'workspaces.intro.private_first',
+    });
     if (verifyEmail) {
       const { code, info } = await issueOtp(tx, user.id, 'verify-email');
       await sendVerificationCode(platform, user.email, code!);
@@ -100,7 +118,8 @@ export async function verifyUserEmail(
   return db.transaction(async (tx) => {
     const result = await consumeOtp(tx, user.id, 'verify-email', code);
     if (!result.ok) return result;
-    const [verified] = await tx.update(users)
+    const [verified] = await tx
+      .update(users)
       .set({ emailVerifiedAt: new Date() })
       .where(and(eq(users.id, user.id), isNull(users.emailVerifiedAt), isNull(users.disabledAt)))
       .returning();
@@ -111,7 +130,11 @@ export async function verifyUserEmail(
 }
 
 /** Mails a new code. Answers the same for any email, so that it doesn't reveal who has an account. */
-export async function resendVerification(db: Db, platform: LyvelyPlatform, email: string): Promise<OtpInfo> {
+export async function resendVerification(
+  db: Db,
+  platform: LyvelyPlatform,
+  email: string
+): Promise<OtpInfo> {
   const user = await findUserByEmail(db, email);
   if (!user || user.emailVerifiedAt || user.disabledAt) return otpInfo();
 
@@ -126,13 +149,19 @@ export async function resendVerification(db: Db, platform: LyvelyPlatform, email
  * Mails a link to reset the password. Answers the same for any email, so that it doesn't reveal who has an account;
  * for the same reason a failed mail is only logged.
  */
-export async function sendPasswordReset(db: Db, platform: LyvelyPlatform, email: string): Promise<void> {
+export async function sendPasswordReset(
+  db: Db,
+  platform: LyvelyPlatform,
+  email: string
+): Promise<void> {
   const { appName, appUrl } = platform.config;
   if (!appUrl) throw new Error('Set LYVELY_APP_URL or appUrl to reset passwords');
   const user = await findUserByEmail(db, email);
   if (!user || user.disabledAt) return;
 
-  const { code } = await issueOtp(db, user.id, 'reset-password', () => randomBytes(32).toString('hex'));
+  const { code } = await issueOtp(db, user.id, 'reset-password', () =>
+    randomBytes(32).toString('hex')
+  );
   if (!code) return;
   const link = new URL('/reset-password', appUrl);
   link.searchParams.set('t', `${user.id}.${code}`);
@@ -157,8 +186,12 @@ export async function resetPassword(
   return db.transaction(async (tx) => {
     const result = await consumeOtp(tx, uid, 'reset-password', code);
     if (!result.ok) return fail('invalid_token');
-    const [updated] = await tx.update(users)
-      .set({ passwordHash: await hashPassword(password), emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` })
+    const [updated] = await tx
+      .update(users)
+      .set({
+        passwordHash: await hashPassword(password),
+        emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())`,
+      })
       .where(and(eq(users.id, uid), isNull(users.disabledAt)))
       .returning({ id: users.id });
     // Keep the link consumed even if the account was disabled after it was issued.

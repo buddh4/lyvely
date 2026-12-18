@@ -4,7 +4,9 @@ import { WorkspaceSettingsManagePermission } from '@lyvely/core/shared';
 import { useGlobalDialogStore, v2 } from '../../core';
 import { useWorkspaceStore } from './workspace.store';
 
-type WorkspaceSettings = Awaited<ReturnType<ReturnType<typeof v2>['core']['workspaces']['settings']>>;
+type WorkspaceSettings = Awaited<
+  ReturnType<ReturnType<typeof v2>['core']['workspaces']['settings']>
+>;
 export type PermissionSetting = WorkspaceSettings['permissions'][number];
 
 export const useWorkspacePermissionsStore = defineStore('workspace-permissions-store', () => {
@@ -72,27 +74,29 @@ export const useWorkspacePermissionsStore = defineStore('workspace-permissions-s
     }
 
     // After a failure, apply each queued click to server state until the row is refreshed.
-    const write = previous.then(async () => {
-      const api = v2().core.workspaces;
-      if ('role' in edit) {
-        await api.setPermission({ wid, permission: id, role: edit.role });
-      } else {
-        if (unconfirmed.has(permission)) {
-          const settings = await api.settings({ wid });
-          const current = settings.permissions.find((row) => row.id === id);
-          if (!current) return;
-          groupIds = applyGrant(current.groupIds, edit);
+    const write = previous
+      .then(async () => {
+        const api = v2().core.workspaces;
+        if ('role' in edit) {
+          await api.setPermission({ wid, permission: id, role: edit.role });
+        } else {
+          if (unconfirmed.has(permission)) {
+            const settings = await api.settings({ wid });
+            const current = settings.permissions.find((row) => row.id === id);
+            if (!current) return;
+            groupIds = applyGrant(current.groupIds, edit);
+          }
+          await api.setPermissionGroups({ wid, permission: id, groupIds });
         }
-        await api.setPermissionGroups({ wid, permission: id, groupIds });
-      }
-    }).catch((error) => {
-      unconfirmed.add(permission);
-      if (useWorkspaceStore().workspace?.id === wid) {
-        reloadAfterWrites = wid;
-        console.error(error);
-        useGlobalDialogStore().showUnknownError();
-      }
-    });
+      })
+      .catch((error) => {
+        unconfirmed.add(permission);
+        if (useWorkspaceStore().workspace?.id === wid) {
+          reloadAfterWrites = wid;
+          console.error(error);
+          useGlobalDialogStore().showUnknownError();
+        }
+      });
     pending.set(key, { wid, tail: write });
     await write;
     if (pending.get(key)?.tail !== write) return;

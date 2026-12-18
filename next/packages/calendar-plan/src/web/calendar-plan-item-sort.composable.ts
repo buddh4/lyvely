@@ -10,7 +10,9 @@ export interface ISortableStore {
 export function useCalendarPlanItemSort(model: CalendarPlanEntry, store: ISortableStore) {
   function prepareMoveEvent(element: HTMLElement, newIndex: (current: number) => number) {
     const draggableElement = element.closest('[data-draggable]') ?? element.parentElement!;
-    const currentIndex = Array.from(draggableElement.parentNode!.children).indexOf(draggableElement);
+    const currentIndex = Array.from(draggableElement.parentNode!.children).indexOf(
+      draggableElement
+    );
 
     return {
       draggable: draggableElement,
@@ -25,8 +27,12 @@ export function useCalendarPlanItemSort(model: CalendarPlanEntry, store: ISortab
   }
 
   function getElement(): HTMLElement {
-    const element = document.querySelector<HTMLElement>(`.calendar-plan-item[data-cid="${model.id}"]`);
-    if (!element) throw new Error(`Can not move non existing element for calendar plan item ${model.id}`);
+    const element = document.querySelector<HTMLElement>(
+      `.calendar-plan-item[data-cid="${model.id}"]`
+    );
+    if (!element) {
+      throw new Error(`Can not move non existing element for calendar plan item ${model.id}`);
+    }
     return element;
   }
 
@@ -55,7 +61,9 @@ export function useCalendarPlanItemSort(model: CalendarPlanEntry, store: ISortab
   }
 
   function afterSort(evt: IMoveEntryEvent) {
-    setTimeout(() => document.querySelector<HTMLElement>(`[data-cid="${evt.cid}"] .item-drag-button`)?.focus());
+    setTimeout(() =>
+      document.querySelector<HTMLElement>(`[data-cid="${evt.cid}"] .item-drag-button`)?.focus()
+    );
     useAccessibilityStore().addMessage(
       translate('calendar-plan.aria.move-success', {
         from: `${evt.oldIndex}`,

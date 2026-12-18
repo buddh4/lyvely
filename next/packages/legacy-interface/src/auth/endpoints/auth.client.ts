@@ -1,5 +1,10 @@
 import { once } from 'lodash-es';
-import { IAuthClient, ILoadUserResponse, ILoginResponse, IRefreshTokenResponse } from './auth.endpoint';
+import {
+  IAuthClient,
+  ILoadUserResponse,
+  ILoginResponse,
+  IRefreshTokenResponse,
+} from './auth.endpoint';
 import { FieldValidationException, UnauthorizedServiceException } from '../../exceptions';
 import { v2 } from '../../bridge/v2.bridge';
 import { toUserModel } from '../../bridge/v2.mappers';
@@ -14,7 +19,9 @@ export class AuthClient implements IAuthClient {
       .then(() => v2().core.account.get())
       .catch((error) => {
         // Input v2 rejects, e.g. a username instead of an email, can't belong to an account.
-        throw error instanceof FieldValidationException ? new UnauthorizedServiceException() : error;
+        throw error instanceof FieldValidationException
+          ? new UnauthorizedServiceException()
+          : error;
       });
     return { user: toUserModel(user), vid: user.id, token_expiration: NO_EXPIRATION };
   }

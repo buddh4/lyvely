@@ -67,7 +67,12 @@ export const useTaskCalendarPlanStore = defineStore('task-calendar-plan', () => 
   function startWatch() {
     const stopPlan = plan.startWatch();
     const scope = effectScope();
-    scope.run(() => watch(() => workspace.value?.id, () => loadUserStates()));
+    scope.run(() =>
+      watch(
+        () => workspace.value?.id,
+        () => loadUserStates()
+      )
+    );
     useLiveStore().on<any>(TASKS_MODULE_ID, 'userState', onUserState);
     return () => {
       stopPlan();
@@ -90,7 +95,12 @@ export const useTaskCalendarPlanStore = defineStore('task-calendar-plan', () => 
   }
 
   function getTimingId(interval: CalendarInterval) {
-    return toTimingId(calendarPlanStore.date, interval, locale.value, workspaceStore.getSetting('calendar'));
+    return toTimingId(
+      calendarPlanStore.date,
+      interval,
+      locale.value,
+      workspaceStore.getSetting('calendar')
+    );
   }
 
   /**
@@ -111,7 +121,10 @@ export const useTaskCalendarPlanStore = defineStore('task-calendar-plan', () => 
   /** Moves an open task; closed tasks are listed after the open ones and don't count for the position. */
   function sort(event: IDragEvent | IMoveEntryEvent) {
     const { toInterval } = dragEventToMoveEvent(event);
-    return plan.sort(event, getTasks(toInterval, true).filter((task) => !getDone(task)));
+    return plan.sort(
+      event,
+      getTasks(toInterval, true).filter((task) => !getDone(task))
+    );
   }
 
   function hasMore(interval: CalendarInterval) {
@@ -120,10 +133,15 @@ export const useTaskCalendarPlanStore = defineStore('task-calendar-plan', () => 
 
   function applyDone(task: TaskModel, result: TaskDoneResult) {
     if (task.config.userStrategy === UserStrategy.PerUser) {
-      userStates.set(task.id, { ...(getUserState(task) ?? { cid: task.id, timer: { spans: [] } }), done: result.done });
+      userStates.set(task.id, {
+        ...(getUserState(task) ?? { cid: task.id, timer: { spans: [] } }),
+        done: result.done,
+      });
     } else {
       // Shows the change right away; the synced task follows.
-      task.state.done = result.done ? { tid: result.done, uid: '', at: new Date().toISOString() } : null;
+      task.state.done = result.done
+        ? { tid: result.done, uid: '', at: new Date().toISOString() }
+        : null;
     }
     workspaceStore.updateScore(result.score);
   }
@@ -152,8 +170,10 @@ export const useTaskCalendarPlanStore = defineStore('task-calendar-plan', () => 
     }
   }
 
-  const startTimer = (task: TaskModel) => changeTimer(task, (wid) => client.startTimer({ wid, cid: task.id }));
-  const stopTimer = (task: TaskModel) => changeTimer(task, (wid) => client.stopTimer({ wid, cid: task.id }));
+  const startTimer = (task: TaskModel) =>
+    changeTimer(task, (wid) => client.startTimer({ wid, cid: task.id }));
+  const stopTimer = (task: TaskModel) =>
+    changeTimer(task, (wid) => client.stopTimer({ wid, cid: task.id }));
   const updateTimer = (task: TaskModel, value: number) =>
     changeTimer(task, (wid) => client.updateTimer({ wid, cid: task.id, value }));
 

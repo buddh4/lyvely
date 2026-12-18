@@ -3,7 +3,9 @@ import { InvitationRequest, MailInvitationInfo, UserInvitationInfo } from '../mo
 import { once } from 'lodash-es';
 import { v2 } from '../../bridge/v2.bridge';
 
-type V2InvitationInfo = Awaited<ReturnType<ReturnType<typeof v2>['core']['invitations']['byToken']>>;
+type V2InvitationInfo = Awaited<
+  ReturnType<ReturnType<typeof v2>['core']['invitations']['byToken']>
+>;
 
 function toHost({ inviter }: V2InvitationInfo) {
   return { hostId: inviter.id, hostGuid: inviter.id, hostName: inviter.displayName };
@@ -28,7 +30,12 @@ export class UserInvitationsClient implements IUserInvitationsClient {
 
   async getUserInvitationInfo(pid: string): Promise<UserInvitationInfo> {
     const info = await v2().core.invitations.mine({ wid: pid });
-    return new UserInvitationInfo({ ...toHost(info), pid, profileName: info.workspaceName ?? '', profileGuid: pid });
+    return new UserInvitationInfo({
+      ...toHost(info),
+      pid,
+      profileName: info.workspaceName ?? '',
+      profileGuid: pid,
+    });
   }
 
   async accept(pid: string): Promise<void> {

@@ -1,7 +1,7 @@
 # Journals
 
 While Tasks and Habits are used for tracking activities and todos within a profile, the Journals feature is meant to
-track any kind of recurring data for reporting purposes in a calendar-plan view. 
+track any kind of recurring data for reporting purposes in a calendar-plan view.
 
 ![](./img/feature_journals_overview.png)
 

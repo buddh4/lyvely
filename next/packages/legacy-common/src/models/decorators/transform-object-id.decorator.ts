@@ -33,7 +33,7 @@ export function TransformObjectId(
  * @constructor
  */
 export function TransformObjectIds(
-  options?: IPropertyDefinitionOptions<String>
+  options?: IPropertyDefinitionOptions<string>
 ): PropertyDecorator {
   return function (target: any, propertyKey: string | symbol) {
     Transform(({ value }) => (Array.isArray(value) ? value.map(transformObjectId) : value))(

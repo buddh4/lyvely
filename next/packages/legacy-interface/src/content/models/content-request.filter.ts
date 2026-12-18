@@ -169,10 +169,7 @@ export class ContentRequestFilter implements IStreamFilter<ContentModel> {
     if (this.tagIds && !intersection(this.tagIds, item.tagIds).length) return false;
     if (this.archived && !item.meta.archived) return false;
     if (!this.archived && item.meta.archived) return false;
-    if (
-      this.query?.length &&
-      !item.content.text?.indexOf(this.query)
-    ) {
+    if (this.query?.length && !item.content.text?.indexOf(this.query)) {
       return false;
     }
 
@@ -220,8 +217,9 @@ export class ContentRequestFilter implements IStreamFilter<ContentModel> {
   fromQuery(query: Pick<ContentRequestFilter, 'archived' | 'query' | 'tagIds'>) {
     if (query.archived) this.archived = true;
     if (query.query?.length) this.query = query.query;
-    if (query.tagIds?.length)
+    if (query.tagIds?.length) {
       this.tagIds = Array.isArray(query.tagIds) ? query.tagIds : [query.tagIds];
+    }
   }
 
   /**

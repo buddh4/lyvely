@@ -7,10 +7,12 @@ import { PATH_LOGIN } from '../auth.constants';
 
 type ResetPasswordStage = 'init' | 'sent' | 'reset';
 
-const ResetPasswordForm = ResetPasswordInput.extend({ passwordRepeat: ResetPasswordInput.shape.password }).refine(
-  ({ password, passwordRepeat }) => password === passwordRepeat,
-  { path: ['passwordRepeat'], message: 'validation.passwordMismatch' }
-);
+const ResetPasswordForm = ResetPasswordInput.extend({
+  passwordRepeat: ResetPasswordInput.shape.password,
+}).refine(({ password, passwordRepeat }) => password === passwordRepeat, {
+  path: ['passwordRepeat'],
+  message: 'validation.passwordMismatch',
+});
 
 const emptyForm = () => ({ token: '', password: '', passwordRepeat: '' });
 

@@ -4,8 +4,7 @@ import { ref, Ref } from 'vue';
 const menusMap = new Map<string, Ref<MenuEntryRegistration[]>>();
 
 export type MenuEntryRegistration<TContext = any> =
-  | IMenuEntry<TContext>
-  | ((context: TContext) => IMenuEntry);
+  IMenuEntry<TContext> | ((context: TContext) => IMenuEntry);
 
 export const registerMenuEntries = <TContext = any>(
   menuId: string,

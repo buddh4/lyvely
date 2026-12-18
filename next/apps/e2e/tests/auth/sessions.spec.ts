@@ -1,7 +1,11 @@
 import { adminEmail, test } from '../../fixtures/server';
 import { createUser, expectSignedIn, expectSignedOut, login } from '../../fixtures/auth';
 
-test('drawer logout signs out other tabs on reload and survives a reload', async ({ page, context, server }) => {
+test('drawer logout signs out other tabs on reload and survives a reload', async ({
+  page,
+  context,
+  server,
+}) => {
   const { email } = await createUser(server);
   await login(page, email);
   await expectSignedIn(page);
@@ -17,7 +21,11 @@ test('drawer logout signs out other tabs on reload and survives a reload', async
   await expectSignedOut(page);
 });
 
-test('the logout route preserves the session on another device', async ({ page, browser, server }) => {
+test('the logout route preserves the session on another device', async ({
+  page,
+  browser,
+  server,
+}) => {
   const { email } = await createUser(server);
   const other = await browser.newPage();
   await login(page, email);
@@ -40,7 +48,11 @@ test('a disabled account loses access on reload', async ({ page, server }) => {
   await expectSignedOut(page);
 });
 
-test('a stale local sign-in without a cookie returns to login', async ({ page, context, server }) => {
+test('a stale local sign-in without a cookie returns to login', async ({
+  page,
+  context,
+  server,
+}) => {
   const { email } = await createUser(server);
   await login(page, email);
   await expectSignedIn(page);

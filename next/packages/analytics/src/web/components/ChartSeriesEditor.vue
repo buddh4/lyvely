@@ -11,7 +11,9 @@ const series = defineModel<ChartSeriesInput[] | undefined>({ required: true });
 const workspaceStore = useWorkspaceStore();
 const { workspace } = storeToRefs(workspaceStore);
 
-const typeOptions = computed(() => getChartSeriesTypes().map(({ type, label }) => ({ value: type, label })));
+const typeOptions = computed(() =>
+  getChartSeriesTypes().map(({ type, label }) => ({ value: type, label }))
+);
 const chartTypeOptions = [
   { value: 'line', label: 'analytics.series.line' },
   { value: 'bar', label: 'analytics.series.bar' },
@@ -46,7 +48,9 @@ watch(
   { immediate: true }
 );
 
-const canAdd = computed(() => !!draftType.value && !!draft.name.trim() && (!draftType.value.contentOptions || !!draft.cid));
+const canAdd = computed(
+  () => !!draftType.value && !!draft.name.trim() && (!draftType.value.contentOptions || !!draft.cid)
+);
 
 function toggle(list: string[], id: string) {
   const index = list.indexOf(id);
@@ -82,11 +86,21 @@ function removeSeries(id: string) {
 <template>
   <div class="flex flex-col gap-2">
     <div class="text-sm font-bold">{{ t('analytics.series.title') }}</div>
-    <div v-for="entry in series" :key="entry.id" class="flex items-center gap-2 rounded border border-divide p-2 text-sm">
-      <span class="h-3 w-3 rounded-full" :style="{ backgroundColor: entry.color ?? 'transparent' }"></span>
+    <div
+      v-for="entry in series"
+      :key="entry.id"
+      class="flex items-center gap-2 rounded border border-divide p-2 text-sm">
+      <span
+        class="h-3 w-3 rounded-full"
+        :style="{ backgroundColor: entry.color ?? 'transparent' }"></span>
       <span class="grow truncate">{{ entry.name }}</span>
-      <span class="text-xs text-dimmed">{{ t(getChartSeriesType(entry.type)?.label ?? entry.type) }}</span>
-      <ly-button class="danger px-2 py-0.5" :aria-label="t('common.delete')" @click="removeSeries(entry.id)">
+      <span class="text-xs text-dimmed">{{
+        t(getChartSeriesType(entry.type)?.label ?? entry.type)
+      }}</span>
+      <ly-button
+        class="danger px-2 py-0.5"
+        :aria-label="t('common.delete')"
+        @click="removeSeries(entry.id)">
         <ly-icon name="delete" class="w-3" />
       </ly-button>
     </div>
@@ -94,7 +108,10 @@ function removeSeries(id: string) {
     <div class="flex flex-col gap-2 rounded border border-divide bg-highlight p-3 dark:bg-main">
       <div class="grid grid-cols-2 gap-2">
         <ly-select v-model="draft.type" label="analytics.series.type" :options="typeOptions" />
-        <ly-select v-model="draft.chartType" label="analytics.series.chart-type" :options="chartTypeOptions" />
+        <ly-select
+          v-model="draft.chartType"
+          label="analytics.series.chart-type"
+          :options="chartTypeOptions" />
       </div>
       <ly-select
         v-if="draftType?.contentOptions"
@@ -113,14 +130,23 @@ function removeSeries(id: string) {
       <div v-if="draftType?.tags && tags.length" class="text-xs">
         <div class="mb-1 text-dimmed">{{ t('analytics.series.tags') }}</div>
         <label v-for="tag in tags" :key="tag.id" class="mr-3 inline-flex items-center gap-1">
-          <input type="checkbox" :checked="draft.tagIds.includes(tag.id)" @change="toggle(draft.tagIds, tag.id)" />
+          <input
+            type="checkbox"
+            :checked="draft.tagIds.includes(tag.id)"
+            @change="toggle(draft.tagIds, tag.id)" />
           {{ tag.name }}
         </label>
       </div>
       <div v-if="draftType?.members && members.length > 1" class="text-xs">
         <div class="mb-1 text-dimmed">{{ t('analytics.series.members') }}</div>
-        <label v-for="member in members" :key="member.uid" class="mr-3 inline-flex items-center gap-1">
-          <input type="checkbox" :checked="draft.uids.includes(member.uid)" @change="toggle(draft.uids, member.uid)" />
+        <label
+          v-for="member in members"
+          :key="member.uid"
+          class="mr-3 inline-flex items-center gap-1">
+          <input
+            type="checkbox"
+            :checked="draft.uids.includes(member.uid)"
+            @change="toggle(draft.uids, member.uid)" />
           {{ member.name }}
         </label>
       </div>

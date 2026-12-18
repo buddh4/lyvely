@@ -15,6 +15,9 @@ export function definePolicy<TContext>(id: string, check: PolicyCheck<TContext>)
   return { id, check };
 }
 
-export function overridePolicy<TContext>(policy: Policy<TContext>, check: PolicyCheck<TContext>): PolicyOverride {
+export function overridePolicy<TContext>(
+  policy: Policy<TContext>,
+  check: PolicyCheck<TContext>
+): PolicyOverride {
   return { id: policy.id, check };
 }

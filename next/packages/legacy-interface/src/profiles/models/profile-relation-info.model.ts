@@ -1,5 +1,10 @@
 import { Exclude, Expose } from 'class-transformer';
-import { BaseModel, type BaseModelData, type PropertiesOf, PropertyType } from '@lyvely/legacy-common';
+import {
+  BaseModel,
+  type BaseModelData,
+  type PropertiesOf,
+  PropertyType,
+} from '@lyvely/legacy-common';
 import { BaseUserProfileRelationType, ProfileType } from '../interfaces';
 import { AvatarModel } from '../../avatars';
 

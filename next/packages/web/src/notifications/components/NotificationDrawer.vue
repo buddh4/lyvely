@@ -32,7 +32,6 @@ const notificationDrawerButtonClass = computed(() => {
     { 'border-transparent': !showNotificationDrawer.value },
   ];
 });
-
 </script>
 
 <template>
@@ -56,7 +55,6 @@ const notificationDrawerButtonClass = computed(() => {
           :notification="item"
           @click="notificationClick(item)" />
       </div>
-
     </ly-drawer>
   </div>
 </template>

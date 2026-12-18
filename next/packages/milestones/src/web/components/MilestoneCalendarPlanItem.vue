@@ -24,7 +24,11 @@ const toDetails = () => router.push(toContentDetails(props.model));
 </script>
 
 <template>
-  <calendar-plan-item :model="model" @move-up="moveUp" @move-down="moveDown" @select-tag="selectTag">
+  <calendar-plan-item
+    :model="model"
+    @move-up="moveUp"
+    @move-down="moveDown"
+    @select-tag="selectTag">
     <template #menu>
       <content-dropdown :content="model" />
     </template>

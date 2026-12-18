@@ -20,7 +20,11 @@ export const useUpdateWorkspaceStore = defineStore('update-workspace', () => {
   const workspaceStore = useWorkspaceStore();
   const status = useStatus();
   const model = ref({ name: '', description: '', visibility: 'member' as WorkspaceRole });
-  const validator = ref(createI18nValidator(UpdateWorkspaceForm, model.value, { labelKey: 'workspaces.settings.general' }));
+  const validator = ref(
+    createI18nValidator(UpdateWorkspaceForm, model.value, {
+      labelKey: 'workspaces.settings.general',
+    })
+  );
 
   function setModel({ name, description, visibility }: Workspace) {
     model.value = { name, description: description ?? '', visibility };
@@ -50,7 +54,11 @@ export const useUpdateWorkspaceStore = defineStore('update-workspace', () => {
     const wid = workspaceStore.workspace?.id;
     if (!wid) return;
     try {
-      applyChanges(await (archived ? v2().core.workspaces.archive({ wid }) : v2().core.workspaces.restore({ wid })));
+      applyChanges(
+        await (archived
+          ? v2().core.workspaces.archive({ wid })
+          : v2().core.workspaces.restore({ wid }))
+      );
     } catch (e) {
       useFlashStore().addUnknownErrorFlash();
     }

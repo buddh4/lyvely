@@ -32,7 +32,12 @@ export async function castVote(
 ): Promise<Result<void, VoteFailure>> {
   const insert = db.insert(pollVotes).values(vote);
   const inserted = allowRevote
-    ? await insert.onConflictDoUpdate({ target: [pollVotes.cid, pollVotes.uid], set: { optionId: vote.optionId } }).returning()
+    ? await insert
+        .onConflictDoUpdate({
+          target: [pollVotes.cid, pollVotes.uid],
+          set: { optionId: vote.optionId },
+        })
+        .returning()
     : await insert.onConflictDoNothing().returning();
   return inserted.length ? ok(undefined) : fail('already_voted');
 }

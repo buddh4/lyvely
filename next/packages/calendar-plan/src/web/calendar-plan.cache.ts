@@ -33,7 +33,10 @@ export class CalendarPlanCache<TModel extends CalendarPlanEntry = CalendarPlanEn
   }
 
   /** Entries of an interval that pass the filter, in their hand-sorted order. */
-  getModelsByInterval(interval: CalendarInterval, filter?: { check(model: TModel): boolean }): TModel[] {
+  getModelsByInterval(
+    interval: CalendarInterval,
+    filter?: { check(model: TModel): boolean }
+  ): TModel[] {
     return [...this.models.values()]
       .filter((model) => model.config.interval === interval && (!filter || filter.check(model)))
       .sort((a, b) => (a.meta.sortOrder ?? -1) - (b.meta.sortOrder ?? -1));

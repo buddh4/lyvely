@@ -32,7 +32,10 @@ for (const file of files) {
     return `${quote}${path}${quote}`;
   });
   for (const [from, to] of packageRenames) {
-    after = after.replace(new RegExp(`(['"])${from.replace(/[/.]/g, '\\$&')}(['"/])`, 'g'), `$1${to}$2`);
+    after = after.replace(
+      new RegExp(`(['"])${from.replace(/[/.]/g, '\\$&')}(['"/])`, 'g'),
+      `$1${to}$2`
+    );
   }
   if (after !== before) {
     writeFileSync(file, after);

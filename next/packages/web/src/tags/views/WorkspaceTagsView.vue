@@ -25,7 +25,8 @@ const { setUpdateModel, setCreateModel } = editTagStore;
 const tags = computed(() => {
   const query = filter.value.query.toLowerCase();
   return (workspaceStore.workspace?.tags ?? []).filter(
-    (tag) => tag.archived === filter.value.archived && (!query || tag.name.toLowerCase().includes(query))
+    (tag) =>
+      tag.archived === filter.value.archived && (!query || tag.name.toLowerCase().includes(query))
   );
 });
 

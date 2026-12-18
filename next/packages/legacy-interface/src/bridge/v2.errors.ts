@@ -26,7 +26,10 @@ export function toServiceException(error: unknown): unknown {
   if (data?.reason === 'email_taken') return new UniqueConstraintException('email', message);
   if (Array.isArray(data?.issues)) {
     return new FieldValidationException(
-      data.issues.map((issue: InputIssue) => ({ property: issue.path?.join('.') ?? '', errors: [issue.message] })),
+      data.issues.map((issue: InputIssue) => ({
+        property: issue.path?.join('.') ?? '',
+        errors: [issue.message],
+      })),
       message
     );
   }

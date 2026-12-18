@@ -15,6 +15,14 @@ export const appRouter = {
       .listPermissions('global')
       .filter((permission) => platform.hasPermission(permission, 'visitor'))
       .map((permission) => permission.id);
-    return { appName, docUrl, contactMail, registrationMode, visitors, features, visitorPermissions };
+    return {
+      appName,
+      docUrl,
+      contactMail,
+      registrationMode,
+      visitors,
+      features,
+      visitorPermissions,
+    };
   }),
 };

@@ -12,7 +12,12 @@ async function startServer(verifyEmail: boolean, port: number) {
   const mails: { to: string; text: string }[] = [];
   const app = await createApp({
     env: { NODE_ENV: 'test' },
-    config: { appUrl: origin, allowedOrigins: [origin], auth: { verifyEmail }, admins: [adminEmail] },
+    config: {
+      appUrl: origin,
+      allowedOrigins: [origin],
+      auth: { verifyEmail },
+      admins: [adminEmail],
+    },
     database: await createTestDatabase(),
     mailTransport: { send: async (mail) => void mails.push(mail) },
   }).start({ port: 0, host: '127.0.0.1' });
@@ -22,7 +27,9 @@ async function startServer(verifyEmail: boolean, port: number) {
       root: fileURLToPath(new URL('../../web', import.meta.url)),
       build: { outDir: '../e2e/dist' },
       preview: {
-        host: '127.0.0.1', port, strictPort: true,
+        host: '127.0.0.1',
+        port,
+        strictPort: true,
         proxy: { '/rpc': api, '/avatars': api, '/ws': { target: api, ws: true } },
       },
     });
@@ -45,13 +52,16 @@ export type Server = Awaited<ReturnType<typeof startServer>>;
 
 export const test = base.extend<{}, { verifyEmail: boolean; server: Server }>({
   verifyEmail: [false, { option: true, scope: 'worker' }],
-  server: [async ({ verifyEmail }, use, worker) => {
-    const server = await startServer(verifyEmail, 4173 + worker.parallelIndex);
-    try {
-      await use(server);
-    } finally {
-      await server.close();
-    }
-  }, { scope: 'worker' }],
+  server: [
+    async ({ verifyEmail }, use, worker) => {
+      const server = await startServer(verifyEmail, 4173 + worker.parallelIndex);
+      try {
+        await use(server);
+      } finally {
+        await server.close();
+      }
+    },
+    { scope: 'worker' },
+  ],
   baseURL: async ({ server }, use) => use(server.origin),
 });

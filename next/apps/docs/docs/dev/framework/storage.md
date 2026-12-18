@@ -30,11 +30,11 @@ its first bytes as well, as the avatar upload does for images.
 
 The storage of the platform is available as `context.platform.storage` and provides the following functions:
 
-| Function                           | Description                                                                        |
-|------------------------------------|------------------------------------------------------------------------------------|
-| `put(key, data, { contentType })`  | Stores a file, replacing an existing file with the same key.                       |
-| `get(key)`                         | Returns the content of a file, or `undefined` if there is none.                   |
-| `delete(key)`                      | Deletes a file, if it exists.                                                      |
+| Function                          | Description                                                     |
+| --------------------------------- | --------------------------------------------------------------- |
+| `put(key, data, { contentType })` | Stores a file, replacing an existing file with the same key.    |
+| `get(key)`                        | Returns the content of a file, or `undefined` if there is none. |
+| `delete(key)`                     | Deletes a file, if it exists.                                   |
 
 Keys consist of segments of letters, digits, `-` and `_`, separated by `/`, e.g. `avatars/<id>`. Prefix the keys of
 your module with its id, e.g. `polls/covers/<cid>`, so that they don't collide with the keys of other modules.
@@ -77,12 +77,16 @@ export class S3FileStorage implements FileStorage {
   ) {}
 
   async put(key: string, data: Uint8Array, { contentType }: PutFileOptions) {
-    await this.client.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: data, ContentType: contentType }));
+    await this.client.send(
+      new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: data, ContentType: contentType })
+    );
   }
 
   async get(key: string) {
     try {
-      const object = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+      const object = await this.client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key })
+      );
       return object.Body?.transformToByteArray();
     } catch (error) {
       if (error instanceof NoSuchKey) return undefined;

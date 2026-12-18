@@ -2,7 +2,11 @@ import pg from 'pg';
 
 export interface DatabaseNotifications {
   /** Resolves once LISTEN is active. Reconnection requires subscribers to reload their state. */
-  listen(channel: string | readonly string[], onPayload: (payload: string) => void, onReconnect: () => void): Promise<() => Promise<void>>;
+  listen(
+    channel: string | readonly string[],
+    onPayload: (payload: string) => void,
+    onReconnect: () => void
+  ): Promise<() => Promise<void>>;
 }
 
 /** Each listener owns a session; it must never use a pooled transaction connection. */
@@ -13,7 +17,9 @@ export async function listenPostgres(
   onReconnect: () => void
 ): Promise<() => Promise<void>> {
   const channels = typeof channel === 'string' ? [channel] : [...new Set(channel)];
-  if (!channels.length || channels.some((name) => !/^[a-z_][a-z0-9_]*$/.test(name))) throw new Error('Invalid notification channel');
+  if (!channels.length || channels.some((name) => !/^[a-z_][a-z0-9_]*$/.test(name))) {
+    throw new Error('Invalid notification channel');
+  }
   let stopped = false;
   let client: pg.Client | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;

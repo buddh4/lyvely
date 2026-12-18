@@ -50,8 +50,9 @@ export function findParent(
  * @throws {Error} - If the element has no parent.
  */
 export function getElementIndex(element: HTMLElement): number {
-  if (!element.parentElement)
+  if (!element.parentElement) {
     throw new Error('Element has no parent or parent is not a dom element.');
+  }
   return Array.from(element.parentElement.children).indexOf(element);
 }
 

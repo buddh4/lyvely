@@ -302,11 +302,11 @@ textarea.floating-input,
   @apply block w-full rounded-md border border-divide bg-white shadow-sm focus:border-divide focus:ring focus:ring-blue-200 focus:ring-opacity-50;
 }
 
-.form-input>label:has(+ textarea.floating-input) {
-    width: calc(100% - 17px);
-    border-radius: 0.375rem;
-    opacity: 0.95;
-    @apply bg-white dark:bg-highlight;
+.form-input > label:has(+ textarea.floating-input) {
+  width: calc(100% - 17px);
+  border-radius: 0.375rem;
+  opacity: 0.95;
+  @apply bg-white dark:bg-highlight;
 }
 
 select.floating-input {

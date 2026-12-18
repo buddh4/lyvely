@@ -8,5 +8,9 @@ export const useHabitsClient = () => v2().module<typeof habitsModule>(HABITS_MOD
 
 /** The habits of the active workspace by interval, with their values. */
 export const useHabitCalendarPlanStore = defineStore('habit-calendar-plan', () =>
-  useTimeSeriesPlan<HabitModel>({ type: HabitType.type, moduleId: HABITS_MODULE_ID, client: useHabitsClient() })
+  useTimeSeriesPlan<HabitModel>({
+    type: HabitType.type,
+    moduleId: HABITS_MODULE_ID,
+    client: useHabitsClient(),
+  })
 );

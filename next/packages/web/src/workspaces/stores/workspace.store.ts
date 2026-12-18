@@ -9,7 +9,13 @@ import { usePageStore } from '../../ui';
 import { useI18nStore } from '../../i18n';
 import { workspaceRoute } from '../routes/workspace-route.helper';
 import { useAuthStore } from '../../auth';
-import type { ActiveWorkspace, Tag, UserInfo, Workspace, WorkspaceMember } from '../workspace.types';
+import type {
+  ActiveWorkspace,
+  Tag,
+  UserInfo,
+  Workspace,
+  WorkspaceMember,
+} from '../workspace.types';
 import { useLiveSyncStore } from '../../live/stores/live-sync.store';
 import type { LiveEntitiesSubscription } from '../../live/live-sync';
 
@@ -64,7 +70,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   async function loadWorkspaceById(wid: string): Promise<ActiveWorkspace> {
     if (!resetFlag.value && isCurrentWorkspaceId(wid)) return workspace.value!;
 
-    const result = await loadingStatus(v2().core.workspaces.get({ wid }).then(withRelations), status);
+    const result = await loadingStatus(
+      v2().core.workspaces.get({ wid }).then(withRelations),
+      status
+    );
     await setActiveWorkspace(result);
     resetFlag.value = false;
     return workspace.value!;
@@ -80,15 +89,18 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
     try {
       const loaded = await loadingStatus(
-        (handle ? v2().core.workspaces.byHandle({ handle }) : findDefaultWorkspace()).then(withRelations),
+        (handle ? v2().core.workspaces.byHandle({ handle }) : findDefaultWorkspace()).then(
+          withRelations
+        ),
         status
       );
       await setActiveWorkspace(loaded);
       resetFlag.value = false;
     } catch (err: any) {
       // Probably an error with latestWorkspaceHandle e.g. workspace got deleted
-      if (!resetFlag.value && handle && handle === latestWorkspaceHandle.getValue()) return loadWorkspace(false);
-      else throw err;
+      if (!resetFlag.value && handle && handle === latestWorkspaceHandle.getValue()) {
+        return loadWorkspace(false);
+      } else throw err;
     }
 
     return workspace.value!;
@@ -113,7 +125,11 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       accessLost.value = undefined;
       if (!wid) return;
       // Resolved here, not during setup: the live stores use this store themselves.
-      const subscription = useLiveSyncStore().subscribe({ entity: 'workspaces', scope: 'workspace', params: { wid } });
+      const subscription = useLiveSyncStore().subscribe({
+        entity: 'workspaces',
+        scope: 'workspace',
+        params: { wid },
+      });
       const stop = watch(
         [() => subscription.entities.value[0], () => subscription.error.value],
         ([model, error]) => {
@@ -121,7 +137,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
           if (code && ['NOT_FOUND', 'FORBIDDEN', 'UNAUTHORIZED'].includes(code)) {
             accessLost.value = code;
           } else if (model && workspace.value?.id === model.id) {
-            workspace.value = { ...workspace.value, ...(JSON.parse(JSON.stringify(model)) as Partial<Workspace>) };
+            workspace.value = {
+              ...workspace.value,
+              ...(JSON.parse(JSON.stringify(model)) as Partial<Workspace>),
+            };
             revision.value++;
           }
         },
@@ -141,7 +160,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   function setActiveFeature(featureId: string) {
     if (!workspace.value) return;
-    const storageValue = localStorageManager.getStoredValue(LATEST_WORKSPACE_FEATURES + workspace.value.id);
+    const storageValue = localStorageManager.getStoredValue(
+      LATEST_WORKSPACE_FEATURES + workspace.value.id
+    );
     const value = storageValue.getJson<string[]>([]).filter((feat) => feat !== featureId);
     value.push(featureId);
     storageValue.setJson(value.splice(0, 5));
@@ -149,7 +170,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   function getLatestFeatures(): string[] {
     if (!workspace.value) return [];
-    const storageValue = localStorageManager.getStoredValue(LATEST_WORKSPACE_FEATURES + workspace.value.id);
+    const storageValue = localStorageManager.getStoredValue(
+      LATEST_WORKSPACE_FEATURES + workspace.value.id
+    );
     return storageValue.getJson<string[]>([]);
   }
 
@@ -162,7 +185,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     workspace.value = activeWorkspace;
     latestWorkspaceHandle.setValue(activeWorkspace.handle);
 
-    if (sentUpdateEvent) events.emit(WORKSPACE_CHANGE_EVENT, [activeWorkspace, oldWorkspace || null]);
+    if (sentUpdateEvent) {
+      events.emit(WORKSPACE_CHANGE_EVENT, [activeWorkspace, oldWorkspace || null]);
+    }
 
     status.setStatus(Status.SUCCESS);
   }
@@ -173,9 +198,13 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     workspace.value = { ...workspace.value, ...changed };
   }
 
-  function onSwitchWorkspace(handler: (workspace: ActiveWorkspace, oldWorkspace?: ActiveWorkspace) => void) {
+  function onSwitchWorkspace(
+    handler: (workspace: ActiveWorkspace, oldWorkspace?: ActiveWorkspace) => void
+  ) {
     watch(workspace, (newWorkspace, oldWorkspace) => {
-      if (newWorkspace && newWorkspace?.id !== oldWorkspace?.id) handler(newWorkspace, oldWorkspace);
+      if (newWorkspace && newWorkspace?.id !== oldWorkspace?.id) {
+        handler(newWorkspace, oldWorkspace);
+      }
     });
   }
 

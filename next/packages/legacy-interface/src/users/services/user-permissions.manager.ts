@@ -7,7 +7,11 @@ import {
   userRelationRoleHierarchy,
 } from '../interfaces';
 import { once } from 'lodash-es';
-import { BasePermissionType, getPermission, type IPermissionManagerConfig } from '../../permissions';
+import {
+  BasePermissionType,
+  getPermission,
+  type IPermissionManagerConfig,
+} from '../../permissions';
 import { isEnabledGlobalFeature } from '../../features';
 
 /**

@@ -21,7 +21,9 @@ export const coreModule = defineModule({
 
   setup(platform) {
     // Content stores member group ids in its permission grants.
-    platform.events.on(MemberGroupDeletedEvent, ({ db, group }) => removeGroupFromContent(db, group));
+    platform.events.on(MemberGroupDeletedEvent, ({ db, group }) =>
+      removeGroupFromContent(db, group)
+    );
 
     // Tells authors about replies by others.
     platform.events.on(ContentCreatedEvent, async ({ db, model, actor }) => {
@@ -31,7 +33,10 @@ export const coreModule = defineModule({
       await notify(db, platform.live, {
         uids: [parent.createdBy],
         type: 'content.replied',
-        params: { author: actor.displayName, text: (model.content.title || model.content.text || '').slice(0, 100) },
+        params: {
+          author: actor.displayName,
+          text: (model.content.title || model.content.text || '').slice(0, 100),
+        },
         route: { path: `/stream/${parent.id}`, wid: model.wid },
         wid: model.wid,
         actorId: actor.id,

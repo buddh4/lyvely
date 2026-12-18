@@ -33,7 +33,13 @@ export async function sendInvitations(
     const secret = randomBytes(32).toString('hex');
     await db
       .delete(invitations)
-      .where(and(eq(invitations.email, email), wid ? eq(invitations.wid, wid) : isNull(invitations.wid), isNull(invitations.acceptedAt)));
+      .where(
+        and(
+          eq(invitations.email, email),
+          wid ? eq(invitations.wid, wid) : isNull(invitations.wid),
+          isNull(invitations.acceptedAt)
+        )
+      );
     const [row] = await db
       .insert(invitations)
       .values({
@@ -70,11 +76,20 @@ export async function sendInvitations(
 }
 
 /** The pending invitation of a token, or `undefined` for unknown, used and expired ones. */
-export async function findInvitationByToken(db: Db, token: string): Promise<InvitationRow | undefined> {
+export async function findInvitationByToken(
+  db: Db,
+  token: string
+): Promise<InvitationRow | undefined> {
   const [id = '', secret = ''] = token.split('.');
   if (!z.uuid().safeParse(id).success) return undefined;
-  const [row] = await db.select().from(invitations).where(and(eq(invitations.id, id), pending())).limit(1);
-  if (!row || !timingSafeEqual(Buffer.from(row.tokenHash, 'hex'), hashSecret(secret))) return undefined;
+  const [row] = await db
+    .select()
+    .from(invitations)
+    .where(and(eq(invitations.id, id), pending()))
+    .limit(1);
+  if (!row || !timingSafeEqual(Buffer.from(row.tokenHash, 'hex'), hashSecret(secret))) {
+    return undefined;
+  }
   return row;
 }
 
@@ -90,7 +105,11 @@ export async function findPendingInvitation(db: Db, wid: string, email: string) 
 
 /** What the invitation screens show. */
 export async function toInvitationInfo(db: Db, invitation: InvitationRow) {
-  const [inviter] = await db.select().from(users).where(eq(users.id, invitation.invitedBy)).limit(1);
+  const [inviter] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, invitation.invitedBy))
+    .limit(1);
   const [workspace] = invitation.wid
     ? await db.select().from(workspaces).where(eq(workspaces.id, invitation.wid)).limit(1)
     : [];
@@ -108,5 +127,8 @@ export async function acceptInvitation(db: Db, invitation: InvitationRow, uid: s
   if (invitation.wid) {
     await setMembership(db, invitation.wid, uid, invitation.role);
   }
-  await db.update(invitations).set({ acceptedAt: new Date() }).where(eq(invitations.id, invitation.id));
+  await db
+    .update(invitations)
+    .set({ acceptedAt: new Date() })
+    .where(eq(invitations.id, invitation.id));
 }

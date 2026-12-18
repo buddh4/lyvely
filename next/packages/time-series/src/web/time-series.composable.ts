@@ -29,9 +29,16 @@ import type {
 export type TimeSeriesEntry = CalendarPlanEntry<string, TimeSeriesConfig, unknown>;
 
 /** The `calendarPlanProcedures` and `timeSeriesProcedures` of a module. */
-export interface TimeSeriesClient<TModel extends TimeSeriesEntry> extends CalendarPlanClient<TModel> {
+export interface TimeSeriesClient<
+  TModel extends TimeSeriesEntry,
+> extends CalendarPlanClient<TModel> {
   dataPoints(input: { wid: string; date: string }): Promise<DataPoint[]>;
-  updateDataPoint(input: { wid: string; cid: string; date: string; value: DataPointValueInput }): Promise<DataPoint>;
+  updateDataPoint(input: {
+    wid: string;
+    cid: string;
+    date: string;
+    value: DataPointValueInput;
+  }): Promise<DataPoint>;
   startTimer(input: { wid: string; cid: string; date: string }): Promise<DataPoint>;
   stopTimer(input: { wid: string; cid: string; date: string }): Promise<DataPoint>;
 }
@@ -71,7 +78,9 @@ const keyOf = (cid: string, tid: string, uid: string | null) => `${cid}|${tid}|$
  * A calendar plan of time series content with its values in the periods of the plan's date: shared values and
  * the viewer's own. Meant as the setup of a module's store.
  */
-export function useTimeSeriesPlan<TModel extends TimeSeriesEntry>(options: TimeSeriesPlanOptions<TModel>) {
+export function useTimeSeriesPlan<TModel extends TimeSeriesEntry>(
+  options: TimeSeriesPlanOptions<TModel>
+) {
   const { client, moduleId } = options;
   const plan = useCalendarPlan<TModel>(options);
   const calendarPlanStore = useCalendarPlanStore();
@@ -89,7 +98,10 @@ export function useTimeSeriesPlan<TModel extends TimeSeriesEntry>(options: TimeS
   async function loadDataPoints() {
     const wid = workspace.value?.id;
     if (!wid) return;
-    for (const dataPoint of await client.dataPoints({ wid, date: formatDate(calendarPlanStore.date) })) {
+    for (const dataPoint of await client.dataPoints({
+      wid,
+      date: formatDate(calendarPlanStore.date),
+    })) {
       setDataPoint(dataPoint);
     }
   }
@@ -106,7 +118,12 @@ export function useTimeSeriesPlan<TModel extends TimeSeriesEntry>(options: TimeS
   function startWatch() {
     const stopPlan = plan.startWatch();
     const scope = effectScope();
-    scope.run(() => watch(() => calendarPlanStore.date, () => loadDataPoints().catch(console.error)));
+    scope.run(() =>
+      watch(
+        () => calendarPlanStore.date,
+        () => loadDataPoints().catch(console.error)
+      )
+    );
     useLiveStore().on<any>(moduleId, 'dataPoint', onDataPoint);
     return () => {
       stopPlan();
@@ -123,7 +140,12 @@ export function useTimeSeriesPlan<TModel extends TimeSeriesEntry>(options: TimeS
   /** The value of the content in the period of the plan's date, as the viewer sees it. */
   function getDataPoint(model: TModel): DataPoint | undefined {
     const { interval, userStrategy } = model.config;
-    const tid = toTimingId(calendarPlanStore.date, interval, locale.value, workspaceStore.getSetting('calendar'));
+    const tid = toTimingId(
+      calendarPlanStore.date,
+      interval,
+      locale.value,
+      workspaceStore.getSetting('calendar')
+    );
     const uid = userStrategy === UserStrategy.PerUser ? (authStore.user?.id ?? null) : null;
     const dataPoint = dataPoints.get(keyOf(model.id, tid, uid));
     // Values entered with another value type don't fit the content's inputs anymore.
@@ -136,10 +158,15 @@ export function useTimeSeriesPlan<TModel extends TimeSeriesEntry>(options: TimeS
    */
   function canRecord(model: TModel): boolean {
     if (model.meta.archived || calendarPlanStore.isInFuture) return false;
-    return model.config.userStrategy === UserStrategy.PerUser ? workspaceStore.isMember() : canWriteContent(model);
+    return model.config.userStrategy === UserStrategy.PerUser
+      ? workspaceStore.isMember()
+      : canWriteContent(model);
   }
 
-  async function call(model: TModel, request: (input: { wid: string; cid: string; date: string }) => Promise<DataPoint>) {
+  async function call(
+    model: TModel,
+    request: (input: { wid: string; cid: string; date: string }) => Promise<DataPoint>
+  ) {
     const wid = workspace.value?.id;
     if (!wid) return;
     try {

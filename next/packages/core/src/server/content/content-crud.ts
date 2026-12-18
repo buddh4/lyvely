@@ -1,9 +1,21 @@
 import { z } from 'zod';
 import { unwrapOrThrow } from '../rpc/errors';
-import { authedProcedure, publicProcedure, requireFeature, requirePermission, requireWorkspace } from '../rpc/procedures';
+import {
+  authedProcedure,
+  publicProcedure,
+  requireFeature,
+  requirePermission,
+  requireWorkspace,
+} from '../rpc/procedures';
 import { zId, type ContentModel, type ContentTypeDefinition } from '@/shared';
 import { requireContent, type ContentAction } from './content.middleware';
-import { createContent, deleteContent, listContent, toContentModel, updateContent } from './content.service';
+import {
+  createContent,
+  deleteContent,
+  listContent,
+  toContentModel,
+  updateContent,
+} from './content.service';
 
 const contentRef = z.object({ wid: zId, cid: zId });
 /** Tag names; missing tags are created for those who may manage tags, and left out for others. */
@@ -52,15 +64,20 @@ export function contentCrud<
       .use(requirePermission(definition.permissions.create))
       .handler(async ({ context, input }) => {
         const data = (input as { data: z.output<TCreate> }).data;
-        return unwrapOrThrow(await createContent(context, definition, data, input.parentId, input.tagNames), {
-          parent_not_found: { code: 'NOT_FOUND', message: 'Parent content not found' },
-        });
+        return unwrapOrThrow(
+          await createContent(context, definition, data, input.parentId, input.tagNames),
+          {
+            parent_not_found: { code: 'NOT_FOUND', message: 'Parent content not found' },
+          }
+        );
       }),
 
-    update: contentProcedure(definition, 'write', { data: definition.update, tagNames }).handler(({ context, input }) => {
-      const { data, tagNames } = input as { data: z.output<TUpdate>; tagNames?: string[] };
-      return updateContent(context, definition, context.content, data, tagNames);
-    }),
+    update: contentProcedure(definition, 'write', { data: definition.update, tagNames }).handler(
+      ({ context, input }) => {
+        const { data, tagNames } = input as { data: z.output<TUpdate>; tagNames?: string[] };
+        return updateContent(context, definition, context.content, data, tagNames);
+      }
+    ),
 
     delete: contentProcedure(definition, 'delete', {}).handler(({ context }) =>
       deleteContent(context, context.content)
@@ -85,7 +102,11 @@ export function contentCrud<
       .use(requireFeature(definition.feature))
       .handler(
         async ({ context, input }) =>
-          (await listContent(context.db, { ...input, role: context.role, type: definition.type })) as Model[]
+          (await listContent(context.db, {
+            ...input,
+            role: context.role,
+            type: definition.type,
+          })) as Model[]
       ),
   };
 }

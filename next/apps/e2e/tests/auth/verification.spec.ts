@@ -1,6 +1,15 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../../fixtures/server';
-import { codeFor, createUser, expectSignedIn, login, mailLink, newEmail, password, register } from '../../fixtures/auth';
+import {
+  codeFor,
+  createUser,
+  expectSignedIn,
+  login,
+  mailLink,
+  newEmail,
+  password,
+  register,
+} from '../../fixtures/auth';
 
 test.use({ verifyEmail: true });
 
@@ -11,7 +20,10 @@ async function submitCode(page: Page, code: string) {
   await page.getByTestId('btn-submit').click();
 }
 
-test('registration requires the mailed code and allows correcting a wrong code', async ({ page, server }) => {
+test('registration requires the mailed code and allows correcting a wrong code', async ({
+  page,
+  server,
+}) => {
   const email = newEmail();
   await page.goto('/sign-up');
   await register(page, email);
@@ -47,7 +59,10 @@ test('resending during cooldown keeps the original code valid', async ({ page, s
   await expectSignedIn(page);
 });
 
-test('a workspace invitation verifies the email and grants membership', async ({ page, server }) => {
+test('a workspace invitation verifies the email and grants membership', async ({
+  page,
+  server,
+}) => {
   const { rpc } = await createUser(server);
   const [workspace] = await rpc.workspaces.mine();
   const email = newEmail();

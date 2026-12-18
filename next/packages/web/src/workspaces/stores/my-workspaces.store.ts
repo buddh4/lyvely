@@ -16,7 +16,9 @@ export const useMyWorkspacesStore = defineStore('my-workspaces', () => {
 
   async function getWorkspaces(force = false): Promise<Workspace[]> {
     if (!force && status.isStatusSuccess()) return workspaces.value;
-    return loadingStatus(v2().core.workspaces.mine(), status).then((result) => (workspaces.value = result));
+    return loadingStatus(v2().core.workspaces.mine(), status).then(
+      (result) => (workspaces.value = result)
+    );
   }
 
   const { user } = storeToRefs(useAuthStore());

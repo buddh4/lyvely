@@ -23,7 +23,9 @@ const inputColorClass = computed(() => {
   return '';
 });
 
-const inputBorderColorClass = computed(() => (inputColorClass.value ? `border-${inputColorClass.value}` : ''));
+const inputBorderColorClass = computed(() =>
+  inputColorClass.value ? `border-${inputColorClass.value}` : ''
+);
 </script>
 
 <template>

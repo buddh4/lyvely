@@ -13,7 +13,10 @@ mkdirSync(target, { recursive: true });
 let count = 0;
 for (const file of readdirSync(source)) {
   if (!file.endsWith('.js')) continue;
-  const code = readFileSync(join(source, file), 'utf8').replace(/from '\.\.\/index'/g, "from 'dayjs'");
+  const code = readFileSync(join(source, file), 'utf8').replace(
+    /from '\.\.\/index'/g,
+    "from 'dayjs'"
+  );
   writeFileSync(join(target, file), code);
   count++;
 }

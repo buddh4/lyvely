@@ -9,7 +9,14 @@ import { journalsModule } from '@lyvely/journals/web';
 import { analyticsModule } from '@lyvely/analytics/web';
 
 new LyvelyWebApp({
-  modules: [legalModule(), milestonesModule(), tasksModule(), habitsModule(), journalsModule(), analyticsModule()],
+  modules: [
+    legalModule(),
+    milestonesModule(),
+    tasksModule(),
+    habitsModule(),
+    journalsModule(),
+    analyticsModule(),
+  ],
   baseUrl: window.location.origin,
   apiUrl: import.meta.env.VITE_APP_API_URL || `${window.location.origin}/rpc`,
   env: import.meta.env.DEV ? 'development' : 'production',

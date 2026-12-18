@@ -20,11 +20,24 @@ export const accountRouter = {
     return { ...account, globalPermissions };
   }),
 
-  setAvatar: authedProcedure.input(z.object({ file: AvatarInput })).handler(async ({ context, input }) =>
-    unwrapOrThrow(await setAvatar(context.db, context.platform.storage, { kind: 'user', id: context.user.id }, input.file), {
-      invalid_image: { code: 'BAD_REQUEST', message: 'Only JPEG, PNG and WebP images are supported' },
-    })
-  ),
+  setAvatar: authedProcedure
+    .input(z.object({ file: AvatarInput }))
+    .handler(async ({ context, input }) =>
+      unwrapOrThrow(
+        await setAvatar(
+          context.db,
+          context.platform.storage,
+          { kind: 'user', id: context.user.id },
+          input.file
+        ),
+        {
+          invalid_image: {
+            code: 'BAD_REQUEST',
+            message: 'Only JPEG, PNG and WebP images are supported',
+          },
+        }
+      )
+    ),
 
   update: authedProcedure.input(AccountUpdateInput).handler(async ({ context, input }) => {
     const account = await updateAccount(context.db, context.user.id, input);

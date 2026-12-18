@@ -95,25 +95,34 @@ export interface LiveEntities {
 
 export type LiveEntityName = keyof LiveEntities;
 export type LiveModel<E extends LiveEntityName = LiveEntityName> = LiveEntities[E]['model'];
-type LiveFilterable<E extends LiveEntityName> = LiveEntities[E] extends { filterable: infer F extends string } ? F : string;
+type LiveFilterable<E extends LiveEntityName> = LiveEntities[E] extends {
+  filterable: infer F extends string;
+}
+  ? F
+  : string;
 
-type ScopeInput<E extends LiveEntityName, S extends keyof LiveEntities[E]['scopes']> = {} extends LiveEntities[E]['scopes'][S]
+type ScopeInput<
+  E extends LiveEntityName,
+  S extends keyof LiveEntities[E]['scopes'],
+> = {} extends LiveEntities[E]['scopes'][S]
   ? { params?: LiveEntities[E]['scopes'][S] }
   : { params: LiveEntities[E]['scopes'][S] };
 
 /** What a client watches: the rows of an entity in a scope that match a filter. */
-export type LiveSubscription<E extends LiveEntityName = LiveEntityName> = E extends LiveEntityName ? {
-  [S in keyof LiveEntities[E]['scopes'] & string]: {
-    entity: E;
-    scope: S;
-    filter?: EntityDNF<LiveFilterable<E>>;
-    /**
-     * `true` (default): the current matches first, then their changes.
-     * `false`: only rows changed or created afterwards, e.g. to detect new stream entries.
-     */
-    snapshot?: boolean;
-  } & ScopeInput<E, S>;
-}[keyof LiveEntities[E]['scopes'] & string] : never;
+export type LiveSubscription<E extends LiveEntityName = LiveEntityName> = E extends LiveEntityName
+  ? {
+      [S in keyof LiveEntities[E]['scopes'] & string]: {
+        entity: E;
+        scope: S;
+        filter?: EntityDNF<LiveFilterable<E>>;
+        /**
+         * `true` (default): the current matches first, then their changes.
+         * `false`: only rows changed or created afterwards, e.g. to detect new stream entries.
+         */
+        snapshot?: boolean;
+      } & ScopeInput<E, S>;
+    }[keyof LiveEntities[E]['scopes'] & string]
+  : never;
 
 /** Keys of the subscriptions the server adds to every signed-in session. */
 export const DEFAULT_LIVE_KEYS = { user: '$user', workspaces: '$workspaces' } as const;
@@ -159,10 +168,15 @@ export function liveSubscriptionKey(input: LiveSubscription): string {
     Object.fromEntries(
       Object.entries(clause)
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([field, value]) => [field, Array.isArray(value) ? [...new Set(value)].sort(compareJson) : value])
+        .map(([field, value]) => [
+          field,
+          Array.isArray(value) ? [...new Set(value)].sort(compareJson) : value,
+        ])
     )
   );
-  const params = Object.fromEntries(Object.entries(input.params ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+  const params = Object.fromEntries(
+    Object.entries(input.params ?? {}).sort(([a], [b]) => a.localeCompare(b))
+  );
   const filter = [...new Set(clauses.map((clause) => JSON.stringify(clause)))].sort();
   return JSON.stringify([input.entity, input.scope, params, filter, input.snapshot ?? true]);
 }

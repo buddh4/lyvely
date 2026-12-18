@@ -1,5 +1,13 @@
 import { and, eq, gte, inArray, isNull } from 'drizzle-orm';
-import { content, fail, findContent, ok, type ContentRow, type Db, type Result } from '@lyvely/core/server';
+import {
+  content,
+  fail,
+  findContent,
+  ok,
+  type ContentRow,
+  type Db,
+  type Result,
+} from '@lyvely/core/server';
 import { canSee, roleLevel, roleOfLevel, type WorkspaceRole } from '@lyvely/core/shared';
 import { MilestoneType } from '../shared';
 import { milestoneRelations } from './milestones.tables';
@@ -9,7 +17,13 @@ export type SetMilestoneFailure = 'milestone_not_found' | 'not_relatable';
 /** Assigns content to a milestone of its workspace the viewer may see, or removes it from its milestone. */
 export async function setMilestone(
   db: Db,
-  input: { wid: string; oid: string | null; role: WorkspaceRole; content: ContentRow; mid: string | null }
+  input: {
+    wid: string;
+    oid: string | null;
+    role: WorkspaceRole;
+    content: ContentRow;
+    mid: string | null;
+  }
 ): Promise<Result<void, SetMilestoneFailure>> {
   if (input.content.type === MilestoneType.type) return fail('not_relatable');
   if (!input.mid) {
@@ -18,7 +32,9 @@ export async function setMilestone(
   }
 
   const milestone = await findContent(db, input.wid, input.mid, MilestoneType.type);
-  if (!milestone || !canSee(input.role, roleOfLevel(milestone.visibility))) return fail('milestone_not_found');
+  if (!milestone || !canSee(input.role, roleOfLevel(milestone.visibility))) {
+    return fail('milestone_not_found');
+  }
 
   await db
     .insert(milestoneRelations)

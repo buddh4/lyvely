@@ -1,4 +1,13 @@
-import { index, integer, jsonb, pgTable, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type { ContentRole } from '@/shared';
 import { workspaceColumns } from '../workspaces/workspaces.tables';
@@ -21,15 +30,27 @@ export const content = pgTable(
     childCount: integer('child_count').notNull().default(0),
     /** Position within lists sorted by hand, e.g. a calendar plan interval. Unsorted content has none. */
     sortOrder: integer('sort_order'),
-    tagIds: uuid('tag_ids').array().notNull().default(sql`'{}'::uuid[]`),
+    tagIds: uuid('tag_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
     /** Users with the content role `manager`, see `contentRole`. */
-    managerIds: uuid('manager_ids').array().notNull().default(sql`'{}'::uuid[]`),
+    managerIds: uuid('manager_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
     /** Users with the content role `assignee`. */
-    assigneeIds: uuid('assignee_ids').array().notNull().default(sql`'{}'::uuid[]`),
+    assigneeIds: uuid('assignee_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
     /** Roles of content permissions for this content only, by permission id; they override the workspace settings. */
     permissions: jsonb('permissions').$type<Record<string, ContentRole>>().notNull().default({}),
     /** Member groups of content permissions for this content only, by permission id; they replace the workspace's. */
-    permissionGroups: jsonb('permission_groups').$type<Record<string, string[]>>().notNull().default({}),
+    permissionGroups: jsonb('permission_groups')
+      .$type<Record<string, string[]>>()
+      .notNull()
+      .default({}),
     title: text('title'),
     text: text('text'),
     config: jsonb('config').$type<unknown>().notNull().default({}),

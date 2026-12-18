@@ -51,7 +51,9 @@ onUnmounted(() => {
       @click="create">
       <div class="flex flex-col items-center justify-center">
         <ly-icon :name="icon" class="w-20 text-gray-300 dark:text-gray-500" />
-        <span v-if="canCreate" class="font-semibold">{{ t(`${i18nPrefix}.calendar-plan.empty-create`) }}</span>
+        <span v-if="canCreate" class="font-semibold">{{
+          t(`${i18nPrefix}.calendar-plan.empty-create`)
+        }}</span>
         <span v-else class="font-semibold">{{ t(`${i18nPrefix}.calendar-plan.empty`) }}</span>
       </div>
     </ly-alert>

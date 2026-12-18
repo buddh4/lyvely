@@ -44,13 +44,13 @@ signed-in user.
 
 The core module provides the following entities:
 
-| Entity                 | Scopes              | Description                                                                           |
-|------------------------|---------------------|---------------------------------------------------------------------------------------|
-| `content`              | `workspace`         | Content of all types in a workspace.                                                  |
+| Entity                 | Scopes              | Description                                                                              |
+| ---------------------- | ------------------- | ---------------------------------------------------------------------------------------- |
+| `content`              | `workspace`         | Content of all types in a workspace.                                                     |
 | `workspaces`           | `mine`, `workspace` | The workspaces of the user, or a single workspace, with the user's role and permissions. |
-| `member_groups`        | `workspace`         | The member groups of a workspace.                                                     |
-| `member_group_members` | `workspace`         | The members of these groups.                                                          |
-| `users`                | `me`                | The signed-in user.                                                                   |
+| `member_groups`        | `workspace`         | The member groups of a workspace.                                                        |
+| `member_group_members` | `workspace`         | The members of these groups.                                                             |
+| `users`                | `me`                | The signed-in user.                                                                      |
 
 ### Filters
 
@@ -112,7 +112,8 @@ export const notesLive = defineLiveEntity({
     workspace: defineLiveScope({
       ...workspaceAccessScope, // params { wid }, authorization, partition and revalidation
       where: ({ wid }, role) => and(eq(notes.wid, wid), gte(notes.visibility, roleLevel(role)))!,
-      matches: (values, { wid }, role) => values.wid === wid && (values.visibility as number) >= roleLevel(role),
+      matches: (values, { wid }, role) =>
+        values.wid === wid && (values.visibility as number) >= roleLevel(role),
     }),
   },
 });

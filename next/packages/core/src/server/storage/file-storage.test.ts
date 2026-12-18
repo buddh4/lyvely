@@ -32,21 +32,34 @@ it('returns nothing for missing files and folders', async () => {
 });
 
 describe('refuses keys that could leave the folder', () => {
-  it.each(['../outside/secret', 'avatars/../../outside/secret', '/etc/passwd', '', '.', '..', 'avatars/..', 'a/../b', 'a//b', 'a/', 'a\\b', 'a\0b', 'secret.txt'])(
-    '%j',
-    async (key) => {
-      await expect(storage.get(key)).rejects.toThrow('Invalid file key');
-      await expect(storage.put(key, new Uint8Array([1]), png)).rejects.toThrow('Invalid file key');
-      await expect(storage.delete(key)).rejects.toThrow('Invalid file key');
-    }
-  );
+  it.each([
+    '../outside/secret',
+    'avatars/../../outside/secret',
+    '/etc/passwd',
+    '',
+    '.',
+    '..',
+    'avatars/..',
+    'a/../b',
+    'a//b',
+    'a/',
+    'a\\b',
+    'a\0b',
+    'secret.txt',
+  ])('%j', async (key) => {
+    await expect(storage.get(key)).rejects.toThrow('Invalid file key');
+    await expect(storage.put(key, new Uint8Array([1]), png)).rejects.toThrow('Invalid file key');
+    await expect(storage.delete(key)).rejects.toThrow('Invalid file key');
+  });
 });
 
 describe('never follows symlinks out of the folder', () => {
   it('in a folder', async () => {
     await symlink(outside, join(root, 'link'));
     await expect(storage.get('link/secret')).rejects.toThrow('leaves the storage folder');
-    await expect(storage.put('link/new', new Uint8Array([1]), png)).rejects.toThrow('leaves the storage folder');
+    await expect(storage.put('link/new', new Uint8Array([1]), png)).rejects.toThrow(
+      'leaves the storage folder'
+    );
     await expect(storage.delete('link/secret')).rejects.toThrow('leaves the storage folder');
     expect(await readFile(join(outside, 'secret'), 'utf8')).toBe('secret');
   });

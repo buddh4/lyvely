@@ -1,4 +1,13 @@
-import { computed, reactive, readonly, shallowReactive, shallowRef, type ComputedRef, type DeepReadonly, type ShallowRef } from 'vue';
+import {
+  computed,
+  reactive,
+  readonly,
+  shallowReactive,
+  shallowRef,
+  type ComputedRef,
+  type DeepReadonly,
+  type ShallowRef,
+} from 'vue';
 import {
   DEFAULT_LIVE_KEYS,
   liveSubscriptionKey,
@@ -25,7 +34,9 @@ export type LiveEntityChange<E extends LiveEntityName = LiveEntityName> =
   /** Changes may have been missed, e.g. during a reconnect: reload what you show. */
   | { type: 'resync' };
 
-export type LiveChangeListener<E extends LiveEntityName = LiveEntityName> = (change: LiveEntityChange<E>) => void;
+export type LiveChangeListener<E extends LiveEntityName = LiveEntityName> = (
+  change: LiveEntityChange<E>
+) => void;
 
 export interface LiveEntitiesView<E extends LiveEntityName = LiveEntityName> {
   /** The matching entities. Always empty without a snapshot: such subscriptions only deliver changes. */
@@ -40,7 +51,9 @@ export interface LiveEntitiesView<E extends LiveEntityName = LiveEntityName> {
   resyncs: ComputedRef<number>;
 }
 
-export interface LiveEntitiesSubscription<E extends LiveEntityName = LiveEntityName> extends LiveEntitiesView<E> {
+export interface LiveEntitiesSubscription<
+  E extends LiveEntityName = LiveEntityName,
+> extends LiveEntitiesView<E> {
   unsubscribe(): void;
 }
 
@@ -76,13 +89,25 @@ export function createLiveSync(transport: LiveSyncTransport, retryMs = 2000) {
   let started = false;
   let disposed = false;
 
-  for (const [entity, key] of [['users', DEFAULT_LIVE_KEYS.user], ['workspaces', DEFAULT_LIVE_KEYS.workspaces]] as const) {
+  for (const [entity, key] of [
+    ['users', DEFAULT_LIVE_KEYS.user],
+    ['workspaces', DEFAULT_LIVE_KEYS.workspaces],
+  ] as const) {
     entries.set(key, createEntry(key, entity));
   }
 
   function createEntry(key: string, entity: string, input?: LiveSubscription): Entry {
-    return { key, entity, input, consumers: 0, ids: shallowRef([]), ready: shallowRef(false), error: shallowRef(),
-      resyncs: shallowRef(0), listeners: new Set() };
+    return {
+      key,
+      entity,
+      input,
+      consumers: 0,
+      ids: shallowRef([]),
+      ready: shallowRef(false),
+      error: shallowRef(),
+      resyncs: shallowRef(0),
+      listeners: new Set(),
+    };
   }
 
   const recordKey = (entity: string, id: string) => `${entity}:${id}`;
@@ -146,7 +171,10 @@ export function createLiveSync(transport: LiveSyncTransport, retryMs = 2000) {
           return model.id;
         });
         const next = new Set(ids);
-        release(entry, entry.ids.value.filter((id) => !next.has(id)));
+        release(
+          entry,
+          entry.ids.value.filter((id) => !next.has(id))
+        );
         entry.ids.value = ids;
         entry.ready.value = true;
         entry.error.value = undefined;
@@ -192,7 +220,9 @@ export function createLiveSync(transport: LiveSyncTransport, retryMs = 2000) {
         const entry = entries.get(message.key);
         if (!entry) return;
         clear(entry);
-        entry.error.value = Object.assign(new Error(message.message ?? message.code), { code: message.code });
+        entry.error.value = Object.assign(new Error(message.message ?? message.code), {
+          code: message.code,
+        });
         return;
       }
     }
@@ -203,8 +233,15 @@ export function createLiveSync(transport: LiveSyncTransport, retryMs = 2000) {
     if (!input) return;
     const resubscribe = entry.sent !== undefined;
     const request = transport
-      .subscribe({ sessionId: session, key: entry.key, entity: input.entity, scope: input.scope,
-        params: input.params ?? {}, filter: input.filter as LiveSubscribeInput['filter'], snapshot: input.snapshot })
+      .subscribe({
+        sessionId: session,
+        key: entry.key,
+        entity: input.entity,
+        scope: input.scope,
+        params: input.params ?? {},
+        filter: input.filter as LiveSubscribeInput['filter'],
+        snapshot: input.snapshot,
+      })
       .then(() => {
         if (entries.get(entry.key) !== entry || sessionId !== session) return;
         if (input.snapshot === false) {
@@ -257,12 +294,17 @@ export function createLiveSync(transport: LiveSyncTransport, retryMs = 2000) {
     void run(controller.signal);
   }
 
-  function view<E extends LiveEntityName>(entry: Entry, active: () => boolean = () => true): LiveEntitiesView<E> {
+  function view<E extends LiveEntityName>(
+    entry: Entry,
+    active: () => boolean = () => true
+  ): LiveEntitiesView<E> {
     return {
-      entities: computed(() => (active() ? entry.ids.value : []).flatMap((id) => {
-        const record = records.get(recordKey(entry.entity, id));
-        return record ? [readonly(record.value)] : [];
-      })) as unknown as LiveEntitiesView<E>['entities'],
+      entities: computed(() =>
+        (active() ? entry.ids.value : []).flatMap((id) => {
+          const record = records.get(recordKey(entry.entity, id));
+          return record ? [readonly(record.value)] : [];
+        })
+      ) as unknown as LiveEntitiesView<E>['entities'],
       ready: computed(() => active() && entry.ready.value),
       error: computed(() => (active() ? entry.error.value : undefined)),
       resyncs: computed(() => entry.resyncs.value),
@@ -308,7 +350,9 @@ export function createLiveSync(transport: LiveSyncTransport, retryMs = 2000) {
         const sent = shared.sent;
         if (sent && sent.sessionId === sessionId) {
           // After the subscribe request, so the server can't receive them in the wrong order.
-          void sent.request.finally(() => transport.unsubscribe({ sessionId: sent.sessionId, key }).catch(() => undefined));
+          void sent.request.finally(() =>
+            transport.unsubscribe({ sessionId: sent.sessionId, key }).catch(() => undefined)
+          );
         }
       },
     };

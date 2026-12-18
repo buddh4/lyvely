@@ -1,12 +1,20 @@
 import { z } from 'zod';
 import { TagsManagePermission, zId } from '@/shared';
 import { unwrapOrThrow } from '../rpc/errors';
-import { authedProcedure, publicProcedure, requirePermission, requireWorkspace } from '../rpc/procedures';
+import {
+  authedProcedure,
+  publicProcedure,
+  requirePermission,
+  requireWorkspace,
+} from '../rpc/procedures';
 import { createTag, listTags, updateTag } from './tags.service';
 
 const fields = {
   name: z.string().trim().min(1).max(50),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
   description: z.string().trim().max(200).nullish(),
 };
 
@@ -28,7 +36,14 @@ export const tagsRouter = {
     ),
 
   update: authedProcedure
-    .input(z.object({ wid: zId, id: zId, ...z.object(fields).partial().shape, archived: z.boolean().optional() }))
+    .input(
+      z.object({
+        wid: zId,
+        id: zId,
+        ...z.object(fields).partial().shape,
+        archived: z.boolean().optional(),
+      })
+    )
     .use(requireWorkspace(), (input) => input.wid)
     .use(requirePermission(TagsManagePermission))
     .handler(async ({ context, input }) => {

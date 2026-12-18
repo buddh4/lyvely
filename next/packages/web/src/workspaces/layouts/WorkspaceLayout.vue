@@ -49,8 +49,9 @@ const { direction } = useSwipe(root, {
       isScrolling.value ||
       showSidebar.value ||
       showAccountDrawer.value
-    )
+    ) {
       return;
+    }
 
     if (direction.value === 'right') toggleSidebar();
     if (direction.value === 'left') showAccountDrawer.value = true;
@@ -60,7 +61,10 @@ const { direction } = useSwipe(root, {
 
 <template>
   <workspace-drawer />
-  <div ref="root" data-id="layout-workspace" class="flex h-screen-s w-full flex-col overflow-hidden">
+  <div
+    ref="root"
+    data-id="layout-workspace"
+    class="flex h-screen-s w-full flex-col overflow-hidden">
     <div class="flex h-screen-s flex-col items-stretch">
       <main-workspace-container v-bind="containerProps">
         <slot>

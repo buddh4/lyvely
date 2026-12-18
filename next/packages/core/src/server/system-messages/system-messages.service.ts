@@ -1,4 +1,9 @@
-import { roleLevel, SYSTEM_MESSAGE_TYPE, type ContentModel, type SystemMessageConfig } from '@/shared';
+import {
+  roleLevel,
+  SYSTEM_MESSAGE_TYPE,
+  type ContentModel,
+  type SystemMessageConfig,
+} from '@/shared';
 import type { Db } from '../db/database';
 import { content } from '../content/content.tables';
 import { toContentModel } from '../content/content.service';

@@ -16,27 +16,38 @@ const changeSchema = z.object({
 });
 
 /** One database session watches all live entities and passes their changes to `sync`. */
-export async function watchEntityChanges(database: Database, sync: LiveSync): Promise<() => Promise<void>> {
+export async function watchEntityChanges(
+  database: Database,
+  sync: LiveSync
+): Promise<() => Promise<void>> {
   let pending: Promise<unknown> = Promise.resolve();
   let stopped = false;
   function enqueue(task: () => Promise<void>) {
-    pending = sync.run(async () => {
-      if (!stopped) {
-        await task();
-      }
-    }).catch((error) => {
-      sync.log.error({ err: error }, 'Database entity notification processing failed; reloading subscribers');
-      if (!stopped) {
-        pending = sync.resync().catch((resyncError) => sync.log.error({ err: resyncError }, 'Live resync failed'));
-      }
-    });
+    pending = sync
+      .run(async () => {
+        if (!stopped) {
+          await task();
+        }
+      })
+      .catch((error) => {
+        sync.log.error(
+          { err: error },
+          'Database entity notification processing failed; reloading subscribers'
+        );
+        if (!stopped) {
+          pending = sync
+            .resync()
+            .catch((resyncError) => sync.log.error({ err: resyncError }, 'Live resync failed'));
+        }
+      });
   }
 
   const unlisten = await database.listen(
     ENTITY_CHANNEL,
-    (payload) => enqueue(async () => {
-      await sync.dispatch(changeSchema.parse(JSON.parse(payload)) as LiveChange, database.db);
-    }),
+    (payload) =>
+      enqueue(async () => {
+        await sync.dispatch(changeSchema.parse(JSON.parse(payload)) as LiveChange, database.db);
+      }),
     // Notifications sent while reconnecting are lost.
     () => enqueue(() => sync.resyncNow())
   );

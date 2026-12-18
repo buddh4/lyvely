@@ -104,11 +104,10 @@ export class ContentLogModel<TData = any, TID = string> implements IContentLog<T
 @Exclude()
 export class ContentModel<
   TID = string,
-  TConfig extends Object | undefined = any,
-  TState extends Object | undefined = any,
+  TConfig extends object | undefined = any,
+  TState extends object | undefined = any,
   TData extends ContentDataTypeModel = ContentDataTypeModel,
-> implements IContent<TID, TConfig, TState, TData>
-{
+> implements IContent<TID, TConfig, TState, TData> {
   @Expose()
   id: string;
 

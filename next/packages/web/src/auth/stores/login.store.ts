@@ -1,7 +1,14 @@
 import { defineStore } from 'pinia';
 import { LoginInput } from '@lyvely/core/shared';
 import { createI18nValidator } from '../../i18n';
-import { getErrorReason, getFieldErrors, isRpcError, loadingStatus, useStatus, v2 } from '../../core';
+import {
+  getErrorReason,
+  getFieldErrors,
+  isRpcError,
+  loadingStatus,
+  useStatus,
+  v2,
+} from '../../core';
 import { reactive, ref } from 'vue';
 import { RouteLocationRaw } from 'vue-router';
 import { useAuthStore } from './auth.store';
@@ -35,7 +42,9 @@ export const useLoginStore = defineStore('user-login', () => {
   const handleLoginError = async (err: any) => {
     if (getErrorReason(err) !== 'email_not_verified') {
       // Input the server rejects, e.g. a malformed email, can't belong to an account either.
-      if (isRpcError(err, 'UNAUTHORIZED') || getFieldErrors(err)) status.setError('auth.login.errors.invalid_input');
+      if (isRpcError(err, 'UNAUTHORIZED') || getFieldErrors(err)) {
+        status.setError('auth.login.errors.invalid_input');
+      }
       return false;
     }
 

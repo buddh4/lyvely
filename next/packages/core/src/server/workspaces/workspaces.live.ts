@@ -2,7 +2,12 @@ import { ORPCError } from '@orpc/server';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { canSee, roleOfLevel, zId, type WorkspaceRole } from '@/shared';
-import { defineLiveEntity, defineLiveScope, type LiveChange, type LiveViewer } from '../live/live-entity';
+import {
+  defineLiveEntity,
+  defineLiveScope,
+  type LiveChange,
+  type LiveViewer,
+} from '../live/live-entity';
 import { getWorkspaceAccess, listMembershipAccess, toWorkspaceModel } from './workspaces.service';
 import { workspaces, type WorkspaceRow } from './workspaces.tables';
 
@@ -10,7 +15,11 @@ import { workspaces, type WorkspaceRow } from './workspaces.tables';
  * Whether a change may alter the viewer's access to a workspace: any of their memberships, as one in the workspace's
  * organization counts too, a follow of the workspace, or its visibility or organization.
  */
-export function affectsWorkspaceAccess(change: LiveChange, wid: string, viewer: LiveViewer): boolean {
+export function affectsWorkspaceAccess(
+  change: LiveChange,
+  wid: string,
+  viewer: LiveViewer
+): boolean {
   const rows = [change.previous, change.current];
   if (change.table === 'memberships') {
     return rows.some((row) => row?.uid === viewer.user?.id);
@@ -20,7 +29,10 @@ export function affectsWorkspaceAccess(change: LiveChange, wid: string, viewer: 
   }
   if (change.table === 'workspaces') {
     const { previous, current } = change;
-    return rows.some((row) => row?.id === wid) && (previous?.visibility !== current?.visibility || previous?.oid !== current?.oid);
+    return (
+      rows.some((row) => row?.id === wid) &&
+      (previous?.visibility !== current?.visibility || previous?.oid !== current?.oid)
+    );
   }
   return false;
 }
@@ -28,19 +40,25 @@ export function affectsWorkspaceAccess(change: LiveChange, wid: string, viewer: 
 /** Whether a change of group memberships concerns the viewer in the workspace `wid`, or in any if `wid` is unset. */
 function affectsViewerGroups(change: LiveChange, viewer: LiveViewer, wid?: string): boolean {
   if (change.table !== 'member_group_members') return false;
-  return [change.previous, change.current].some((row) => row?.uid === viewer.user?.id && (!wid || row?.wid === wid));
+  return [change.previous, change.current].some(
+    (row) => row?.uid === viewer.user?.id && (!wid || row?.wid === wid)
+  );
 }
 
 /** Access to one workspace, as a scope of the workspace itself or of rows belonging to it. */
 export const workspaceAccessScope = {
   params: z.object({ wid: zId }),
-  async authorize({ db, user, platform }: LiveViewer, { wid }: { wid: string }): Promise<WorkspaceRole | null> {
+  async authorize(
+    { db, user, platform }: LiveViewer,
+    { wid }: { wid: string }
+  ): Promise<WorkspaceRole | null> {
     return (await getWorkspaceAccess(db, wid, user, platform.config.visitors))?.role ?? null;
   },
   partition: ({ wid }: { wid: string }) => wid,
   revalidate: {
     tables: ['memberships', 'follows', 'workspaces'],
-    when: (change: LiveChange, { wid }: { wid: string }, viewer: LiveViewer) => affectsWorkspaceAccess(change, wid, viewer),
+    when: (change: LiveChange, { wid }: { wid: string }, viewer: LiveViewer) =>
+      affectsWorkspaceAccess(change, wid, viewer),
   },
 };
 
@@ -86,7 +104,8 @@ export const workspacesLive = defineLiveEntity({
       where: ({ wid }) => eq(workspaces.id, wid),
       matches: (values, { wid }, access) =>
         values.id === wid && canSee(access.role, roleOfLevel(values.visibility as number)),
-      toModel: (row: WorkspaceRow, access, viewer) => toWorkspaceModel(viewer.platform, row, access.role, access.groupIds),
+      toModel: (row: WorkspaceRow, access, viewer) =>
+        toWorkspaceModel(viewer.platform, row, access.role, access.groupIds),
     }),
   },
 });

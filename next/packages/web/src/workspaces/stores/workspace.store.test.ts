@@ -6,7 +6,7 @@ import { useWorkspaceStore } from './workspace.store';
 const workspace = { id: 'w', handle: 'team', name: 'Team' };
 const byHandle = vi.fn(async () => workspace);
 const subscribe = vi.fn(() => ({
-  entities: ref<typeof workspace[]>([]),
+  entities: ref<(typeof workspace)[]>([]),
   error: ref<{ code: string }>(),
   unsubscribe: vi.fn(),
 }));

@@ -1,6 +1,11 @@
 import { useWorkspaceStore } from '../stores';
 import { workspacePathRoute } from '../routes/workspace-route.helper';
-import { NavigationGuardNext, RouteLocation, type RouteLocationNormalizedLoaded, type Router } from 'vue-router';
+import {
+  NavigationGuardNext,
+  RouteLocation,
+  type RouteLocationNormalizedLoaded,
+  type Router,
+} from 'vue-router';
 import { watch } from 'vue';
 import { hasRole } from '@lyvely/core/shared';
 import { PATH_LOGOUT } from '../../auth';
@@ -10,11 +15,17 @@ import { useWorkspaceFeatures } from '../composables';
 import { isRpcError } from '../../core';
 
 /** Which requirement of a route's `role`, `permission` and `feature` meta the active workspace doesn't meet. */
-export function missingRequirement(route: RouteLocation): 'role' | 'permission' | 'feature' | undefined {
+export function missingRequirement(
+  route: RouteLocation
+): 'role' | 'permission' | 'feature' | undefined {
   const store = useWorkspaceStore();
   if (!isNil(route.meta.role) && !hasRole(store.workspace!.role, route.meta.role)) return 'role';
-  if (!isNil(route.meta.permission) && !store.hasPermission(route.meta.permission)) return 'permission';
-  if (!isNil(route.meta.feature) && !useWorkspaceFeatures(route.meta.feature).isEnabled.value) return 'feature';
+  if (!isNil(route.meta.permission) && !store.hasPermission(route.meta.permission)) {
+    return 'permission';
+  }
+  if (!isNil(route.meta.feature) && !useWorkspaceFeatures(route.meta.feature).isEnabled.value) {
+    return 'feature';
+  }
   return undefined;
 }
 
@@ -31,11 +42,21 @@ export function watchWorkspaceAccess(router: Router) {
       const route: RouteLocationNormalizedLoaded = router.currentRoute.value;
       if (route.meta.isPublic || !store.workspace) return;
       if (store.accessLost) {
-        const target = store.accessLost === 'UNAUTHORIZED' ? PATH_LOGOUT : store.accessLost === 'FORBIDDEN' ? PATH_403 : PATH_404;
+        const target =
+          store.accessLost === 'UNAUTHORIZED'
+            ? PATH_LOGOUT
+            : store.accessLost === 'FORBIDDEN'
+              ? PATH_403
+              : PATH_404;
         store.reset();
         void router.replace(target);
       } else if (missingRequirement(route)) {
-        void router.replace({ path: route.path, query: route.query, hash: route.hash, force: true });
+        void router.replace({
+          path: route.path,
+          query: route.query,
+          hash: route.hash,
+          force: true,
+        });
       }
     }
   );

@@ -13,7 +13,12 @@ beforeAll(async () => {
       modules: {
         legal: {
           sections: {
-            imprint: { label: 'Imprint', version: '1', content: '# Imprint', locales: { de: { label: 'Impressum', version: '1', content: '# Impressum' } } },
+            imprint: {
+              label: 'Imprint',
+              version: '1',
+              content: '# Imprint',
+              locales: { de: { label: 'Impressum', version: '1', content: '# Impressum' } },
+            },
             privacy: { label: 'Privacy', version: '2', url: 'https://example.com/privacy' },
           },
         },
@@ -23,7 +28,9 @@ beforeAll(async () => {
   }).start({ port: 0 });
   rpc = createClient(`http://127.0.0.1:${app.address.port}`).rpc;
 });
-afterAll(async () => { await app?.stop(); });
+afterAll(async () => {
+  await app?.stop();
+});
 
 it('lists the configured pages with the powered-by link, in the requested language', async () => {
   const sections = await rpc.legal.sections({ locale: 'de-at' });
@@ -35,12 +42,20 @@ it('lists the configured pages with the powered-by link, in the requested langua
 });
 
 it('returns the content of a page and fails for unknown ones', async () => {
-  expect(await rpc.legal.details({ id: 'imprint' })).toMatchObject({ label: 'Imprint', content: '# Imprint', format: 'markdown' });
+  expect(await rpc.legal.details({ id: 'imprint' })).toMatchObject({
+    label: 'Imprint',
+    content: '# Imprint',
+    format: 'markdown',
+  });
   await expect(rpc.legal.details({ id: 'terms' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
 });
 
 it('rejects invalid configuration on start', async () => {
   const start = async () =>
-    createApp({ env: { NODE_ENV: 'test' }, config: { modules: { legal: { sections: { x: { label: 'X' } } } } }, database: await createTestDatabase() });
+    createApp({
+      env: { NODE_ENV: 'test' },
+      config: { modules: { legal: { sections: { x: { label: 'X' } } } } },
+      database: await createTestDatabase(),
+    });
   await expect(start()).rejects.toThrow('modules.legal');
 });

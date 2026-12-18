@@ -41,7 +41,10 @@ useLiveEntities(
     if (!charts.value || change.type === 'resync') return;
     const id = change.type === 'remove' ? change.id : change.model.id;
     const rest = charts.value.filter((chart) => chart.id !== id);
-    charts.value = change.type === 'upsert' ? [structuredClone(toRaw(change.model)) as ChartModel, ...rest] : rest;
+    charts.value =
+      change.type === 'upsert'
+        ? [structuredClone(toRaw(change.model)) as ChartModel, ...rest]
+        : rest;
   }
 );
 
@@ -57,11 +60,16 @@ const createChart = () => {
       <chart-card v-for="chart in visibleCharts" :key="chart.id" :model="chart" />
       <div
         v-if="!visibleCharts.length"
-        :class="['flex flex-col items-center justify-center rounded border border-divide p-8', { 'cursor-pointer': canCreate }]"
+        :class="[
+          'flex flex-col items-center justify-center rounded border border-divide p-8',
+          { 'cursor-pointer': canCreate },
+        ]"
         :role="canCreate ? 'button' : ''"
         @click="createChart">
         <ly-icon name="statistics" class="w-20 text-gray-300 dark:text-gray-500" />
-        <span class="font-semibold">{{ t(canCreate ? 'analytics.messages.empty-create' : 'analytics.messages.empty') }}</span>
+        <span class="font-semibold">{{
+          t(canCreate ? 'analytics.messages.empty-create' : 'analytics.messages.empty')
+        }}</span>
       </div>
     </div>
     <ly-floating-add-button v-if="canCreate" @click="createChart" />

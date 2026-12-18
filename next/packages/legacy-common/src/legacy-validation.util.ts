@@ -42,4 +42,3 @@ export function getValidationFields<T>(model: T) {
   );
   return new Set(validationMetas?.map((meta) => meta.propertyName) || []);
 }
-

@@ -60,7 +60,13 @@ function setInputType(inputType: DataPointInputType) {
       </template>
 
       <div v-if="score" class="flex flex-col gap-2">
-        <ly-number-field property="score" label="time-series.fields.score" :mb="0" :steps="1" :max="100" :min="-100" />
+        <ly-number-field
+          property="score"
+          label="time-series.fields.score"
+          :mb="0"
+          :steps="1"
+          :max="100"
+          :min="-100" />
         <div
           v-if="modelValue.valueType === 'timer'"
           class="flex h-full gap-2 rounded border border-divide bg-highlight p-2 text-xs text-dimmed">

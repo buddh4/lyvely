@@ -41,7 +41,8 @@ export default () => {
         id: 'content-edit',
         moduleId: CONTENT_MODULE_ID,
         click: () => useContentEditStore().editContent(content),
-        condition: canWriteContent(content) && !!getContentTypeOptions(content.type)?.interfaces?.upsert,
+        condition:
+          canWriteContent(content) && !!getContentTypeOptions(content.type)?.interfaces?.upsert,
         sortOrder: 1000,
         icon: 'edit',
         text: 'common.edit',

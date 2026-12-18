@@ -28,10 +28,10 @@ export const pollsModule = defineModule({
 
 A procedure starts with one of the following base procedures from `@lyvely/core/server`:
 
-| Procedure          | Description                                                                                            |
-|--------------------|--------------------------------------------------------------------------------------------------------|
-| `publicProcedure`  | Callable by anyone. `context.user` is `null` for visitors.                                             |
-| `authedProcedure`  | Requires a signed-in user and fails with `UNAUTHORIZED` otherwise.                                     |
+| Procedure          | Description                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `publicProcedure`  | Callable by anyone. `context.user` is `null` for visitors.                                                    |
+| `authedProcedure`  | Requires a signed-in user and fails with `UNAUTHORIZED` otherwise.                                            |
 | `contentProcedure` | Takes `wid` and `cid` and loads the content of a content type, see [Content Procedures](#content-procedures). |
 
 Add the input schema with `.input(...)`, middleware with `.use(...)` and the handler with `.handler(...)`. Middleware
@@ -53,14 +53,14 @@ const exportPolls = authedProcedure
 
 The handler receives the validated `input` and the `context`, which contains:
 
-| Property       | Description                                                                         |
-|----------------|-------------------------------------------------------------------------------------|
-| `db`           | The database, see [Database](database.md).                                          |
-| `platform`     | Registries and services shared by all modules, such as events, mail and storage.    |
-| `user`         | The signed-in user, or `null` for visitors.                                         |
-| `workspace`    | The workspace, after `requireWorkspace`.                                            |
-| `role`         | The role of the user in the workspace, after `requireWorkspace`.                    |
-| `content`      | The content, after `requireContent` or in a `contentProcedure`.                     |
+| Property    | Description                                                                      |
+| ----------- | -------------------------------------------------------------------------------- |
+| `db`        | The database, see [Database](database.md).                                       |
+| `platform`  | Registries and services shared by all modules, such as events, mail and storage. |
+| `user`      | The signed-in user, or `null` for visitors.                                      |
+| `workspace` | The workspace, after `requireWorkspace`.                                         |
+| `role`      | The role of the user in the workspace, after `requireWorkspace`.                 |
+| `content`   | The content, after `requireContent` or in a `contentProcedure`.                  |
 
 Access checks such as `requireWorkspace`, `requirePermission`, `requireFeature` and `requirePolicy` are described in
 [Access Control](access.md). Handlers should only shape the response and leave queries to

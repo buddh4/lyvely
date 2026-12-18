@@ -5,10 +5,16 @@ import { createApp } from '../src/lyvely';
 import { signUp } from './helpers';
 
 const apps: Awaited<ReturnType<ReturnType<typeof createApp>['start']>>[] = [];
-afterAll(async () => { await Promise.all(apps.map((app) => app.stop())); });
+afterAll(async () => {
+  await Promise.all(apps.map((app) => app.stop()));
+});
 
 async function start(config: LyvelyConfig = {}) {
-  const app = await createApp({ env: { NODE_ENV: 'test' }, config, database: await createTestDatabase() }).start({ port: 0 });
+  const app = await createApp({
+    env: { NODE_ENV: 'test' },
+    config,
+    database: await createTestDatabase(),
+  }).start({ port: 0 });
   apps.push(app);
   return { app, baseUrl: `http://127.0.0.1:${app.address.port}` };
 }
@@ -26,10 +32,14 @@ it('applies configured feature defaults, and hides features workspaces may not s
   const { features } = await alice.rpc.workspaces.settings({ wid });
   expect(features.some(({ id }) => id === 'tasks')).toBe(false);
   expect(features.some(({ id }) => id === 'journals')).toBe(true);
-  await expect(alice.rpc.workspaces.setFeature({ wid, feature: 'tasks', enabled: true })).rejects.toMatchObject({
+  await expect(
+    alice.rpc.workspaces.setFeature({ wid, feature: 'tasks', enabled: true })
+  ).rejects.toMatchObject({
     code: 'BAD_REQUEST',
   });
-  await expect(alice.rpc.tasks.create({ wid, data: { title: 'No tasks here' } } as never)).rejects.toMatchObject({
+  await expect(
+    alice.rpc.tasks.create({ wid, data: { title: 'No tasks here' } } as never)
+  ).rejects.toMatchObject({
     code: 'FORBIDDEN',
   });
 });
@@ -42,6 +52,10 @@ it('lists the enabled global features in the app config', async () => {
 
 it('fails to start with feature settings for unknown features', () => {
   expect(() =>
-    createApp({ env: { NODE_ENV: 'test' }, config: { features: { global: { enabled: ['tasks'] } } }, database: 'postgres://localhost/unused' })
+    createApp({
+      env: { NODE_ENV: 'test' },
+      config: { features: { global: { enabled: ['tasks'] } } },
+      database: 'postgres://localhost/unused',
+    })
   ).toThrow('features.global.enabled: "tasks" is not a global feature');
 });

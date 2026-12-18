@@ -37,11 +37,20 @@ export const MilestoneType = defineContentType({
   type: 'milestone',
   config: z.object({ interval: CalendarIntervalInput }) as z.ZodType<CalendarPlanConfig>,
   state: z.object({}),
-  create: z.object({ title, text, interval: CalendarIntervalInput.default(CalendarInterval.Unscheduled) }),
+  create: z.object({
+    title,
+    text,
+    interval: CalendarIntervalInput.default(CalendarInterval.Unscheduled),
+  }),
   update: z.object({ title, text, interval: CalendarIntervalInput }),
   permissions: { create: CreateMilestonePermission },
   feature: MilestonesFeature,
-  build: ({ title, text, interval }) => ({ title, text: text ?? null, config: { interval }, state: {} }),
+  build: ({ title, text, interval }) => ({
+    title,
+    text: text ?? null,
+    config: { interval },
+    state: {},
+  }),
   applyUpdate: (current, { title, text, interval }) => ({
     title,
     text: text ?? null,

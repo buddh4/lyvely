@@ -7,7 +7,9 @@ import { useCalendarPlanStore } from './calendar-plan.store';
 export function useCalendarPlanItem(model: CalendarPlanEntry) {
   const { isInFuture } = storeToRefs(useCalendarPlanStore());
 
-  const isDisabled = computed(() => !canWriteContent(model) || model.meta.archived || isInFuture.value);
+  const isDisabled = computed(
+    () => !canWriteContent(model) || model.meta.archived || isInFuture.value
+  );
 
   function getElement(): HTMLElement | null {
     return document.querySelector(`.calendar-plan-item[data-cid="${model.id}"]`);

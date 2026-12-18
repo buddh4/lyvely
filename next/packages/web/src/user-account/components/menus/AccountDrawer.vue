@@ -4,10 +4,7 @@ import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { isMaxViewSize, LyMenuEntry, useMenu } from '@lyvely/ui';
 import { UserAvatar } from '../../../users';
-import {
-  MENU_ACCOUNT_DRAWER,
-  STACK_ACCOUNT_DRAWER_FOOTER,
-} from '../../user-account.constants';
+import { MENU_ACCOUNT_DRAWER, STACK_ACCOUNT_DRAWER_FOOTER } from '../../user-account.constants';
 
 const accountStore = useUserAccountStore();
 

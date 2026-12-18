@@ -261,7 +261,6 @@ export class DailyPlan extends WeeklyPlan {
     return dateTime(date, locale).format(format);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   override getAccessibleTitle(
     date: Date,
     locale: string,

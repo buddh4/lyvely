@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { CalendarInterval } from '@lyvely/dates';
-import { setTimerTotal, timerTotal, UserStrategy, UserStrategyInput, type Timer } from '@lyvely/core/shared';
+import {
+  setTimerTotal,
+  timerTotal,
+  UserStrategy,
+  UserStrategyInput,
+  type Timer,
+} from '@lyvely/core/shared';
 import { CalendarIntervalInput, type CalendarPlanConfig } from '@lyvely/calendar-plan/shared';
 
 export const DataPointValueType = {
@@ -72,7 +78,9 @@ export type TimeSeriesSettings = z.output<z.ZodObject<typeof TimeSeriesSettingsS
 /** Orders `min <= optimal <= max`, filling in missing values the way v1 did. */
 function orderLimits(config: TimeSeriesConfig) {
   if (config.min !== undefined && config.max === undefined) config.max = config.min;
-  if (config.min !== undefined && config.max !== undefined && config.min > config.max) config.max = config.min;
+  if (config.min !== undefined && config.max !== undefined && config.min > config.max) {
+    config.max = config.min;
+  }
   if (config.optimal !== undefined && config.max !== undefined && config.optimal > config.max) {
     config.optimal = config.max;
   }
@@ -88,21 +96,30 @@ function orderLimits(config: TimeSeriesConfig) {
 export function normalizeTimeSeriesConfig(settings: TimeSeriesSettings): TimeSeriesConfig {
   const { interval, userStrategy, valueType } = settings;
   const inputTypes = INPUT_TYPES[valueType];
-  const inputType = settings.inputType && inputTypes.includes(settings.inputType) ? settings.inputType : inputTypes[0]!;
+  const inputType =
+    settings.inputType && inputTypes.includes(settings.inputType)
+      ? settings.inputType
+      : inputTypes[0]!;
   const config: TimeSeriesConfig = { interval, userStrategy, valueType, inputType };
 
   if (valueType === 'number' || valueType === 'timer') {
     const cap = (value?: number) =>
-      value !== undefined && valueType === 'number' && inputType === 'checkbox' ? Math.min(MAX_CHECKBOXES, value) : value;
+      value !== undefined && valueType === 'number' && inputType === 'checkbox'
+        ? Math.min(MAX_CHECKBOXES, value)
+        : value;
     const raise = (value?: number) =>
-      value !== undefined && valueType === 'timer' && value > 0 && value < 1000 ? TIMER_MIN_LIMIT : value;
+      value !== undefined && valueType === 'timer' && value > 0 && value < 1000
+        ? TIMER_MIN_LIMIT
+        : value;
     config.min = raise(cap(settings.min ?? undefined));
     config.max = raise(cap(settings.max ?? undefined));
     config.optimal = raise(cap(settings.optimal ?? undefined));
     orderLimits(config);
     if (config.max === undefined && inputType === 'checkbox') config.max = 1;
     if (config.max === undefined && inputType === 'range') config.max = 10;
-    for (const key of ['min', 'max', 'optimal'] as const) if (config[key] === undefined) delete config[key];
+    for (const key of ['min', 'max', 'optimal'] as const) {
+      if (config[key] === undefined) delete config[key];
+    }
   }
 
   if (valueType === 'selection') {
@@ -132,7 +149,10 @@ export const DataPointValueInput = z.union([
   z.number(),
   z.string().max(10_000),
   z.object({ ms: z.number().int().min(0) }),
-  z.object({ selection: z.array(z.string().max(250)).max(50), otherValue: z.string().max(250).optional() }),
+  z.object({
+    selection: z.array(z.string().max(250)).max(50),
+    otherValue: z.string().max(250).optional(),
+  }),
 ]);
 export type DataPointValueInput = z.infer<typeof DataPointValueInput>;
 
@@ -163,7 +183,9 @@ export function prepareDataPointValue(
 
   switch (config.valueType) {
     case 'number':
-      return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? clamp(value) : undefined;
+      return typeof value === 'number' && Number.isInteger(value) && value >= 0
+        ? clamp(value)
+        : undefined;
     case 'text': {
       const text = typeof value === 'string' ? value.trim() : '';
       return text.length ? text : undefined;

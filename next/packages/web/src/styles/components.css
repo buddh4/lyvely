@@ -23,11 +23,11 @@
 }
 
 .dark .introjs-tooltip {
-    @apply bg-body border border-divide
+  @apply border border-divide bg-body;
 }
 
 .dark .introjs-arrow {
-    @apply border-b-divide
+  @apply border-b-divide;
 }
 
 /* Size < Small */

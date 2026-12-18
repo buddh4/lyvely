@@ -16,7 +16,8 @@ watch(() => useWorkspaceStore().revision, featureStore.load);
 const selectedMainFeature = ref<string>();
 const displayFeatures = computed(() =>
   allFeatures.value.filter(
-    ({ dependencies }) => !dependencies.length || dependencies.includes(selectedMainFeature.value ?? '')
+    ({ dependencies }) =>
+      !dependencies.length || dependencies.includes(selectedMainFeature.value ?? '')
   )
 );
 

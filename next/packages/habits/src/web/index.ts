@@ -13,7 +13,13 @@ import { CalendarInterval } from '@lyvely/dates';
 import { UserStrategy } from '@lyvely/core/shared';
 import { timeSeriesModule } from '@lyvely/time-series/web';
 import { registerChartSeriesType } from '@lyvely/analytics/web';
-import { HABITS_MODULE_ID, HabitsFeature, HabitType, HABIT_VALUE_SERIES, type HabitModel } from '../shared';
+import {
+  HABITS_MODULE_ID,
+  HabitsFeature,
+  HabitType,
+  HABIT_VALUE_SERIES,
+  type HabitModel,
+} from '../shared';
 
 export const ROUTE_HABITS_HOME_NAME = 'Habits';
 export * from './habits.store';

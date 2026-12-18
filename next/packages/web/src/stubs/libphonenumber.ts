@@ -6,4 +6,4 @@ export const PhoneNumberUtil = {
   getInstance() {
     return null;
   },
-}
+};

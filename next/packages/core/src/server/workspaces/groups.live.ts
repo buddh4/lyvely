@@ -11,7 +11,8 @@ const groupsScope = {
     const role = await workspaceAccessScope.authorize(viewer, params);
     return role && hasRole(role, 'guest') ? role : null;
   },
-  matches: (values: Readonly<Record<string, unknown>>, { wid }: { wid: string }) => values.wid === wid,
+  matches: (values: Readonly<Record<string, unknown>>, { wid }: { wid: string }) =>
+    values.wid === wid,
 };
 
 export const memberGroupsLive = defineLiveEntity({
@@ -34,6 +35,9 @@ export const memberGroupMembersLive = defineLiveEntity({
   toModel: (row) => ({ id: row.id, wid: row.wid, groupId: row.groupId, uid: row.uid }),
   scopes: {
     /** The group members of one workspace. */
-    workspace: defineLiveScope({ ...groupsScope, where: ({ wid }) => eq(memberGroupMembers.wid, wid) }),
+    workspace: defineLiveScope({
+      ...groupsScope,
+      where: ({ wid }) => eq(memberGroupMembers.wid, wid),
+    }),
   },
 });

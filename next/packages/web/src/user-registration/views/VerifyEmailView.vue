@@ -27,7 +27,10 @@ onUnmounted(verifyEmailStore.reset);
 <template>
   <ly-centered-panel title="user-registration.verify_email.title">
     <template #body>
-      <otp-input v-model="model.code" :has-error="!!validator.getError('code') || !!errorMsg" :subject="email" />
+      <otp-input
+        v-model="model.code"
+        :has-error="!!validator.getError('code') || !!errorMsg"
+        :subject="email" />
       <ly-alert type="danger" :text="errorMsg" />
     </template>
 

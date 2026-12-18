@@ -1,6 +1,11 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
-import { ContentEditModalEmits, TagPicker, useContentUpsertModal, type ICreateContentInitOptions } from '@lyvely/web';
+import {
+  ContentEditModalEmits,
+  TagPicker,
+  useContentUpsertModal,
+  type ICreateContentInitOptions,
+} from '@lyvely/web';
 import { isTouchScreen, LyFormModel, LyModal, LyTextarea, LyTextField } from '@lyvely/ui';
 import type { ChartModel, ChartType } from '../../shared';
 import ChartSeriesEditor from './ChartSeriesEditor.vue';
@@ -15,14 +20,22 @@ export interface IProps {
 const props = defineProps<IProps>();
 const emit = defineEmits(ContentEditModalEmits);
 
-const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<typeof ChartType>(props, emit);
-const modalTitle = computed(() => (isCreate.value ? 'analytics.create.title' : 'analytics.edit.title'));
+const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<
+  typeof ChartType
+>(props, emit);
+const modalTitle = computed(() =>
+  isCreate.value ? 'analytics.create.title' : 'analytics.edit.title'
+);
 </script>
 
 <template>
   <ly-modal v-model="showModal" :title="modalTitle" @submit="submit" @cancel="$emit('cancel')">
     <template #preHeader><slot name="navigation"></slot></template>
-    <ly-form-model v-model="model" :validator="validator" :status="status" label-key="common.fields">
+    <ly-form-model
+      v-model="model"
+      :validator="validator"
+      :status="status"
+      label-key="common.fields">
       <fieldset>
         <ly-text-field
           property="title"

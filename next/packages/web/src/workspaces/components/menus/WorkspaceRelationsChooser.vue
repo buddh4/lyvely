@@ -20,7 +20,8 @@ function filterWorkspace(workspace: Workspace) {
   if (search.value?.length) {
     const searchValue = search.value.toLowerCase();
     return (
-      workspace.name.toLowerCase().includes(searchValue) || !!workspace.description?.toLowerCase().includes(searchValue)
+      workspace.name.toLowerCase().includes(searchValue) ||
+      !!workspace.description?.toLowerCase().includes(searchValue)
     );
   }
   return true;

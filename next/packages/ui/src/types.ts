@@ -14,17 +14,7 @@ export enum Color {
 export type ComponentRegistration<Props = any> = Component<Props> | Lazy<Component<Props>>;
 
 export type TextSize =
-  | 'xs'
-  | 'sm'
-  | 'base'
-  | 'lg'
-  | 'xl'
-  | '2xl'
-  | '3xl'
-  | '4xl'
-  | '5xl'
-  | '6xl'
-  | '7xl';
+  'xs' | 'sm' | 'base' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl' | '7xl';
 
 const textSizeClassMap = {
   ['xs']: 'text-xs',

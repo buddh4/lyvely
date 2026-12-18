@@ -17,7 +17,8 @@ const liveWorkspaces = useLiveWorkspaces();
 // The live model follows score changes; visitors aren't members, so they see the score the workspace loaded with.
 const score = computed(
   () =>
-    liveWorkspaces.value.find((workspace) => workspace.id === workspaceStore.workspace?.id)?.score ??
+    liveWorkspaces.value.find((workspace) => workspace.id === workspaceStore.workspace?.id)
+      ?.score ??
     workspaceStore.workspace?.score ??
     0
 );

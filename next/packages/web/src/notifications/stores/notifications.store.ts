@@ -78,7 +78,6 @@ export const useNotificationStore = defineStore('notifications', () => {
 
   const notifications = ref<IWebNotification[]>([]);
 
-
   return {
     stream,
     showNotificationDrawer,

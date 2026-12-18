@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { defineContentType, defineFeature, definePermission, type ModelOf } from '@lyvely/core/shared';
+import {
+  defineContentType,
+  defineFeature,
+  definePermission,
+  type ModelOf,
+} from '@lyvely/core/shared';
 import {
   DataPointValueType,
   normalizeTimeSeriesConfig,
@@ -42,7 +47,9 @@ const HabitInput = z.object({
   text: z.string().trim().max(2500).optional(),
   score: z.number().int().min(-100).max(100).default(1),
   ...TimeSeriesSettingsShape,
-  valueType: z.enum([DataPointValueType.Number, DataPointValueType.Timer]).default(DataPointValueType.Number),
+  valueType: z
+    .enum([DataPointValueType.Number, DataPointValueType.Timer])
+    .default(DataPointValueType.Number),
 });
 
 const toParts = ({ title, text, score, ...settings }: z.output<typeof HabitInput>) => ({

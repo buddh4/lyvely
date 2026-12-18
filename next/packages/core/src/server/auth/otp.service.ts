@@ -32,7 +32,12 @@ function createNumericCode() {
 }
 
 /** Creates a code, or returns `code: null` if one was issued moments ago. */
-export async function issueOtp(db: Db, uid: string, purpose: OtpPurpose, createCode = createNumericCode) {
+export async function issueOtp(
+  db: Db,
+  uid: string,
+  purpose: OtpPurpose,
+  createCode = createNumericCode
+) {
   const [current] = await db
     .select()
     .from(userOtps)
@@ -71,8 +76,12 @@ export async function consumeOtp(
     .set({ attempts: sql`${userOtps.attempts} + 1` })
     .where(where)
     .returning();
-  if (!otp || otp.attempts > OTP_MAX_ATTEMPTS || otp.expiresAt < new Date()) return fail('invalid_code');
-  if (!timingSafeEqual(Buffer.from(otp.codeHash, 'hex'), hashCode(uid, code))) return fail('invalid_code');
+  if (!otp || otp.attempts > OTP_MAX_ATTEMPTS || otp.expiresAt < new Date()) {
+    return fail('invalid_code');
+  }
+  if (!timingSafeEqual(Buffer.from(otp.codeHash, 'hex'), hashCode(uid, code))) {
+    return fail('invalid_code');
+  }
 
   await db.delete(userOtps).where(where);
   return ok(undefined);

@@ -2,7 +2,13 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { Db, LyvelyPlatform, SessionUser, WorkspaceRow } from '@lyvely/core/server';
 import type { WorkspaceRole } from '@lyvely/core/shared';
-import { isDailyRange, type ChartBucket, type ChartRange, type ChartSeriesConfig, type ChartSeriesData } from '../shared';
+import {
+  isDailyRange,
+  type ChartBucket,
+  type ChartRange,
+  type ChartSeriesConfig,
+  type ChartSeriesData,
+} from '../shared';
 
 /** What a series loader may read: the viewer, their workspace and the chart's buckets. */
 export interface ChartSeriesContext {
@@ -22,12 +28,19 @@ export interface ChartSeriesContext {
  * Loads the data of a series config: usually one line or bar, or several, e.g. one per user. Throw to show the
  * series as failed; the other series still load.
  */
-export type ChartSeriesLoader = (series: ChartSeriesConfig, context: ChartSeriesContext) => Promise<ChartSeriesData[]>;
+export type ChartSeriesLoader = (
+  series: ChartSeriesConfig,
+  context: ChartSeriesContext
+) => Promise<ChartSeriesData[]>;
 
 const loaders = new WeakMap<LyvelyPlatform, Map<string, ChartSeriesLoader>>();
 
 /** Lets a module provide a series type, e.g. habits their values, in its `setup`. */
-export function registerChartSeries(platform: LyvelyPlatform, type: string, loader: ChartSeriesLoader) {
+export function registerChartSeries(
+  platform: LyvelyPlatform,
+  type: string,
+  loader: ChartSeriesLoader
+) {
   if (!loaders.has(platform)) loaders.set(platform, new Map());
   loaders.get(platform)!.set(type, loader);
 }
@@ -39,7 +52,9 @@ export async function loadChartSeries(
 ): Promise<ChartSeriesData[]> {
   const results = await Promise.all(
     series.map(async (config): Promise<ChartSeriesData[]> => {
-      const failed = (error: string) => [{ sid: config.id, name: config.name, chartType: config.chartType, values: {}, error }];
+      const failed = (error: string) => [
+        { sid: config.id, name: config.name, chartType: config.chartType, values: {}, error },
+      ];
       const loader = loaders.get(context.platform)?.get(config.type);
       if (!loader) return failed('unknown_series');
       try {
@@ -60,6 +75,8 @@ export function chartBucket(column: AnyPgColumn, range: ChartRange): SQL<string>
 }
 
 /** Values by bucket from aggregated rows; Postgres returns sums as strings. */
-export function toChartValues(rows: { bucket: string; value: number | string | null }[]): Record<ChartBucket, number> {
+export function toChartValues(
+  rows: { bucket: string; value: number | string | null }[]
+): Record<ChartBucket, number> {
   return Object.fromEntries(rows.map(({ bucket, value }) => [bucket, Number(value ?? 0)]));
 }

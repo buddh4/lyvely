@@ -44,7 +44,13 @@ export async function findAccount(db: Db, uid: string): Promise<AccountModel | u
 export async function updateAccount(
   db: Db,
   uid: string,
-  input: { displayName?: string; description?: string | null; locale?: string; timezone?: string; calendar?: CalendarPreferences }
+  input: {
+    displayName?: string;
+    description?: string | null;
+    locale?: string;
+    timezone?: string;
+    calendar?: CalendarPreferences;
+  }
 ): Promise<AccountModel | undefined> {
   const [user] = await db
     .update(users)
@@ -54,7 +60,9 @@ export async function updateAccount(
       ...(input.locale ? { locale: input.locale } : {}),
       ...(input.timezone ? { timezone: input.timezone } : {}),
       ...(input.calendar
-        ? { settings: sql`jsonb_set(${users.settings}, '{calendar}', coalesce(${users.settings} -> 'calendar', '{}'::jsonb) || ${JSON.stringify(input.calendar)}::jsonb)` }
+        ? {
+            settings: sql`jsonb_set(${users.settings}, '{calendar}', coalesce(${users.settings} -> 'calendar', '{}'::jsonb) || ${JSON.stringify(input.calendar)}::jsonb)`,
+          }
         : {}),
     })
     .where(eq(users.id, uid))
@@ -68,7 +76,12 @@ export async function promoteAdmins(db: Db, emails: readonly string[]): Promise<
   await db
     .update(users)
     .set({ role: 'admin' })
-    .where(inArray(users.email, emails.map((email) => email.toLowerCase())));
+    .where(
+      inArray(
+        users.email,
+        emails.map((email) => email.toLowerCase())
+      )
+    );
 }
 
 /** A user as admins see it in the user list. */
@@ -85,7 +98,10 @@ export function toUserAdminModel(user: UserRow) {
 }
 
 /** Users by registration date, optionally only those whose email or name contains `query`. */
-export async function listUsers(db: Db, options: { query?: string; limit: number; offset: number }) {
+export async function listUsers(
+  db: Db,
+  options: { query?: string; limit: number; offset: number }
+) {
   const pattern = options.query && `%${options.query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   const rows = await db
     .select()
@@ -108,19 +124,28 @@ export async function changeUser(
   actor: { id: string; role: UserGlobalRole },
   uid: string,
   change: { role?: UserGlobalRole; disabled?: boolean }
-): Promise<Result<{ user: ReturnType<typeof toUserAdminModel>; revokedSessionIds: string[] }, UserChangeFailure>> {
+): Promise<
+  Result<
+    { user: ReturnType<typeof toUserAdminModel>; revokedSessionIds: string[] },
+    UserChangeFailure
+  >
+> {
   if (uid === actor.id) return fail('self');
   return db.transaction(async (tx) => {
     const [user] = await tx.select().from(users).where(eq(users.id, uid)).for('update');
     if (!user) return fail('not_found');
     if (!hasPermissionRole('global', actor.role, user.role)) return fail('forbidden');
-    if (change.role && !hasPermissionRole('global', actor.role, change.role)) return fail('forbidden');
+    if (change.role && !hasPermissionRole('global', actor.role, change.role)) {
+      return fail('forbidden');
+    }
 
     const [updated] = await tx
       .update(users)
       .set({
         ...(change.role ? { role: change.role } : {}),
-        ...(change.disabled === undefined ? {} : { disabledAt: change.disabled ? (user.disabledAt ?? new Date()) : null }),
+        ...(change.disabled === undefined
+          ? {}
+          : { disabledAt: change.disabled ? (user.disabledAt ?? new Date()) : null }),
       })
       .where(eq(users.id, uid))
       .returning();

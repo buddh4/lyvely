@@ -21,7 +21,9 @@ describe('resolveConfig', () => {
 
   it('prints mails outside of production and needs a transport in production', () => {
     expect(resolveConfig({}, {}).mail.url).toBe('console');
-    expect(resolveConfig({ auth: { jwtSecret } }, { NODE_ENV: 'production' }).mail.url).toBeUndefined();
+    expect(
+      resolveConfig({ auth: { jwtSecret } }, { NODE_ENV: 'production' }).mail.url
+    ).toBeUndefined();
     const env = { NODE_ENV: 'production', LYVELY_SMTP_URL: 'smtp://mail.test' };
     expect(resolveConfig({ auth: { jwtSecret } }, env).mail.url).toBe('smtp://mail.test');
   });
@@ -57,12 +59,17 @@ describe('resolveConfig', () => {
   });
 
   it('replaces lists instead of combining them', () => {
-    const config = resolveConfig({ allowedOrigins: ['https://only.test'] }, { LYVELY_ALLOWED_ORIGINS: 'https://a.test,https://b.test' });
+    const config = resolveConfig(
+      { allowedOrigins: ['https://only.test'] },
+      { LYVELY_ALLOWED_ORIGINS: 'https://a.test,https://b.test' }
+    );
     expect(config.allowedOrigins).toEqual(['https://only.test']);
   });
 
   it('rejects invalid environment values', () => {
-    expect(() => resolveConfig({}, { LYVELY_REGISTRATION_MODE: 'open' })).toThrow('registrationMode');
+    expect(() => resolveConfig({}, { LYVELY_REGISTRATION_MODE: 'open' })).toThrow(
+      'registrationMode'
+    );
   });
 
   it('reads http and log settings from the environment', () => {
@@ -70,13 +77,17 @@ describe('resolveConfig', () => {
     expect(resolveConfig({}, { LYVELY_TRUST_PROXY: 'true' }).http.trustProxy).toBe(true);
     expect(() => resolveConfig({}, { LYVELY_TRUST_PROXY: 'yes' })).toThrow('trustProxy');
     expect(resolveConfig({}, { LYVELY_LOG_LEVEL: 'warn' }).log.level).toBe('warn');
-    expect(resolveConfig({}, { LYVELY_TLS_CERT: 'c.pem', LYVELY_TLS_KEY: 'k.pem' }).http.tls).toEqual({ cert: 'c.pem', key: 'k.pem' });
+    expect(
+      resolveConfig({}, { LYVELY_TLS_CERT: 'c.pem', LYVELY_TLS_KEY: 'k.pem' }).http.tls
+    ).toEqual({ cert: 'c.pem', key: 'k.pem' });
   });
 
   it('logs nothing in tests and sends HSTS only in production', () => {
     expect(resolveConfig({}, { NODE_ENV: 'test' }).log).toEqual({ level: 'silent', pretty: false });
     expect(resolveConfig({}, {}).log).toEqual({ level: 'debug', pretty: true });
     expect(resolveConfig({}, {}).http.hsts.maxAge).toBe(0);
-    expect(resolveConfig({ auth: { jwtSecret } }, { NODE_ENV: 'production' }).http.hsts.maxAge).toBe(15_552_000);
+    expect(
+      resolveConfig({ auth: { jwtSecret } }, { NODE_ENV: 'production' }).http.hsts.maxAge
+    ).toBe(15_552_000);
   });
 });

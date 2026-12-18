@@ -7,7 +7,9 @@ export const sessions = pgTable(
   'sessions',
   {
     ...baseColumns(),
-    uid: uuid('uid').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    uid: uuid('uid')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
     tokenHash: text('token_hash').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   },

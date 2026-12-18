@@ -6,7 +6,9 @@ import { resolvePid, v2 } from '../../bridge/v2.bridge';
 import { toTagModel } from '../../bridge/v2.mappers';
 
 /** Tags of the active workspace. v2 has no `includeOnFilter`. */
-export class ProfileTagsClient implements IEditModelClient<UpdateTagModel, TagModel>, IProfileTagsClient {
+export class ProfileTagsClient
+  implements IEditModelClient<UpdateTagModel, TagModel>, IProfileTagsClient
+{
   async list(): Promise<TagModel[]> {
     return (await v2().core.tags.list({ wid: resolvePid() })).map(toTagModel);
   }
@@ -16,7 +18,9 @@ export class ProfileTagsClient implements IEditModelClient<UpdateTagModel, TagMo
   }
 
   async update(id: string, { name, color, description }: UpdateTagModel): Promise<TagModel> {
-    return toTagModel(await v2().core.tags.update({ wid: resolvePid(), id, name, color, description }));
+    return toTagModel(
+      await v2().core.tags.update({ wid: resolvePid(), id, name, color, description })
+    );
   }
 
   async archive(id: string) {

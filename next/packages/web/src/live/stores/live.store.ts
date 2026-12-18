@@ -32,7 +32,13 @@ export const useLiveStore = defineStore('live', () => {
   });
 
   // The socket authenticates once, on connect.
-  watch(() => [authStore.user?.id, authStore.visitorId], () => { void reconnect(); }, { flush: 'sync' });
+  watch(
+    () => [authStore.user?.id, authStore.visitorId],
+    () => {
+      void reconnect();
+    },
+    { flush: 'sync' }
+  );
 
   onScopeDispose(() => {
     for (const controller of workspaceSubscriptions.values()) {
@@ -55,19 +61,25 @@ export const useLiveStore = defineStore('live', () => {
 
   function liveClient(): Promise<LyvelyClient> {
     if (!connection) {
-      const current = new Promise<{ socket: WebSocket; client: LyvelyClient }>((resolve, reject) => {
-        const url = new URL(v2RpcUrl());
-        url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-        url.pathname = url.pathname.replace(/\/rpc\/?$/, '/ws');
-        const socket = new WebSocket(url);
-        socket.addEventListener('open', () => resolve({ socket, client: createLyvelyWsClient(socket) }), { once: true });
-        socket.addEventListener('close', () => {
-          if (connection === current) {
-            connection = undefined;
-          }
-          reject(new Error('WebSocket closed'));
-        });
-      });
+      const current = new Promise<{ socket: WebSocket; client: LyvelyClient }>(
+        (resolve, reject) => {
+          const url = new URL(v2RpcUrl());
+          url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+          url.pathname = url.pathname.replace(/\/rpc\/?$/, '/ws');
+          const socket = new WebSocket(url);
+          socket.addEventListener(
+            'open',
+            () => resolve({ socket, client: createLyvelyWsClient(socket) }),
+            { once: true }
+          );
+          socket.addEventListener('close', () => {
+            if (connection === current) {
+              connection = undefined;
+            }
+            reject(new Error('WebSocket closed'));
+          });
+        }
+      );
       connection = current;
     }
     return connection.then(({ client }) => client);
@@ -111,7 +123,8 @@ export const useLiveStore = defineStore('live', () => {
     const controller = new AbortController();
     workspaceSubscriptions.set(pid, controller);
     void follow(
-      (client, signal) => client.core.live.workspace({ wid: pid }, { signal }) as Promise<AsyncIterable<V2LiveEvent>>,
+      (client, signal) =>
+        client.core.live.workspace({ wid: pid }, { signal }) as Promise<AsyncIterable<V2LiveEvent>>,
       controller.signal
     );
   }
@@ -125,7 +138,8 @@ export const useLiveStore = defineStore('live', () => {
     if (userSubscription) return;
     userSubscription = new AbortController();
     void follow(
-      (client, signal) => client.core.live.user(undefined, { signal }) as Promise<AsyncIterable<V2LiveEvent>>,
+      (client, signal) =>
+        client.core.live.user(undefined, { signal }) as Promise<AsyncIterable<V2LiveEvent>>,
       userSubscription.signal
     );
   }

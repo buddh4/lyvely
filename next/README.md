@@ -29,21 +29,21 @@ After changing core tables: `pnpm db:generate <name>`, e.g. `pnpm db:generate ad
 
 ## Layout
 
-| Path | Contents |
-| --- | --- |
-| `packages/core/src/shared` | Roles, permissions, features, content type contract, live event types. Safe for client and server. |
-| `packages/core/src/server` | `createLyvelyServer`, `defineModule`, platform registries, tables, procedures and middleware, auth, workspaces, content, live bus. |
-| `packages/core/src/client` | `createLyvelyClient` with typed core and per-module clients, `ContentCache` for live events. |
-| `packages/core/src/testing` | `createTestDatabase()`: PGlite or a throwaway PostgreSQL database. |
-| `packages/core/drizzle` | Core migrations, shipped with the package. |
-| `packages/messages` | A module that is just a content type. |
-| `apps/server` | The Lyvely distribution: `createLyvelyServer` with the modules of this repository, plus tests. |
-| `packages/ui`, `packages/dates`, `packages/utils` | v1's component library, date helpers and plain helpers. |
-| `packages/web` | v1's web app (`LyvelyWebApp`, module system, layouts, stores), running on v2. |
+| Path                                                  | Contents                                                                                                                                                              |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core/src/shared`                            | Roles, permissions, features, content type contract, live event types. Safe for client and server.                                                                    |
+| `packages/core/src/server`                            | `createLyvelyServer`, `defineModule`, platform registries, tables, procedures and middleware, auth, workspaces, content, live bus.                                    |
+| `packages/core/src/client`                            | `createLyvelyClient` with typed core and per-module clients, `ContentCache` for live events.                                                                          |
+| `packages/core/src/testing`                           | `createTestDatabase()`: PGlite or a throwaway PostgreSQL database.                                                                                                    |
+| `packages/core/drizzle`                               | Core migrations, shipped with the package.                                                                                                                            |
+| `packages/messages`                                   | A module that is just a content type.                                                                                                                                 |
+| `apps/server`                                         | The Lyvely distribution: `createLyvelyServer` with the modules of this repository, plus tests.                                                                        |
+| `packages/ui`, `packages/dates`, `packages/utils`     | v1's component library, date helpers and plain helpers.                                                                                                               |
+| `packages/web`                                        | v1's web app (`LyvelyWebApp`, module system, layouts, stores), running on v2.                                                                                         |
 | `packages/legacy-interface`, `packages/legacy-common` | **Temporary bridge.** v1's models, enums and permission helpers; the clients the ported screens use call v2 (`src/bridge`). Shrinks as stores move to the v2 clients. |
-| `apps/web` | Starts `LyvelyWebApp` with Tailwind, like v1's PWA app. |
-| `apps/docs` | Docusaurus documentation site, copied from v1 and not yet updated for the v2 API. |
-| `examples/polls-project` | A project outside this workspace: installs the packed packages and adds its own Polls module. |
+| `apps/web`                                            | Starts `LyvelyWebApp` with Tailwind, like v1's PWA app.                                                                                                               |
+| `apps/docs`                                           | Docusaurus documentation site, copied from v1 and not yet updated for the v2 API.                                                                                     |
+| `examples/polls-project`                              | A project outside this workspace: installs the packed packages and adds its own Polls module.                                                                         |
 
 ## The v1 web app on v2
 
@@ -66,10 +66,29 @@ A module is one package (or folder) with `shared` and `server` parts:
 
 ```ts
 // shared: definitions used by server and web
-export const PollsFeature = defineFeature({ id: 'polls', moduleId: 'polls', type: 'workspace', enabledByDefault: false });
-export const CreatePollPermission = definePermission({ id: 'polls.create', moduleId: 'polls', type: 'workspace', default: 'member' });
-export const PollType = defineContentType({ type: 'poll', create, update, config, state,
-  permissions: { create: CreatePollPermission }, feature: PollsFeature, build, applyUpdate });
+export const PollsFeature = defineFeature({
+  id: 'polls',
+  moduleId: 'polls',
+  type: 'workspace',
+  enabledByDefault: false,
+});
+export const CreatePollPermission = definePermission({
+  id: 'polls.create',
+  moduleId: 'polls',
+  type: 'workspace',
+  default: 'member',
+});
+export const PollType = defineContentType({
+  type: 'poll',
+  create,
+  update,
+  config,
+  state,
+  permissions: { create: CreatePollPermission },
+  feature: PollsFeature,
+  build,
+  applyUpdate,
+});
 
 // server
 export const pollsModule = defineModule({
@@ -79,27 +98,31 @@ export const pollsModule = defineModule({
   config: z.object({ allowRevote: z.boolean().default(true) }),
   migrations: findMigrations(import.meta.url),
   router: {
-    ...contentCrud(PollType),                       // create, update, delete, get, list + live events
+    ...contentCrud(PollType), // create, update, delete, get, list + live events
     vote: contentProcedure(PollType, 'read', { optionId: z.string() })
       .use(requirePermission(VotePollPermission))
-      .handler(async ({ context, input }) => { /* … */ }),
+      .handler(async ({ context, input }) => {
+        /* … */
+      }),
   },
   setup(platform) {
-    platform.events.on(ContentDeletedEvent, async ({ db, model }) => { /* … */ });
+    platform.events.on(ContentDeletedEvent, async ({ db, model }) => {
+      /* … */
+    });
   },
 });
 ```
 
-| Contract | What it does |
-| --- | --- |
-| `contentCrud(type)` | Generic procedures with permission, feature and policy checks; every write emits a server-side content event and reaches syncing clients through `live.sync`. |
-| `contentProcedure(type, action, shape)` | Base for domain procedures: loads the content and checks access. |
-| `requirePermission`, `requireFeature` | Access checks a workspace can configure (`workspaces.setPermission`, `workspaces.setFeature`). |
-| `definePolicy` / `overridePolicy` | Named access rules a project can replace, e.g. `ContentWritePolicy`. |
-| `platform.events` | Typed server events between modules. |
-| `platform.live.publishWorkspaceEvent` | Custom live events, e.g. `polls.voted`. |
-| `platform.moduleConfig(module)` | The module's validated entry in `config.modules`. |
-| `migrations` | The module's drizzle folder; it runs with its own migrations table after core's. |
+| Contract                                | What it does                                                                                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contentCrud(type)`                     | Generic procedures with permission, feature and policy checks; every write emits a server-side content event and reaches syncing clients through `live.sync`. |
+| `contentProcedure(type, action, shape)` | Base for domain procedures: loads the content and checks access.                                                                                              |
+| `requirePermission`, `requireFeature`   | Access checks a workspace can configure (`workspaces.setPermission`, `workspaces.setFeature`).                                                                |
+| `definePolicy` / `overridePolicy`       | Named access rules a project can replace, e.g. `ContentWritePolicy`.                                                                                          |
+| `platform.events`                       | Typed server events between modules.                                                                                                                          |
+| `platform.live.publishWorkspaceEvent`   | Custom live events, e.g. `polls.voted`.                                                                                                                       |
+| `platform.moduleConfig(module)`         | The module's validated entry in `config.modules`.                                                                                                             |
+| `migrations`                            | The module's drizzle folder; it runs with its own migrations table after core's.                                                                              |
 
 Routers handle input, access checks and the response shape; queries live in services. A router never imports
 tables or `drizzle-orm`; it calls service functions, which take `db` as their first argument
@@ -113,7 +136,7 @@ On the client, a module is typed from itself, not from the whole project:
 
 ```ts
 const client = createLyvelyClient({ url: '/rpc' });
-const polls = client.module<typeof pollsModule>('polls');   // type-only import of the module
+const polls = client.module<typeof pollsModule>('polls'); // type-only import of the module
 await polls.vote({ wid, cid, optionId: 'o1' });
 ```
 
@@ -122,8 +145,8 @@ await polls.vote({ wid, cid, optionId: 'o1' });
 ```ts
 const lyvely = createLyvelyServer({
   modules: [messagesModule, pollsModule],
-  config: { modules: { polls: { allowRevote: false } } },   // optional
-  policies: [overridePolicy(ContentWritePolicy, myRule)],   // optional
+  config: { modules: { polls: { allowRevote: false } } }, // optional
+  policies: [overridePolicy(ContentWritePolicy, myRule)], // optional
 });
 await lyvely.start();
 ```
@@ -177,8 +200,11 @@ const { entities, ready, error, resyncs } = useLiveEntities(() => ({
 
 // New root entries of a stream: no snapshot, only rows created or changed from now on.
 const { entities: incoming } = useLiveEntities(() => ({
-  entity: 'content', scope: 'workspace', params: { wid: workspaceId.value },
-  filter: [{ parentId: null }], snapshot: false,
+  entity: 'content',
+  scope: 'workspace',
+  params: { wid: workspaceId.value },
+  filter: [{ parentId: null }],
+  snapshot: false,
 }));
 
 // Synced for every signed-in user.
@@ -251,7 +277,8 @@ export const notesLive = defineLiveEntity({
     workspace: defineLiveScope({
       ...workspaceAccessScope, // params { wid }, authorization, partition and revalidation
       where: ({ wid }, role) => and(eq(notes.wid, wid), gte(notes.visibility, roleLevel(role)))!,
-      matches: (values, { wid }, role) => values.wid === wid && (values.visibility as number) >= roleLevel(role),
+      matches: (values, { wid }, role) =>
+        values.wid === wid && (values.visibility as number) >= roleLevel(role),
     }),
   },
 });

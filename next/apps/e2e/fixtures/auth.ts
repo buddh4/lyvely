@@ -6,13 +6,21 @@ export const password = 'correct-horse-battery';
 export const newEmail = () => `${randomUUID()}@lyvely.test`;
 
 export function mailLink(server: Server, email: string) {
-  const link = server.messages(email).at(-1)?.text.match(/http\S+/)?.[0];
-  if (!link || new URL(link).origin !== server.origin) throw new Error('Expected a local link in the latest mail');
+  const link = server
+    .messages(email)
+    .at(-1)
+    ?.text.match(/http\S+/)?.[0];
+  if (!link || new URL(link).origin !== server.origin) {
+    throw new Error('Expected a local link in the latest mail');
+  }
   return link;
 }
 
 export function codeFor(server: Server, email: string) {
-  const code = server.messages(email).at(-1)?.text.match(/\b\d{6}\b/)?.[0];
+  const code = server
+    .messages(email)
+    .at(-1)
+    ?.text.match(/\b\d{6}\b/)?.[0];
   if (!code) throw new Error('Expected a verification code in the latest mail');
   return code;
 }

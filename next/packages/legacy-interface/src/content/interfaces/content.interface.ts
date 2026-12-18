@@ -141,8 +141,8 @@ export interface IContentLog<TData = any, TID = any> {
  */
 export interface IContent<
   TID = any,
-  TConfig extends Object | undefined = any,
-  TState extends Object | undefined = any,
+  TConfig extends object | undefined = any,
+  TState extends object | undefined = any,
   TData extends IContentDataType = IContentDataType,
 > extends ISortable {
   id: string;

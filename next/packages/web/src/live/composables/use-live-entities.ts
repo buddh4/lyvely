@@ -1,5 +1,17 @@
-import { computed, getCurrentScope, onScopeDispose, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue';
-import { liveSubscriptionKey, type LiveEntityName, type LiveSubscription } from '@lyvely/core/shared';
+import {
+  computed,
+  getCurrentScope,
+  onScopeDispose,
+  shallowRef,
+  toValue,
+  watch,
+  type MaybeRefOrGetter,
+} from 'vue';
+import {
+  liveSubscriptionKey,
+  type LiveEntityName,
+  type LiveSubscription,
+} from '@lyvely/core/shared';
 import { useLiveSyncStore } from '../stores/live-sync.store';
 import type { LiveChangeListener, LiveEntitiesSubscription } from '../live-sync';
 
@@ -12,15 +24,21 @@ export function useLiveEntities<E extends LiveEntityName>(
   options: MaybeRefOrGetter<LiveSubscription<E>>,
   onChange?: LiveChangeListener<E>
 ) {
-  if (!getCurrentScope()) throw new Error('useLiveEntities must be called within a Vue effect scope');
+  if (!getCurrentScope()) {
+    throw new Error('useLiveEntities must be called within a Vue effect scope');
+  }
   const store = useLiveSyncStore();
   const current = shallowRef<LiveEntitiesSubscription<E>>();
   let stopped = false;
-  const stopWatch = watch(() => liveSubscriptionKey(toValue(options)), () => {
-    const next = store.subscribe(toValue(options), onChange);
-    current.value?.unsubscribe();
-    current.value = next;
-  }, { immediate: true });
+  const stopWatch = watch(
+    () => liveSubscriptionKey(toValue(options)),
+    () => {
+      const next = store.subscribe(toValue(options), onChange);
+      current.value?.unsubscribe();
+      current.value = next;
+    },
+    { immediate: true }
+  );
   function unsubscribe() {
     if (stopped) return;
     stopped = true;

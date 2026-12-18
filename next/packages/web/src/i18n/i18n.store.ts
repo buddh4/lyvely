@@ -37,7 +37,9 @@ export const useI18nStore = defineStore('i18n', () => {
    * Returns all supported and enabled locales definitions by configuration.
    */
   function getEnabledLocaleDefinitions(): ILocaleDefinition[] {
-    return getLocaleDefinitions(DEFAULT_ENABLED_LOCALES).filter(({ locale }) => LOCALES_SUPPORTED.includes(locale));
+    return getLocaleDefinitions(DEFAULT_ENABLED_LOCALES).filter(({ locale }) =>
+      LOCALES_SUPPORTED.includes(locale)
+    );
   }
 
   /**

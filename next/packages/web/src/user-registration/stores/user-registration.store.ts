@@ -6,10 +6,12 @@ import { useAuthStore } from '../../auth/stores/auth.store';
 import { reactive, ref } from 'vue';
 import { useVerifyRegistrationEmailStore } from './verify-email.store';
 
-const RegistrationForm = RegistrationInput.extend({ passwordRepeat: RegistrationInput.shape.password }).refine(
-  ({ password, passwordRepeat }) => password === passwordRepeat,
-  { path: ['passwordRepeat'], message: 'validation.passwordMismatch' }
-);
+const RegistrationForm = RegistrationInput.extend({
+  passwordRepeat: RegistrationInput.shape.password,
+}).refine(({ password, passwordRepeat }) => password === passwordRepeat, {
+  path: ['passwordRepeat'],
+  message: 'validation.passwordMismatch',
+});
 
 const emptyRegistration = () => ({
   displayName: '',
@@ -35,11 +37,17 @@ export const useUserRegistrationStore = defineStore('user-registration', () => {
       locale: useI18nStore().locale,
       timezone: useI18nStore().timezone,
     });
-    const result = await loadingStatus(v2().core.auth.register(input), status, validator, undefined, (e) => {
-      if (getErrorReason(e) !== 'email_taken') return handleError(e, status, validator);
-      status.setStatus(Status.ERROR);
-      validator.setError('email', translate('user-registration.email.taken'));
-    });
+    const result = await loadingStatus(
+      v2().core.auth.register(input),
+      status,
+      validator,
+      undefined,
+      (e) => {
+        if (getErrorReason(e) !== 'email_taken') return handleError(e, status, validator);
+        status.setStatus(Status.ERROR);
+        validator.setError('email', translate('user-registration.email.taken'));
+      }
+    );
     if (!result) return false;
 
     if (result.otp) {

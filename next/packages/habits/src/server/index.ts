@@ -1,8 +1,18 @@
 import { addScore, ContentDeletedEvent, contentCrud, defineModule } from '@lyvely/core/server';
 import { calendarPlanProcedures, loadTimingLocale } from '@lyvely/calendar-plan/server';
-import { deleteDataPoints, timeSeriesChartLoader, timeSeriesProcedures } from '@lyvely/time-series/server';
+import {
+  deleteDataPoints,
+  timeSeriesChartLoader,
+  timeSeriesProcedures,
+} from '@lyvely/time-series/server';
 import { registerChartSeries } from '@lyvely/analytics/server';
-import { getHabitScore, HABITS_MODULE_ID, HabitType, HABIT_VALUE_SERIES, type HabitConfig } from '../shared';
+import {
+  getHabitScore,
+  HABITS_MODULE_ID,
+  HabitType,
+  HABIT_VALUE_SERIES,
+  type HabitConfig,
+} from '../shared';
 
 export const habitsModule = defineModule({
   id: HABITS_MODULE_ID,
@@ -17,7 +27,14 @@ export const habitsModule = defineModule({
         const config = content.config as HabitConfig;
         const points = getHabitScore(config, dataPoint.value) - getHabitScore(config, oldValue);
         if (!points) return;
-        await addScore(db, { wid: workspace.id, oid: workspace.oid, uid: user.id, cid: content.id, points, date: dataPoint.date });
+        await addScore(db, {
+          wid: workspace.id,
+          oid: workspace.oid,
+          uid: user.id,
+          cid: content.id,
+          points,
+          date: dataPoint.date,
+        });
       },
     }),
   },

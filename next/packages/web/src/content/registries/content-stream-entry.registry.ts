@@ -114,7 +114,9 @@ export function getStreamEntryLayout(contentOrType: string | ContentModel): Stre
  *
  * @return {IContentFormModels | undefined} - The form models, or undefined if there are none.
  */
-export function getContentFormModels(contentOrType: string | ContentModel): IContentFormModels | undefined {
+export function getContentFormModels(
+  contentOrType: string | ContentModel
+): IContentFormModels | undefined {
   const upsertOptions = getContentTypeOptions(contentOrType)?.interfaces?.upsert;
   if (!upsertOptions || !('createModel' in upsertOptions)) return undefined;
   return upsertOptions;

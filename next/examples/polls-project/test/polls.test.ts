@@ -9,10 +9,17 @@ import type { pollsModule } from '../src/modules/polls/server';
 import type { PollVotedEvent } from '../src/modules/polls/shared';
 import { createProject, type ProjectOptions } from '../src/project';
 
-const config: ProjectOptions['config'] = { auth: { jwtSecret: 'test-secret-at-least-16' }, registrationMode: 'public' };
+const config: ProjectOptions['config'] = {
+  auth: { jwtSecret: 'test-secret-at-least-16' },
+  registrationMode: 'public',
+};
 
 async function startProject(options: Partial<ProjectOptions> = {}) {
-  const app = await createProject({ database: await createTestDatabase(), config, ...options }).start({ port: 0 });
+  const app = await createProject({
+    database: await createTestDatabase(),
+    config,
+    ...options,
+  }).start({ port: 0 });
   return { app, baseUrl: `http://127.0.0.1:${app.address.port}` };
 }
 
@@ -41,7 +48,10 @@ async function signUp(baseUrl: string, name: string) {
     password: 'correct-horse-battery',
     displayName: name,
   });
-  const group = await client.core.workspaces.create({ name: `${name}'s group`, handle: `${name}-group` });
+  const group = await client.core.workspaces.create({
+    name: `${name}'s group`,
+    handle: `${name}-group`,
+  });
 
   return {
     user,
@@ -50,7 +60,9 @@ async function signUp(baseUrl: string, name: string) {
     polls: client.module<typeof pollsModule>('polls'),
     messages: client.module<typeof messagesModule>('messages'),
     async connect() {
-      const ws = new WebSocket(`${baseUrl.replace('http', 'ws')}/ws`, { headers: { cookie: cookieHeader() } });
+      const ws = new WebSocket(`${baseUrl.replace('http', 'ws')}/ws`, {
+        headers: { cookie: cookieHeader() },
+      });
       await once(ws, 'open');
       return { ws, client: createLyvelyWsClient(ws) };
     },
@@ -92,7 +104,10 @@ describe('a custom module in a project outside the core workspace', () => {
     await alice.core.workspaces.setFeature({ wid, feature: 'polls', enabled: true });
     await alice.core.workspaces.setMember({ wid, email: 'vote-bob@polls.test', role: 'member' });
 
-    const poll = await alice.polls.create({ wid, data: { question: 'Tabs or spaces?', options: ['Tabs', 'Spaces'] } });
+    const poll = await alice.polls.create({
+      wid,
+      data: { question: 'Tabs or spaces?', options: ['Tabs', 'Spaces'] },
+    });
     await alice.messages.create({ wid, data: { text: 'Please vote!' } });
 
     const { ws, client } = await bob.connect();
@@ -103,8 +118,14 @@ describe('a custom module in a project outside the core workspace', () => {
     const voted = (await events.next()).value as PollVotedEvent;
     expect(voted).toMatchObject({ kind: 'polls.voted', cid: poll.id, counts: { o2: 1 } });
 
-    expect(await bob.polls.vote({ wid, cid: poll.id, optionId: 'o2' })).toEqual({ counts: { o2: 2 }, myVote: 'o2' });
-    expect(await alice.polls.results({ wid, cid: poll.id })).toEqual({ counts: { o2: 2 }, myVote: 'o2' });
+    expect(await bob.polls.vote({ wid, cid: poll.id, optionId: 'o2' })).toEqual({
+      counts: { o2: 2 },
+      myVote: 'o2',
+    });
+    expect(await alice.polls.results({ wid, cid: poll.id })).toEqual({
+      counts: { o2: 2 },
+      myVote: 'o2',
+    });
     await expect(alice.polls.vote({ wid, cid: poll.id, optionId: 'nope' })).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     });
@@ -119,7 +140,10 @@ describe('a custom module in a project outside the core workspace', () => {
     const alice = await signUp(project.baseUrl, 'delete-alice');
     const wid = alice.group.id;
     await alice.core.workspaces.setFeature({ wid, feature: 'polls', enabled: true });
-    const poll = await alice.polls.create({ wid, data: { question: 'Keep it?', options: ['Yes', 'No'] } });
+    const poll = await alice.polls.create({
+      wid,
+      data: { question: 'Keep it?', options: ['Yes', 'No'] },
+    });
     await alice.polls.vote({ wid, cid: poll.id, optionId: 'o1' });
 
     await alice.polls.delete({ wid, cid: poll.id });
@@ -141,11 +165,16 @@ describe('project configuration', () => {
   });
 
   it('applies module config', async () => {
-    const strict = await startProject({ config: { ...config, modules: { polls: { allowRevote: false } } } });
+    const strict = await startProject({
+      config: { ...config, modules: { polls: { allowRevote: false } } },
+    });
     const alice = await signUp(strict.baseUrl, 'revote-alice');
     const wid = alice.group.id;
     await alice.core.workspaces.setFeature({ wid, feature: 'polls', enabled: true });
-    const poll = await alice.polls.create({ wid, data: { question: 'Final?', options: ['A', 'B'] } });
+    const poll = await alice.polls.create({
+      wid,
+      data: { question: 'Final?', options: ['A', 'B'] },
+    });
 
     await alice.polls.vote({ wid, cid: poll.id, optionId: 'o1' });
     await expect(alice.polls.vote({ wid, cid: poll.id, optionId: 'o2' })).rejects.toMatchObject({
@@ -157,12 +186,16 @@ describe('project configuration', () => {
 
   it('lets the project replace a core policy', async () => {
     // Freeze all content: nobody may edit it, not even authors.
-    const frozen = await startProject({ policies: [overridePolicy(ContentWritePolicy, () => false)] });
+    const frozen = await startProject({
+      policies: [overridePolicy(ContentWritePolicy, () => false)],
+    });
     const alice = await signUp(frozen.baseUrl, 'policy-alice');
     const wid = alice.group.id;
     const message = await alice.messages.create({ wid, data: { text: 'Carved in stone' } });
 
-    await expect(alice.messages.update({ wid, cid: message.id, data: { text: 'Edited' } })).rejects.toMatchObject({
+    await expect(
+      alice.messages.update({ wid, cid: message.id, data: { text: 'Edited' } })
+    ).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
     await frozen.app.stop();

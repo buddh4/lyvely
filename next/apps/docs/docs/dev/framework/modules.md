@@ -56,7 +56,11 @@ import { defineContentType, defineFeature, definePermission } from '@lyvely/core
 
 export const POLLS_MODULE_ID = 'polls';
 
-export const PollsFeature = defineFeature({ id: 'polls', moduleId: POLLS_MODULE_ID, enabledByDefault: false });
+export const PollsFeature = defineFeature({
+  id: 'polls',
+  moduleId: POLLS_MODULE_ID,
+  enabledByDefault: false,
+});
 
 export const CreatePollPermission = definePermission({
   id: 'polls.create',
@@ -72,7 +76,10 @@ export const PollType = defineContentType({
   type: 'poll',
   config: z.object({ options: z.array(z.object({ id: z.string(), label: z.string() })) }),
   state: z.object({}),
-  create: z.object({ question, options: z.array(z.string().trim().min(1).max(100)).min(2).max(10) }),
+  create: z.object({
+    question,
+    options: z.array(z.string().trim().min(1).max(100)).min(2).max(10),
+  }),
   update: z.object({ question }),
   permissions: { create: CreatePollPermission },
   feature: PollsFeature,
@@ -103,17 +110,17 @@ The `server` part implements the backend logic of the module and exports its def
 
 `defineModule` accepts the following options:
 
-| Option         | Description                                                                                  |
-|----------------|----------------------------------------------------------------------------------------------|
-| `id`           | A unique module identifier, which is also the namespace of its procedures: `/rpc/<id>/*`.    |
-| `router`       | The procedures of the module.                                                                |
-| `contentTypes` | An array of content types. Their permissions and features are registered automatically.      |
-| `permissions`  | An array of additional permission definitions.                                               |
-| `features`     | An array of additional feature definitions.                                                  |
-| `policies`     | An array of policy definitions.                                                              |
-| `liveEntities` | An array of tables that clients can subscribe to.                                            |
-| `config`       | A zod schema of the module's entry in `config.modules`. Use defaults so it can be omitted.   |
-| `migrations`   | The absolute path of the module's migrations folder.                                         |
+| Option         | Description                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `id`           | A unique module identifier, which is also the namespace of its procedures: `/rpc/<id>/*`.     |
+| `router`       | The procedures of the module.                                                                 |
+| `contentTypes` | An array of content types. Their permissions and features are registered automatically.       |
+| `permissions`  | An array of additional permission definitions.                                                |
+| `features`     | An array of additional feature definitions.                                                   |
+| `policies`     | An array of policy definitions.                                                               |
+| `liveEntities` | An array of tables that clients can subscribe to.                                             |
+| `config`       | A zod schema of the module's entry in `config.modules`. Use defaults so it can be omitted.    |
+| `migrations`   | The absolute path of the module's migrations folder.                                          |
 | `setup`        | A function that runs once on start, after the migrations, for example to subscribe to events. |
 
 The ids `core`, `app`, `auth`, `workspaces`, `content` and `live` are reserved. The server fails to start if an id or
@@ -169,10 +176,10 @@ The configuration of a module is set with `config.modules` of the server, for ex
 Modules react to each other through `platform.events`. An event is defined once with `defineEvent<Payload>(id)` and
 handled with `platform.events.on(event, handler)`, usually in `setup`. Events are emitted in one of two ways:
 
-| Call                                                      | Handlers run                                                                              | A failing handler                                      |
-|-----------------------------------------------------------|-------------------------------------------------------------------------------------------|--------------------------------------------------------|
-| `emit(event, payload)`                                    | Concurrently (typically after a change was committed).                                    | Is logged and doesn't affect the change or the others. |
-| `emit(event, payload, { sequential: true, throwOnError: true })` | One after another (e.g. inside a transaction carrying `db: tx`).                          | Aborts remaining handlers and propagates the error.    |
+| Call                                                             | Handlers run                                                     | A failing handler                                      |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------ |
+| `emit(event, payload)`                                           | Concurrently (typically after a change was committed).           | Is logged and doesn't affect the change or the others. |
+| `emit(event, payload, { sequential: true, throwOnError: true })` | One after another (e.g. inside a transaction carrying `db: tx`). | Aborts remaining handlers and propagates the error.    |
 
 `ContentCreatedEvent`, `ContentUpdatedEvent` and `ContentDeletedEvent` are emitted after the change.
 `MemberGroupDeletedEvent` is emitted in the transaction deleting a member group, so a module that stores group ids
@@ -264,7 +271,7 @@ The web part also imports the module's own `shared` part, and its `server` part 
 A frontend module consists of the following properties:
 
 | Option       | Description                                             |
-|--------------|---------------------------------------------------------|
+| ------------ | ------------------------------------------------------- |
 | id           | A unique module identifier.                             |
 | i18n         | Locale file registration.                               |
 | icon         | An optional module related icon name.                   |

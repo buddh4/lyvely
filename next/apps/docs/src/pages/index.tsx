@@ -8,16 +8,15 @@ import HomepagePoweredBy from '@site/src/components/HomepagePoweredBy';
 import HomepageUseCases from '@site/src/components/HomepageUseCases';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
-
 import styles from './index.module.css';
-import UnderConstruction from "@site/src/components/UnderConstruction";
+import UnderConstruction from '@site/src/components/UnderConstruction';
 
 function HomepageHeader() {
-  const {siteConfig} = useDocusaurusContext();
+  const { siteConfig } = useDocusaurusContext();
   return (
     <header className={clsx('hero hero--primary', styles.heroBanner)}>
       <div className="container">
-        <h1 className="hero__title flex flex-col md:flex-row items-center gap-4">
+        <h1 className="hero__title flex flex-col items-center gap-4 md:flex-row">
           <img
             alt="'Lyvely logo'"
             className="w-40"
@@ -25,15 +24,12 @@ function HomepageHeader() {
             width="200"
             height="200"
           />
-          <p class="text-3xl md:text-6xl md:text-left">
+          <p class="text-3xl md:text-left md:text-6xl">
             Flexible <b>self-improvement</b> and <b>collaboration</b> platform and framework
           </p>
-
         </h1>
         <div className={styles.buttons}>
-          <Link
-            className="button button--secondary button--lg"
-            to="/docs/guide/intro">
+          <Link className="button button--secondary button--lg" to="/docs/guide/intro">
             Get Started
           </Link>
         </div>
@@ -43,10 +39,9 @@ function HomepageHeader() {
 }
 
 export default function Home(): JSX.Element {
-  const {siteConfig} = useDocusaurusContext();
+  const { siteConfig } = useDocusaurusContext();
   return (
-    <Layout
-      description="A versatile and extensible platform for self-management and collaboration.">
+    <Layout description="A versatile and extensible platform for self-management and collaboration.">
       <UnderConstruction />
       <HomepageHeader />
       <main>

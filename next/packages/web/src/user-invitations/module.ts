@@ -31,8 +31,7 @@ export default () => {
         condition: computed(() => {
           // TODO: Use a policy here
           return (
-            useAuthStore().isAuthenticated &&
-            useAppConfigStore().get('registrationMode') !== 'none'
+            useAuthStore().isAuthenticated && useAppConfigStore().get('registrationMode') !== 'none'
           );
         }),
         iconBindings: { autoScale: true },

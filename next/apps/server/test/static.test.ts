@@ -81,7 +81,13 @@ describe('static web app', () => {
   });
 
   it('does not read files outside of the root', async () => {
-    const paths = ['/../outside.txt', '/assets/../../outside.txt', '/%2e%2e/outside.txt', '/..%2foutside.txt', '/..\\outside.txt'];
+    const paths = [
+      '/../outside.txt',
+      '/assets/../../outside.txt',
+      '/%2e%2e/outside.txt',
+      '/..%2foutside.txt',
+      '/..\\outside.txt',
+    ];
     for (const path of paths) {
       expect(await rawGet(port, path), path).not.toContain('outside-secret');
     }
@@ -129,6 +135,8 @@ describe('static web app', () => {
 
   it('fails on start if the folder has no index.html', async () => {
     const env = { NODE_ENV: 'test', LYVELY_STATIC_ROOT: join(root, 'assets') };
-    await expect(createApp({ env, database: await createTestDatabase() }).start({ port: 0 })).rejects.toThrow('No index.html');
+    await expect(
+      createApp({ env, database: await createTestDatabase() }).start({ port: 0 })
+    ).rejects.toThrow('No index.html');
   });
 });

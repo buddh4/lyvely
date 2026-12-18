@@ -40,15 +40,15 @@ The values above are placeholders. In a real project, leave out `jwtSecret` and 
 
 `createLyvelyServer` accepts the following options:
 
-| Option     | Description                                                                          |
-|------------|--------------------------------------------------------------------------------------|
-| `modules`  | The feature modules of the application, in dependency order. Core is always included. |
-| `config`   | Optional server configuration, which overrides the defaults and the environment.      |
-| `database` | A PostgreSQL connection URL, or an existing `Database` instance. (default: `DATABASE_URL`) |
-| `policies` | Optional replacements for registered policies, created with `overridePolicy`.         |
+| Option       | Description                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `modules`    | The feature modules of the application, in dependency order. Core is always included.                                |
+| `config`     | Optional server configuration, which overrides the defaults and the environment.                                     |
+| `database`   | A PostgreSQL connection URL, or an existing `Database` instance. (default: `DATABASE_URL`)                           |
+| `policies`   | Optional replacements for registered policies, created with `overridePolicy`.                                        |
 | `staticRoot` | Folder of a built web app to serve, see [Serving the web app](#serving-the-web-app). (default: `LYVELY_STATIC_ROOT`) |
-| `logger`   | A [pino](https://getpino.io) logger to use instead of one created from `config.log`.  |
-| `env`      | The environment to read from. (default: `process.env`)                                |
+| `logger`     | A [pino](https://getpino.io) logger to use instead of one created from `config.log`.                                 |
+| `env`        | The environment to read from. (default: `process.env`)                                                               |
 
 The application merges its configuration in the following order:
 
@@ -71,10 +71,10 @@ closes the server and the database connection.
 
 The server provides the following endpoints:
 
-| Endpoint      | Description                                         |
-|---------------|-----------------------------------------------------|
-| `POST /rpc/*` | oRPC procedures over HTTP.                          |
-| `/ws`         | The same procedures and live updates over WebSocket. |
+| Endpoint      | Description                                           |
+| ------------- | ----------------------------------------------------- |
+| `POST /rpc/*` | oRPC procedures over HTTP.                            |
+| `/ws`         | The same procedures and live updates over WebSocket.  |
 | `GET /health` | A health check, which responds with `{ "ok": true }`. |
 
 :::info
@@ -126,15 +126,15 @@ the server.
 
 The `http` and `log` configuration control how the server handles requests:
 
-| Option                         | Description                                                                                                 |
-|--------------------------------|-------------------------------------------------------------------------------------------------------------|
-| `http.tls`                     | `{ cert, key }`, paths to PEM files, to serve HTTPS directly. (env: `LYVELY_TLS_CERT`, `LYVELY_TLS_KEY`)      |
-| `http.trustProxy`              | Read the client IP from `X-Forwarded-For`: `true`, or the number of proxies in front of the server. Only enable it behind a proxy, as clients can set the header. (default: `false`, env: `LYVELY_TRUST_PROXY`) |
-| `http.compression`             | Compress responses above 1 KB with gzip or deflate. (default: `true`)                                       |
-| `http.hsts`                    | `{ maxAge, includeSubDomains, preload }` of the `Strict-Transport-Security` header. (default: 180 days in production, otherwise off) |
-| `http.contentSecurityPolicy`   | The Content Security Policy by camel-cased directive, e.g. `scriptSrc`, or `false` to leave it out. The default only allows resources of the server itself. |
-| `log.level`                    | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. (default: `info`, `debug` in development, env: `LYVELY_LOG_LEVEL`) |
-| `log.pretty`                   | Readable log lines instead of JSON. (default: `true` in development)                                        |
+| Option                       | Description                                                                                                                                                                                                     |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `http.tls`                   | `{ cert, key }`, paths to PEM files, to serve HTTPS directly. (env: `LYVELY_TLS_CERT`, `LYVELY_TLS_KEY`)                                                                                                        |
+| `http.trustProxy`            | Read the client IP from `X-Forwarded-For`: `true`, or the number of proxies in front of the server. Only enable it behind a proxy, as clients can set the header. (default: `false`, env: `LYVELY_TRUST_PROXY`) |
+| `http.compression`           | Compress responses above 1 KB with gzip or deflate. (default: `true`)                                                                                                                                           |
+| `http.hsts`                  | `{ maxAge, includeSubDomains, preload }` of the `Strict-Transport-Security` header. (default: 180 days in production, otherwise off)                                                                            |
+| `http.contentSecurityPolicy` | The Content Security Policy by camel-cased directive, e.g. `scriptSrc`, or `false` to leave it out. The default only allows resources of the server itself.                                                     |
+| `log.level`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. (default: `info`, `debug` in development, env: `LYVELY_LOG_LEVEL`)                                                                              |
+| `log.pretty`                 | Readable log lines instead of JSON. (default: `true` in development)                                                                                                                                            |
 
 All responses include common security headers, such as `X-Content-Type-Options` and `X-Frame-Options`, and the app
 cannot be embedded in a frame. Extend `http.contentSecurityPolicy` if your web app loads scripts, styles or images from
@@ -172,13 +172,13 @@ new LyvelyWebApp({
 
 The `LyvelyWebApp` constructor accepts the following options:
 
-| Option           | Description                                                                                       |
-|------------------|---------------------------------------------------------------------------------------------------|
-| `modules`        | An array of the [web modules](./modules.md#web-part) of additional feature modules.               |
-| `baseUrl`        | The url of the web application itself. (default: `VITE_APP_BASEURL` or `window.location.origin`)  |
+| Option           | Description                                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------- |
+| `modules`        | An array of the [web modules](./modules.md#web-part) of additional feature modules.                   |
+| `baseUrl`        | The url of the web application itself. (default: `VITE_APP_BASEURL` or `window.location.origin`)      |
 | `apiUrl`         | The absolute url of the `/rpc` endpoint of the server. (default: `VITE_APP_API_URL` or `baseUrl/rpc`) |
-| `fallbackLocale` | The fallback locale, either `en-us` or `de`. (default: `en-us`)                                   |
-| `env`            | `production` or `development`. (default: `VITE_APP_ENV` or `production`)                          |
+| `fallbackLocale` | The fallback locale, either `en-us` or `de`. (default: `en-us`)                                       |
+| `env`            | `production` or `development`. (default: `VITE_APP_ENV` or `production`)                              |
 
 The urls of the WebSocket connection and of avatars are derived from `apiUrl` by replacing its `/rpc` path with `/ws`
 and `/avatars`, so `apiUrl` must end with `/rpc`.
@@ -197,8 +197,8 @@ The `init` function returns a promise for the application instance, which provid
 The web app is configured when it is built. Vite includes the following variables in the build, so changing them
 requires a new build:
 
-| Variable           | Description                     |
-|--------------------|---------------------------------|
+| Variable           | Description                          |
+| ------------------ | ------------------------------------ |
 | `VITE_APP_API_URL` | The default of the `apiUrl` option.  |
 | `VITE_APP_BASEURL` | The default of the `baseUrl` option. |
 | `VITE_APP_ENV`     | The default of the `env` option.     |

@@ -62,20 +62,28 @@ export const workspacesRouter = {
   /** Workspaces the signed-in user is a member of. */
   mine: authedProcedure.handler(async ({ context }) => {
     const rows = await listUserWorkspaces(context.db, context.user.id);
-    return rows.map(({ workspace, role, groupIds }) => toWorkspaceModel(context.platform, workspace, role, groupIds));
+    return rows.map(({ workspace, role, groupIds }) =>
+      toWorkspaceModel(context.platform, workspace, role, groupIds)
+    );
   }),
 
   get: publicProcedure
     .input(z.object({ wid: zId }))
     .use(requireWorkspace(), (input) => input.wid)
-    .handler(({ context }) => toWorkspaceModel(context.platform, context.workspace, context.role, context.groupIds)),
+    .handler(({ context }) =>
+      toWorkspaceModel(context.platform, context.workspace, context.role, context.groupIds)
+    ),
 
-  byHandle: publicProcedure.input(z.object({ handle: z.string().max(100) })).handler(async ({ context, input }) => {
-    const wid = await findWorkspaceIdByHandle(context.db, input.handle);
-    const access = wid ? await getWorkspaceAccess(context.db, wid, context.user, context.platform.config.visitors) : null;
-    if (!access) throw new ORPCError('NOT_FOUND', { message: 'Workspace not found' });
-    return toWorkspaceModel(context.platform, access.workspace, access.role, access.groupIds);
-  }),
+  byHandle: publicProcedure
+    .input(z.object({ handle: z.string().max(100) }))
+    .handler(async ({ context, input }) => {
+      const wid = await findWorkspaceIdByHandle(context.db, input.handle);
+      const access = wid
+        ? await getWorkspaceAccess(context.db, wid, context.user, context.platform.config.visitors)
+        : null;
+      if (!access) throw new ORPCError('NOT_FOUND', { message: 'Workspace not found' });
+      return toWorkspaceModel(context.platform, access.workspace, access.role, access.groupIds);
+    }),
 
   /** Members of a workspace, visible to whoever can see the workspace. */
   members: publicProcedure
@@ -93,7 +101,10 @@ export const workspacesRouter = {
         name: workspaceName,
         description: workspaceDescription.optional(),
         /** Generated from the name if omitted. */
-        handle: z.string().regex(/^[a-z0-9-]{3,40}$/).optional(),
+        handle: z
+          .string()
+          .regex(/^[a-z0-9-]{3,40}$/)
+          .optional(),
         type: z.enum(['user', 'group', 'organization']).default('group'),
         visibility: z.enum(WORKSPACE_ROLES).default('member'),
         /**
@@ -111,14 +122,31 @@ export const workspacesRouter = {
         throw new ORPCError('FORBIDDEN');
       }
       if (input.oid) {
-        const organization = await getWorkspaceAccess(context.db, input.oid, context.user, context.platform.config.visitors);
+        const organization = await getWorkspaceAccess(
+          context.db,
+          input.oid,
+          context.user,
+          context.platform.config.visitors
+        );
         if (!organization) throw new ORPCError('NOT_FOUND', { message: 'Organization not found' });
         if (organization.workspace.type !== 'organization' || input.type === 'organization') {
-          throw new ORPCError('BAD_REQUEST', { message: 'Only workspaces other than organizations belong to an organization' });
+          throw new ORPCError('BAD_REQUEST', {
+            message: 'Only workspaces other than organizations belong to an organization',
+          });
         }
         const { workspace: org, role, groupIds } = organization;
-        if (!hasWorkspacePermission(context.platform, org, role, OrganizationCreateWorkspacePermission, groupIds)) {
-          throw new ORPCError('FORBIDDEN', { message: `Missing permission ${OrganizationCreateWorkspacePermission.id}` });
+        if (
+          !hasWorkspacePermission(
+            context.platform,
+            org,
+            role,
+            OrganizationCreateWorkspacePermission,
+            groupIds
+          )
+        ) {
+          throw new ORPCError('FORBIDDEN', {
+            message: `Missing permission ${OrganizationCreateWorkspacePermission.id}`,
+          });
         }
       }
       const handle = input.handle ?? createHandle(input.name);
@@ -141,7 +169,12 @@ export const workspacesRouter = {
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
       const { wid, ...data } = input;
-      return toWorkspaceModel(context.platform, await updateWorkspace(context.db, wid, data), context.role, context.groupIds);
+      return toWorkspaceModel(
+        context.platform,
+        await updateWorkspace(context.db, wid, data),
+        context.role,
+        context.groupIds
+      );
     }),
 
   /** Makes a workspace read-only, see `hasWorkspacePermission`. Only its owner may archive or restore it. */
@@ -149,14 +182,24 @@ export const workspacesRouter = {
     .input(z.object({ wid: zId }))
     .use(requireWorkspace('owner'), (input) => input.wid)
     .handler(async ({ context, input }) =>
-      toWorkspaceModel(context.platform, await setWorkspaceArchived(context.db, input.wid, true), context.role, context.groupIds)
+      toWorkspaceModel(
+        context.platform,
+        await setWorkspaceArchived(context.db, input.wid, true),
+        context.role,
+        context.groupIds
+      )
     ),
 
   restore: authedProcedure
     .input(z.object({ wid: zId }))
     .use(requireWorkspace('owner'), (input) => input.wid)
     .handler(async ({ context, input }) =>
-      toWorkspaceModel(context.platform, await setWorkspaceArchived(context.db, input.wid, false), context.role, context.groupIds)
+      toWorkspaceModel(
+        context.platform,
+        await setWorkspaceArchived(context.db, input.wid, false),
+        context.role,
+        context.groupIds
+      )
     ),
 
   /**
@@ -186,7 +229,13 @@ export const workspacesRouter = {
     .use(requirePermission(WorkspaceMembersManagePermission))
     .handler(async ({ context, input }) =>
       unwrapOrThrow(
-        await changeMemberRole(context.db, input.wid, { uid: context.user.id, role: context.role }, input.uid, input.role),
+        await changeMemberRole(
+          context.db,
+          input.wid,
+          { uid: context.user.id, role: context.role },
+          input.uid,
+          input.role
+        ),
         memberChangeErrors
       )
     ),
@@ -197,7 +246,12 @@ export const workspacesRouter = {
     .use(requirePermission(WorkspaceMembersManagePermission))
     .handler(async ({ context, input }) =>
       unwrapOrThrow(
-        await removeMember(context.db, input.wid, { uid: context.user.id, role: context.role }, input.uid),
+        await removeMember(
+          context.db,
+          input.wid,
+          { uid: context.user.id, role: context.role },
+          input.uid
+        ),
         memberChangeErrors
       )
     ),
@@ -235,9 +289,20 @@ export const workspacesRouter = {
     .use(requireWorkspace(), (input) => input.wid)
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) =>
-      unwrapOrThrow(await setAvatar(context.db, context.platform.storage, { kind: 'workspace', id: input.wid }, input.file), {
-        invalid_image: { code: 'BAD_REQUEST', message: 'Only JPEG, PNG and WebP images are supported' },
-      })
+      unwrapOrThrow(
+        await setAvatar(
+          context.db,
+          context.platform.storage,
+          { kind: 'workspace', id: input.wid },
+          input.file
+        ),
+        {
+          invalid_image: {
+            code: 'BAD_REQUEST',
+            message: 'Only JPEG, PNG and WebP images are supported',
+          },
+        }
+      )
     ),
 
   /** Changes the calendar preferences of a workspace; omitted fields stay as they are. */
@@ -248,7 +313,9 @@ export const workspacesRouter = {
     .handler(async ({ context, input }) => {
       const { wid, ...calendar } = input;
       for (const [id, value] of Object.entries(calendar)) {
-        if (value !== undefined) await updateWorkspaceSetting(context.db, wid, { calendar: { id, value } });
+        if (value !== undefined) {
+          await updateWorkspaceSetting(context.db, wid, { calendar: { id, value } });
+        }
       }
       return { ...context.workspace.settings.calendar, ...calendar };
     }),
@@ -267,11 +334,17 @@ export const workspacesRouter = {
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
       const permission = context.platform.getPermission(input.permission);
-      if (!permission || permission.type === 'global') throw new ORPCError('NOT_FOUND', { message: 'Unknown permission' });
-      if (!isGrantable(permission, input.role)) {
-        throw new ORPCError('BAD_REQUEST', { message: `Permission ${permission.id} can't be granted to ${input.role}` });
+      if (!permission || permission.type === 'global') {
+        throw new ORPCError('NOT_FOUND', { message: 'Unknown permission' });
       }
-      await updateWorkspaceSetting(context.db, input.wid, { permissions: { id: permission.id, value: input.role } });
+      if (!isGrantable(permission, input.role)) {
+        throw new ORPCError('BAD_REQUEST', {
+          message: `Permission ${permission.id} can't be granted to ${input.role}`,
+        });
+      }
+      await updateWorkspaceSetting(context.db, input.wid, {
+        permissions: { id: permission.id, value: input.role },
+      });
     }),
 
   /**
@@ -284,12 +357,16 @@ export const workspacesRouter = {
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
       const permission = context.platform.getPermission(input.permission);
-      if (!permission || permission.type === 'global') throw new ORPCError('NOT_FOUND', { message: 'Unknown permission' });
+      if (!permission || permission.type === 'global') {
+        throw new ORPCError('NOT_FOUND', { message: 'Unknown permission' });
+      }
       if (!(await areGroupsOf(context.db, input.wid, input.groupIds))) {
         throw new ORPCError('BAD_REQUEST', { message: 'Unknown group' });
       }
       const value = [...new Set(input.groupIds)];
-      await updateWorkspaceSetting(context.db, input.wid, { permissionGroups: { id: permission.id, value } });
+      await updateWorkspaceSetting(context.db, input.wid, {
+        permissionGroups: { id: permission.id, value },
+      });
     }),
 
   setFeature: authedProcedure
@@ -298,10 +375,14 @@ export const workspacesRouter = {
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
       const feature = context.platform.getFeature(input.feature);
-      if (!feature || feature.type === 'global') throw new ORPCError('NOT_FOUND', { message: 'Unknown feature' });
+      if (!feature || feature.type === 'global') {
+        throw new ORPCError('NOT_FOUND', { message: 'Unknown feature' });
+      }
       if (!context.platform.isFeatureInstallable(feature, context.workspace.type)) {
         throw new ORPCError('BAD_REQUEST', { message: 'Feature is not installable' });
       }
-      await updateWorkspaceSetting(context.db, input.wid, { features: { id: feature.id, value: input.enabled } });
+      await updateWorkspaceSetting(context.db, input.wid, {
+        features: { id: feature.id, value: input.enabled },
+      });
     }),
 };

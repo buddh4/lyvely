@@ -32,8 +32,7 @@ export abstract class AbstractPermissionsManager<
   TObject extends IPermissionObject<TPermission['min']>,
   TConfig extends IPermissionManagerConfig = IPermissionManagerConfig,
   TRole = TPermission['min'],
-> implements IPermissionsService<TPermission, TSubject, TObject, TConfig>
-{
+> implements IPermissionsService<TPermission, TSubject, TObject, TConfig> {
   /**
    * Retrieves the permission object associated with the given permission or ID and assures the permission is actually
    * registered.
@@ -172,8 +171,9 @@ export abstract class AbstractPermissionsManager<
       throw new IntegrityException(`Permission ${permissionId} not registered`);
     }
 
-    if (permission.feature && !this.verifyPermissionFeature(permission, config, object))
+    if (permission.feature && !this.verifyPermissionFeature(permission, config, object)) {
       return false;
+    }
 
     this.checkCircularDependency(permissionOrId, checkedPermissions);
 

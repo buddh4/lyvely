@@ -91,11 +91,21 @@ export interface LiveEntityDefinition<TRow extends { id: string } = any, TModel 
 
 /** The scopes `LiveEntities` declares for an entity, with their params. */
 export type LiveScopes<TName extends LiveEntityName, TRow, TModel> = {
-  [S in keyof LiveEntities[TName]['scopes']]: LiveScope<TRow, TModel, LiveEntities[TName]['scopes'][S], any>;
+  [S in keyof LiveEntities[TName]['scopes']]: LiveScope<
+    TRow,
+    TModel,
+    LiveEntities[TName]['scopes'][S],
+    any
+  >;
 };
 
-export interface LiveEntityOptions<TName extends LiveEntityName, TTable extends PgTable & { $inferSelect: { id: string } }>
-  extends Omit<LiveEntityDefinition<TTable['$inferSelect'], LiveModel<TName>>, 'name' | 'table' | 'scopes'> {
+export interface LiveEntityOptions<
+  TName extends LiveEntityName,
+  TTable extends PgTable & { $inferSelect: { id: string } },
+> extends Omit<
+  LiveEntityDefinition<TTable['$inferSelect'], LiveModel<TName>>,
+  'name' | 'table' | 'scopes'
+> {
   name: TName;
   table: TTable;
   scopes: LiveScopes<TName, TTable['$inferSelect'], LiveModel<TName>>;
@@ -105,7 +115,10 @@ export interface LiveEntityOptions<TName extends LiveEntityName, TTable extends 
  * Defines a live entity declared in `LiveEntities`. Rows are typed by the table; the model and the scopes with
  * their params by the declaration.
  */
-export function defineLiveEntity<TName extends LiveEntityName, TTable extends PgTable & { $inferSelect: { id: string } }>(
+export function defineLiveEntity<
+  TName extends LiveEntityName,
+  TTable extends PgTable & { $inferSelect: { id: string } },
+>(
   options: LiveEntityOptions<TName, TTable>
 ): LiveEntityDefinition<TTable['$inferSelect'], LiveModel<TName>> {
   return options;
@@ -140,19 +153,32 @@ export class LiveEntity {
       this.deletedProperty = columns.find(([, column]) => column === definition.deletedAt)?.[0];
     }
     for (const [name, scope] of Object.entries(definition.scopes)) {
-      if (!scope.toModel && !definition.toModel) throw new Error(`Live scope "${definition.name}.${name}" needs a toModel`);
+      if (!scope.toModel && !definition.toModel) {
+        throw new Error(`Live scope "${definition.name}.${name}" needs a toModel`);
+      }
     }
     const properties = new Set(columns.map(([property]) => property));
-    for (const property of [...(definition.accessColumns ?? []), ...(definition.privateColumns ?? [])]) {
-      if (!properties.has(property)) throw new Error(`"${property}" of live entity "${definition.name}" is not a column of its table`);
+    for (const property of [
+      ...(definition.accessColumns ?? []),
+      ...(definition.privateColumns ?? []),
+    ]) {
+      if (!properties.has(property)) {
+        throw new Error(
+          `"${property}" of live entity "${definition.name}" is not a column of its table`
+        );
+      }
     }
     this.accessProperties = [...new Set(['id', ...(definition.accessColumns ?? [])])];
     if (definition.partitionField && !this.accessProperties.includes(definition.partitionField)) {
-      throw new Error(`Partition field of live entity "${definition.name}" must be id or an access column`);
+      throw new Error(
+        `Partition field of live entity "${definition.name}" must be id or an access column`
+      );
     }
     for (const [property, column] of columns) {
       this.propertiesByName.set(column.name, property);
-      const schema = definition.privateColumns?.includes(property) ? undefined : valueSchema(column);
+      const schema = definition.privateColumns?.includes(property)
+        ? undefined
+        : valueSchema(column);
       if (schema) {
         this.filterable.set(property, { column, schema });
       }
@@ -164,7 +190,9 @@ export class LiveEntity {
   }
 
   accessValuesOf(row: Record<string, unknown>): LiveAccessValues {
-    return Object.fromEntries(this.accessProperties.map((property) => [property, row[property] ?? null]));
+    return Object.fromEntries(
+      this.accessProperties.map((property) => [property, row[property] ?? null])
+    );
   }
 
   /** Throws if the trigger's payload lacks an access value, i.e. its column mapping doesn't match `accessColumns`. */
@@ -172,7 +200,11 @@ export class LiveEntity {
     for (const values of [change.previous, change.current]) {
       if (!values) continue;
       for (const property of this.accessProperties) {
-        if (!(property in values)) throw new Error(`Notification of live entity "${this.name}" lacks "${property}"; update its trigger`);
+        if (!(property in values)) {
+          throw new Error(
+            `Notification of live entity "${this.name}" lacks "${property}"; update its trigger`
+          );
+        }
       }
     }
   }
@@ -193,15 +225,24 @@ export class LiveEntity {
       Object.fromEntries(
         Object.entries(clause).map(([field, value]) => {
           const schema = this.filterable.get(field)?.schema;
-          if (!schema) throw new ORPCError('BAD_REQUEST', { message: `Unsupported filter field: ${field}` });
+          if (!schema) {
+            throw new ORPCError('BAD_REQUEST', { message: `Unsupported filter field: ${field}` });
+          }
           const values = Array.isArray(value) ? value : [value];
           const parsed = values.map((item) => {
             if (item === null) return null;
             const result = schema.safeParse(item);
-            if (!result.success) throw new ORPCError('BAD_REQUEST', { message: `Invalid value for filter field ${field}` });
+            if (!result.success) {
+              throw new ORPCError('BAD_REQUEST', {
+                message: `Invalid value for filter field ${field}`,
+              });
+            }
             return result.data;
           });
-          return [field, Array.isArray(value) ? parsed : parsed[0]] as [string, FilterValue | FilterValue[]];
+          return [field, Array.isArray(value) ? parsed : parsed[0]] as [
+            string,
+            FilterValue | FilterValue[],
+          ];
         })
       )
     );

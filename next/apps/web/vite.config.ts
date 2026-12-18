@@ -13,7 +13,9 @@ export default defineConfig({
     alias: [
       {
         find: '@/shared',
-        replacement: fileURLToPath(new URL('../../packages/core/src/shared/index.ts', import.meta.url)),
+        replacement: fileURLToPath(
+          new URL('../../packages/core/src/shared/index.ts', import.meta.url)
+        ),
       },
       {
         find: '@',
@@ -21,7 +23,9 @@ export default defineConfig({
       },
       {
         find: 'libphonenumber-js/max',
-        replacement: fileURLToPath(new URL('../../packages/web/src/stubs/libphonenumber.ts', import.meta.url)),
+        replacement: fileURLToPath(
+          new URL('../../packages/web/src/stubs/libphonenumber.ts', import.meta.url)
+        ),
       },
     ],
   },

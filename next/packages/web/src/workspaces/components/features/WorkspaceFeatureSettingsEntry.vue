@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { t } from '../../../i18n';
 import { computed } from 'vue';
-import { useWorkspaceFeatureStore, type FeatureSetting } from '../../stores/workspace-feature.store';
+import {
+  useWorkspaceFeatureStore,
+  type FeatureSetting,
+} from '../../stores/workspace-feature.store';
 
 interface IProps {
   feature: FeatureSetting;

@@ -13,7 +13,13 @@ import { CalendarInterval } from '@lyvely/dates';
 import { UserStrategy } from '@lyvely/core/shared';
 import { timeSeriesModule } from '@lyvely/time-series/web';
 import { registerChartSeriesType } from '@lyvely/analytics/web';
-import { JOURNALS_MODULE_ID, JournalsFeature, JournalType, JOURNAL_VALUE_SERIES, type JournalModel } from '../shared';
+import {
+  JOURNALS_MODULE_ID,
+  JournalsFeature,
+  JournalType,
+  JOURNAL_VALUE_SERIES,
+  type JournalModel,
+} from '../shared';
 
 export const ROUTE_JOURNALS_HOME_NAME = 'Journals';
 export * from './journals.store';

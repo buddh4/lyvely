@@ -15,8 +15,7 @@ import { escapeSelector } from '../../helpers';
  * this always must include the modelValue options.
  */
 type PickerOptionProvider =
-  | ((search?: string) => Promise<TPickerOption[]> | TPickerOption[])
-  | TPickerOption[];
+  ((search?: string) => Promise<TPickerOption[]> | TPickerOption[]) | TPickerOption[];
 
 type PickerSelection = TPickerOption | string;
 

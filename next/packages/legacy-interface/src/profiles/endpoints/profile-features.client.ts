@@ -13,6 +13,4 @@ class ProfileFeaturesClient implements IProfileFeaturesClient {
   }
 }
 
-export const useProfileFeaturesClient = once(
-  () => new ProfileFeaturesClient()
-);
+export const useProfileFeaturesClient = once(() => new ProfileFeaturesClient());

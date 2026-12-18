@@ -1,4 +1,3 @@
-
 import { computed, type ComputedRef, type Ref, unref } from 'vue';
 import { getMenuEntries, sortBySortOrder, type IMenuEntry } from '@lyvely/ui';
 import { useWorkspaceFeatureStore } from '../stores/workspace-feature.store';

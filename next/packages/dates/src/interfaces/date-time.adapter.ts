@@ -1,5 +1,9 @@
 import { type IDateTime } from './date-time.interface';
-import { type CalendarDate, type CalendarDateTime, type ICalendarPreferences } from './calendar.interface';
+import {
+  type CalendarDate,
+  type CalendarDateTime,
+  type ICalendarPreferences,
+} from './calendar.interface';
 
 export type DateTimeFactory = (
   date?: CalendarDate,

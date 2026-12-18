@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { createI18nValidator } from './i18n-form.validator';
 
 vi.mock('./i18n', () => ({
-  translate: (key: string, params?: Record<string, string>) => (params ? `${key}:${params.property}:${params.c1}` : key),
+  translate: (key: string, params?: Record<string, string>) =>
+    params ? `${key}:${params.property}:${params.c1}` : key,
 }));
 vi.mock('@lyvely/ui', () => import('../../../ui/src/validation/form-validator'));
 

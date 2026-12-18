@@ -36,8 +36,7 @@ export abstract class Filter<
   TModel,
   TOptions,
   TFilter extends IFilter<TModel, TOptions> = IFilter<TModel, TOptions>,
-> implements IFilter<TModel, TOptions>
-{
+> implements IFilter<TModel, TOptions> {
   protected options: TOptions;
   protected additions: FilterAddition<TModel, TOptions, TFilter>[] = [];
   protected emitter: Emitter<FilterEvents<TOptions>>;

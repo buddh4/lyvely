@@ -2,7 +2,11 @@
 import type { MessageModel, MessageType } from '@lyvely/messages/shared';
 import { TagPicker } from '../../tags';
 import { computed } from 'vue';
-import { ContentEditModalEmits, useContentUpsertModal, ICreateContentInitOptions } from '../../content';
+import {
+  ContentEditModalEmits,
+  useContentUpsertModal,
+  ICreateContentInitOptions,
+} from '../../content';
 import { isTouchScreen, LyModal, LyFormModel } from '@lyvely/ui';
 
 export interface IProps {
@@ -15,7 +19,9 @@ export interface IProps {
 const props = defineProps<IProps>();
 const emit = defineEmits(ContentEditModalEmits);
 
-const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<typeof MessageType>(props, emit);
+const { isCreate, showModal, model, validator, submit, status } = useContentUpsertModal<
+  typeof MessageType
+>(props, emit);
 
 const modalTitle = computed(() => {
   return isCreate.value ? `messages.create.title` : `messages.update.title`;

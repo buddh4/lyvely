@@ -14,8 +14,16 @@ export interface MemberGroup {
 export function useMemberGroups() {
   const workspaceStore = useWorkspaceStore();
   const params = () => ({ wid: workspaceStore.workspace!.id });
-  const groups = useLiveEntities(() => ({ entity: 'member_groups', scope: 'workspace', params: params() }));
-  const members = useLiveEntities(() => ({ entity: 'member_group_members', scope: 'workspace', params: params() }));
+  const groups = useLiveEntities(() => ({
+    entity: 'member_groups',
+    scope: 'workspace',
+    params: params(),
+  }));
+  const members = useLiveEntities(() => ({
+    entity: 'member_group_members',
+    scope: 'workspace',
+    params: params(),
+  }));
 
   return {
     groups: computed<MemberGroup[]>(() =>
@@ -25,7 +33,9 @@ export function useMemberGroups() {
           id: group.id,
           name: group.name,
           description: group.description,
-          uids: members.entities.value.filter((member) => member.groupId === group.id).map((member) => member.uid),
+          uids: members.entities.value
+            .filter((member) => member.groupId === group.id)
+            .map((member) => member.uid),
         }))
     ),
     ready: computed(() => groups.ready.value && members.ready.value),

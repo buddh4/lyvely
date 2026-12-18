@@ -67,7 +67,9 @@ const canChange = computed(() =>
           <ly-icon name="check" class="text-main-light h-3.5 w-3.5" />
           {{ t('tasks.buttons.close') }}
         </ly-button>
-        <div v-else-if="isDone" class="rounded border border-success px-2.5 py-1.5 text-sm text-success">
+        <div
+          v-else-if="isDone"
+          class="rounded border border-success px-2.5 py-1.5 text-sm text-success">
           <ly-icon name="check" class="text-main-light h-3.5 w-3.5" />
           {{ t('tasks.state.done') }}
         </div>

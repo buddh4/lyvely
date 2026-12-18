@@ -32,25 +32,28 @@ the format `YYYY-MM-DD`; both are exported by `@lyvely/core/shared`.
 A content type defines the schemas and the model of a type of content, such as polls or tasks. It is defined with
 `defineContentType` and contains the following properties:
 
-| Property       | Description                                                                                  |
-|----------------|----------------------------------------------------------------------------------------------|
-| `type`         | A unique type id, stored with each content.                                                  |
-| `config`       | The schema of the type's configuration, e.g. the options of a poll.                         |
-| `state`        | The schema of the type's state, e.g. whether a task is done.                                 |
-| `create`       | The input schema of the `create` procedure.                                                  |
-| `update`       | The input schema of the `update` procedure.                                                  |
-| `permissions`  | The `create` permission of the type, a workspace permission.                                 |
-| `feature`      | An optional workspace feature; the type's procedures fail while it is disabled.              |
-| `visibility`   | The default visibility of new content. (default: `member`)                                   |
-| `build`        | Maps the validated create input to the title, text, config and state of the new content.    |
-| `applyUpdate`  | Maps the validated update input to the changed parts of the content.                         |
+| Property      | Description                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `type`        | A unique type id, stored with each content.                                              |
+| `config`      | The schema of the type's configuration, e.g. the options of a poll.                      |
+| `state`       | The schema of the type's state, e.g. whether a task is done.                             |
+| `create`      | The input schema of the `create` procedure.                                              |
+| `update`      | The input schema of the `update` procedure.                                              |
+| `permissions` | The `create` permission of the type, a workspace permission.                             |
+| `feature`     | An optional workspace feature; the type's procedures fail while it is disabled.          |
+| `visibility`  | The default visibility of new content. (default: `member`)                               |
+| `build`       | Maps the validated create input to the title, text, config and state of the new content. |
+| `applyUpdate` | Maps the validated update input to the changed parts of the content.                     |
 
 ```typescript title=src/modules/polls/shared.ts
 export const PollType = defineContentType({
   type: 'poll',
   config: z.object({ options: z.array(z.object({ id: z.string(), label: z.string() })) }),
   state: z.object({}),
-  create: z.object({ question, options: z.array(z.string().trim().min(1).max(100)).min(2).max(10) }),
+  create: z.object({
+    question,
+    options: z.array(z.string().trim().min(1).max(100)).min(2).max(10),
+  }),
   update: z.object({ question }),
   permissions: { create: CreatePollPermission },
   feature: PollsFeature,
@@ -69,16 +72,16 @@ export type PollModel = ModelOf<typeof PollType>;
 
 `ModelOf` infers the model clients receive for content of a type, a `ContentModel` with the following properties:
 
-| Property  | Description                                                                                         |
-|-----------|-----------------------------------------------------------------------------------------------------|
-| `id`      | The id of the content.                                                                              |
-| `wid`     | The id of the workspace the content belongs to.                                                     |
-| `type`    | The content type.                                                                                   |
-| `content` | The `title` and `text` of the content.                                                              |
+| Property  | Description                                                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `id`      | The id of the content.                                                                                                           |
+| `wid`     | The id of the workspace the content belongs to.                                                                                  |
+| `type`    | The content type.                                                                                                                |
+| `content` | The `title` and `text` of the content.                                                                                           |
 | `meta`    | Metadata such as the author (`createdBy`), timestamps, the `parentId` of replies, the `visibility` and whether it is `archived`. |
-| `tagIds`  | The ids of the tags of the content.                                                                 |
-| `config`  | The configuration of the content, by the `config` schema of its type.                               |
-| `state`   | The state of the content, by the `state` schema of its type.                                        |
+| `tagIds`  | The ids of the tags of the content.                                                                                              |
+| `config`  | The configuration of the content, by the `config` schema of its type.                                                            |
+| `state`   | The state of the content, by the `state` schema of its type.                                                                     |
 
 ## Procedure Models
 

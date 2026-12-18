@@ -2,7 +2,11 @@ import { ICaptchaService } from './captcha.endpoint';
 import { CaptchaChallenge } from '../models';
 import { once } from 'lodash-es';
 import captchaRepository from './captcha.repository';
-import { IProfileApiRequestOptions, unwrapAndTransformResponse, unwrapResponse } from '../../endpoints';
+import {
+  IProfileApiRequestOptions,
+  unwrapAndTransformResponse,
+  unwrapResponse,
+} from '../../endpoints';
 
 export class CaptchaClient implements ICaptchaService {
   async challenge(options?: IProfileApiRequestOptions) {

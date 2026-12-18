@@ -2,7 +2,11 @@
 import { computed } from 'vue';
 import { ContentDropdown, TimerState } from '@lyvely/web';
 import { LyCheckbox } from '@lyvely/ui';
-import { CalendarPlanItem, useCalendarPlanItem, useCalendarPlanItemSort } from '@lyvely/calendar-plan/web';
+import {
+  CalendarPlanItem,
+  useCalendarPlanItem,
+  useCalendarPlanItemSort,
+} from '@lyvely/calendar-plan/web';
 import type { TaskModel } from '../../shared';
 import { useTaskCalendarPlanStore } from '../tasks.store';
 
@@ -37,7 +41,11 @@ const selection = computed({
     </template>
     <template #pre-title>
       <div>
-        <ly-checkbox v-model="selection" class="mr-2" :disabled="isDisabled" :aria-label="model.content.title ?? ''" />
+        <ly-checkbox
+          v-model="selection"
+          class="mr-2"
+          :disabled="isDisabled"
+          :aria-label="model.content.title ?? ''" />
       </div>
     </template>
     <template #rating>

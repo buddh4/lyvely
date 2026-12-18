@@ -76,7 +76,10 @@ function submitEditTimer() {
 }
 
 // The timer changes as a whole, e.g. after an update from the server or another session.
-watch(() => props.model, () => syncTimerState(isStarted.value));
+watch(
+  () => props.model,
+  () => syncTimerState(isStarted.value)
+);
 syncTimerState(isStarted.value);
 </script>
 

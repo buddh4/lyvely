@@ -17,11 +17,18 @@ import {
   sendPasswordReset,
   verifyUserEmail,
 } from './auth.service';
-import { clearSessionCookie, revokeSession, setSessionCookie, type SessionOptions } from './session';
+import {
+  clearSessionCookie,
+  revokeSession,
+  setSessionCookie,
+  type SessionOptions,
+} from './session';
 
 // These calls change cookies or can disconnect the calling socket before it receives a response.
 const httpOnlyProcedure = publicProcedure.use(({ context, next }) => {
-  if (!context.resHeaders) throw new ORPCError('BAD_REQUEST', { message: 'This operation requires HTTP' });
+  if (!context.resHeaders) {
+    throw new ORPCError('BAD_REQUEST', { message: 'This operation requires HTTP' });
+  }
   return next();
 });
 
@@ -39,23 +46,26 @@ function finishSignIn(context: SessionContext, token: string, revokedSessionIds:
 }
 
 export const authRouter = {
-  register: httpOnlyProcedure
-    .input(RegistrationInput)
-    .handler(async ({ context, input }) => {
-      const result = await registerUser(context.db, context.platform, input, sessionOptions(context));
-      const { user, otp, token, revokedSessionIds } = unwrapOrThrow(result, {
-        email_taken: { code: 'CONFLICT', message: 'Email already registered' },
-        registration_closed: { code: 'FORBIDDEN', message: 'Registration is closed' },
-      });
-      if (token) {
-        finishSignIn(context, token, revokedSessionIds);
-      }
-      return { ...user, otp };
-    }),
+  register: httpOnlyProcedure.input(RegistrationInput).handler(async ({ context, input }) => {
+    const result = await registerUser(context.db, context.platform, input, sessionOptions(context));
+    const { user, otp, token, revokedSessionIds } = unwrapOrThrow(result, {
+      email_taken: { code: 'CONFLICT', message: 'Email already registered' },
+      registration_closed: { code: 'FORBIDDEN', message: 'Registration is closed' },
+    });
+    if (token) {
+      finishSignIn(context, token, revokedSessionIds);
+    }
+    return { ...user, otp };
+  }),
 
   /** Confirms the email of a new user and signs them in. */
   verifyEmail: httpOnlyProcedure.input(VerifyEmailInput).handler(async ({ context, input }) => {
-    const result = await verifyUserEmail(context.db, input.email, input.code, sessionOptions(context));
+    const result = await verifyUserEmail(
+      context.db,
+      input.email,
+      input.code,
+      sessionOptions(context)
+    );
     const { user, token, revokedSessionIds } = unwrapOrThrow(result, {
       invalid_code: { code: 'UNAUTHORIZED', message: 'Invalid or expired code' },
     });
@@ -72,9 +82,12 @@ export const authRouter = {
     .handler(({ context, input }) => sendPasswordReset(context.db, context.platform, input.email)),
 
   resetPassword: httpOnlyProcedure.input(ResetPasswordInput).handler(async ({ context, input }) => {
-    const revokedSessionIds = unwrapOrThrow(await resetPassword(context.db, input.token, input.password), {
-      invalid_token: { code: 'BAD_REQUEST', message: 'Invalid or expired link' },
-    });
+    const revokedSessionIds = unwrapOrThrow(
+      await resetPassword(context.db, input.token, input.password),
+      {
+        invalid_token: { code: 'BAD_REQUEST', message: 'Invalid or expired link' },
+      }
+    );
     context.platform.sessionConnections.revokeMany(revokedSessionIds);
     if (context.session && revokedSessionIds.includes(context.session.id)) {
       clearSessionCookie(context);
@@ -82,7 +95,12 @@ export const authRouter = {
   }),
 
   login: httpOnlyProcedure.input(LoginInput).handler(async ({ context, input }) => {
-    const result = await authenticate(context.db, input.email, input.password, sessionOptions(context));
+    const result = await authenticate(
+      context.db,
+      input.email,
+      input.password,
+      sessionOptions(context)
+    );
     const { user, token, revokedSessionIds } = unwrapOrThrow(result, {
       invalid_credentials: { code: 'UNAUTHORIZED', message: 'Invalid email or password' },
       email_not_verified: { code: 'UNAUTHORIZED', message: 'Email is not verified' },

@@ -14,8 +14,17 @@ export const organizationsRouter = {
     .use(requireWorkspace(), (input) => input.oid)
     .handler(async ({ context }) => {
       const { db, platform, user, workspace } = context;
-      if (workspace.type !== 'organization') throw new ORPCError('BAD_REQUEST', { message: 'Not an organization' });
-      const entries = await listOrganizationWorkspaces(db, workspace.id, user, platform.config.visitors);
-      return entries.map((entry) => toWorkspaceModel(platform, entry.workspace, entry.role, entry.groupIds));
+      if (workspace.type !== 'organization') {
+        throw new ORPCError('BAD_REQUEST', { message: 'Not an organization' });
+      }
+      const entries = await listOrganizationWorkspaces(
+        db,
+        workspace.id,
+        user,
+        platform.config.visitors
+      );
+      return entries.map((entry) =>
+        toWorkspaceModel(platform, entry.workspace, entry.role, entry.groupIds)
+      );
     }),
 };

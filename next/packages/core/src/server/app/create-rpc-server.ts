@@ -59,7 +59,11 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
 
   const app = new Hono<{ Bindings: HttpBindings }>();
   const clientIpOf = (c: Context<{ Bindings: HttpBindings }>) =>
-    resolveClientIp(c.env.incoming.socket.remoteAddress, c.req.header('x-forwarded-for'), http.trustProxy);
+    resolveClientIp(
+      c.env.incoming.socket.remoteAddress,
+      c.req.header('x-forwarded-for'),
+      http.trustProxy
+    );
 
   app.use('*', async (c, next) => {
     const started = performance.now();
@@ -81,7 +85,8 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
     app.use(
       '*',
       compress({
-        contentTypeFilter: (type) => COMPRESSIBLE_CONTENT_TYPE_REGEX.test(type) && !type.startsWith('text/event-stream'),
+        contentTypeFilter: (type) =>
+          COMPRESSIBLE_CONTENT_TYPE_REGEX.test(type) && !type.startsWith('text/event-stream'),
       })
     );
   }
@@ -98,7 +103,10 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
     const avatar = await getAvatar(db, platform.storage, c.req.param('id'));
     if (!avatar) return c.notFound();
     // Clients add the upload time to the url, so a cached image is never outdated.
-    c.header('Cache-Control', c.req.query('v') ? 'public, max-age=31536000, immutable' : 'no-cache');
+    c.header(
+      'Cache-Control',
+      c.req.query('v') ? 'public, max-age=31536000, immutable' : 'no-cache'
+    );
     c.header('X-Content-Type-Options', 'nosniff');
     return c.body(new Uint8Array(avatar.data), 200, { 'Content-Type': avatar.type });
   });
@@ -150,7 +158,11 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
       return;
     }
 
-    const clientIp = resolveClientIp(req.socket.remoteAddress, req.headers['x-forwarded-for'], http.trustProxy);
+    const clientIp = resolveClientIp(
+      req.socket.remoteAddress,
+      req.headers['x-forwarded-for'],
+      http.trustProxy
+    );
     const ctx = context(toHeaders(req.headers), clientIp);
     const auth = await readSession(ctx);
     if (socket.destroyed) return;
@@ -189,13 +201,15 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
     const onError = () => socket.destroy();
     socket.once('error', onError);
     pending.add(socket);
-    void upgrade(req, socket, head).catch((error) => {
-      logUnexpectedError(error);
-      socket.destroy();
-    }).finally(() => {
-      pending.delete(socket);
-      socket.off('error', onError);
-    });
+    void upgrade(req, socket, head)
+      .catch((error) => {
+        logUnexpectedError(error);
+        socket.destroy();
+      })
+      .finally(() => {
+        pending.delete(socket);
+        socket.off('error', onError);
+      });
   });
 
   // Drops connections that stopped answering pings, which also ends their subscriptions.
@@ -214,7 +228,9 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
     app,
     server,
     listen(port: number, host?: string): Promise<AddressInfo> {
-      return new Promise((resolve) => server.listen(port, host, () => resolve(server.address() as AddressInfo)));
+      return new Promise((resolve) =>
+        server.listen(port, host, () => resolve(server.address() as AddressInfo))
+      );
     },
     async close() {
       clearInterval(heartbeat);
@@ -226,7 +242,9 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
         ws.terminate();
       }
       wss.close();
-      await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve()))
+      );
     },
   };
 }
@@ -239,11 +257,16 @@ export function createRpcServer({ router, db, platform, staticRoot }: RpcServerO
  */
 function serveWebApp(app: Hono<{ Bindings: HttpBindings }>, staticRoot: string) {
   const root = resolve(staticRoot);
-  if (!existsSync(join(root, 'index.html'))) throw new Error(`No index.html found in staticRoot "${root}"`);
+  if (!existsSync(join(root, 'index.html'))) {
+    throw new Error(`No index.html found in staticRoot "${root}"`);
+  }
 
   const assets = join(root, 'assets') + sep;
   const onFound = (path: string, c: Context<{ Bindings: HttpBindings }>) => {
-    c.header('Cache-Control', path.startsWith(assets) ? 'public, max-age=31536000, immutable' : 'no-cache');
+    c.header(
+      'Cache-Control',
+      path.startsWith(assets) ? 'public, max-age=31536000, immutable' : 'no-cache'
+    );
   };
 
   app.all('/rpc/*', (c) => c.notFound());
@@ -302,7 +325,13 @@ export function resolveClientIp(
   return hops[Math.min(trustProxy, hops.length - 1)];
 }
 
-function hstsHeader({ maxAge, includeSubDomains, preload }: ResolvedConfig['http']['hsts']): string | false {
+function hstsHeader({
+  maxAge,
+  includeSubDomains,
+  preload,
+}: ResolvedConfig['http']['hsts']): string | false {
   if (!maxAge) return false;
-  return [`max-age=${maxAge}`, includeSubDomains && 'includeSubDomains', preload && 'preload'].filter(Boolean).join('; ');
+  return [`max-age=${maxAge}`, includeSubDomains && 'includeSubDomains', preload && 'preload']
+    .filter(Boolean)
+    .join('; ');
 }

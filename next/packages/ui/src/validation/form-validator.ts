@@ -97,7 +97,9 @@ export class ZodFormValidator<T extends object> implements IFormValidator<T> {
 
   /** Shows the field errors of a failed request; `loadingStatus` calls this. */
   setErrors(fields: readonly { property: string; errors?: string[] }[]) {
-    this.setIssues(fields.map(({ property, errors }) => ({ path: [property], message: errors?.[0] ?? '' })));
+    this.setIssues(
+      fields.map(({ property, errors }) => ({ path: [property], message: errors?.[0] ?? '' }))
+    );
   }
 
   async validate() {
@@ -110,7 +112,9 @@ export class ZodFormValidator<T extends object> implements IFormValidator<T> {
   async validateField(property: keyof T) {
     delete this.errors[property];
     const result = await this.parse(this.model);
-    const issue = result.success ? undefined : result.error.issues.find((i) => i.path[0] === property);
+    const issue = result.success
+      ? undefined
+      : result.error.issues.find((i) => i.path[0] === property);
     if (issue) this.applyIssue(issue);
     return !issue;
   }

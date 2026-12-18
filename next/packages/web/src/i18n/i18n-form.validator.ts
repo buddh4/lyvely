@@ -19,8 +19,12 @@ export function createI18nValidator<T extends object>(
     ...options,
     translate(issue, property) {
       const labelKey = validator.getLabelKey();
-      const label = validator.getPropertyLabel(property) ?? (labelKey ? `${labelKey}.${property}` : property);
-      return translate(validationKey(issue), { property: translate(label), c1: String(issue.maximum) });
+      const label =
+        validator.getPropertyLabel(property) ?? (labelKey ? `${labelKey}.${property}` : property);
+      return translate(validationKey(issue), {
+        property: translate(label),
+        c1: String(issue.maximum),
+      });
     },
   });
   return validator;

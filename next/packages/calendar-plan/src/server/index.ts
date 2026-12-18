@@ -12,8 +12,18 @@ import {
   type ContentRow,
   type Db,
 } from '@lyvely/core/server';
-import { getTimingIds, toTimingId, useDayJsLocaleManager, type CalendarInterval } from '@lyvely/dates';
-import { roleLevel, zId, type ContentTypeDefinition, type WorkspaceRole } from '@lyvely/core/shared';
+import {
+  getTimingIds,
+  toTimingId,
+  useDayJsLocaleManager,
+  type CalendarInterval,
+} from '@lyvely/dates';
+import {
+  roleLevel,
+  zId,
+  type ContentTypeDefinition,
+  type WorkspaceRole,
+} from '@lyvely/core/shared';
 import {
   CalendarPlanSortInput,
   type CalendarPlanConfig,
@@ -30,7 +40,11 @@ export async function loadTimingLocale() {
 }
 
 /** The period of `interval` containing `date`, a `YYYY-MM-DD` day, in the workspace's calendar. */
-export function workspaceTimingId(date: string, interval: CalendarInterval, workspace: WorkspaceRow): string {
+export function workspaceTimingId(
+  date: string,
+  interval: CalendarInterval,
+  workspace: WorkspaceRow
+): string {
   return toTimingId(date, interval, TIMING_LOCALE, workspace.settings.calendar);
 }
 
@@ -105,7 +119,8 @@ export async function sortPlanEntry(
   return db.transaction(async (tx) => {
     const result: CalendarPlanSortResult[] = [];
     for (const [sortOrder, row] of ordered.entries()) {
-      const config = row.id === entry.id ? { ...(row.config as CalendarPlanConfig), interval } : row.config;
+      const config =
+        row.id === entry.id ? { ...(row.config as CalendarPlanConfig), interval } : row.config;
       if (row.sortOrder !== sortOrder || row.id === entry.id) {
         await tx.update(content).set({ sortOrder, config }).where(eq(content.id, row.id));
       }
@@ -119,30 +134,47 @@ export async function sortPlanEntry(
  * Procedures of a content type shown in a calendar plan: `plan` lists its entries, `sort` moves one.
  * Spread them into the module router next to `contentCrud`.
  */
-export function calendarPlanProcedures<TType extends string, TConfig extends CalendarPlanConfig, TState>(
-  definition: ContentTypeDefinition<TType, TConfig, TState>
-) {
+export function calendarPlanProcedures<
+  TType extends string,
+  TConfig extends CalendarPlanConfig,
+  TState,
+>(definition: ContentTypeDefinition<TType, TConfig, TState>) {
   return {
     plan: publicProcedure
       .input(z.object({ wid: zId, archived: z.boolean().optional() }))
       .use(requireWorkspace(), (input) => input.wid)
       .use(requireFeature(definition.feature))
       .handler(async ({ context, input }) => {
-        const rows = await listPlanEntries(context.db, { ...input, type: definition.type, role: context.role });
+        const rows = await listPlanEntries(context.db, {
+          ...input,
+          type: definition.type,
+          role: context.role,
+        });
         return rows.map((row) => toContentModel(row) as CalendarPlanEntry<TType, TConfig, TState>);
       }),
 
-    sort: contentProcedure(definition, 'write', CalendarPlanSortInput.shape).handler(async ({ context, input }) => {
-      const { interval, attachToId } = input as z.infer<typeof CalendarPlanSortInput>;
-      if (attachToId === context.content.id) return [];
-      const attachTo = attachToId
-        ? await findPlanEntry(context.db, { wid: context.workspace.id, type: definition.type, id: attachToId })
-        : undefined;
-      if (attachToId && !attachTo) {
-        throw new ORPCError('NOT_FOUND', { message: 'Entry to attach to not found' });
+    sort: contentProcedure(definition, 'write', CalendarPlanSortInput.shape).handler(
+      async ({ context, input }) => {
+        const { interval, attachToId } = input as z.infer<typeof CalendarPlanSortInput>;
+        if (attachToId === context.content.id) return [];
+        const attachTo = attachToId
+          ? await findPlanEntry(context.db, {
+              wid: context.workspace.id,
+              type: definition.type,
+              id: attachToId,
+            })
+          : undefined;
+        if (attachToId && !attachTo) {
+          throw new ORPCError('NOT_FOUND', { message: 'Entry to attach to not found' });
+        }
+        // Live clients learn about the new order through the changed rows.
+        return sortPlanEntry(
+          context.db,
+          context.content,
+          attachTo ? intervalOf(attachTo) : interval,
+          attachTo
+        );
       }
-      // Live clients learn about the new order through the changed rows.
-      return sortPlanEntry(context.db, context.content, attachTo ? intervalOf(attachTo) : interval, attachTo);
-    }),
+    ),
   };
 }

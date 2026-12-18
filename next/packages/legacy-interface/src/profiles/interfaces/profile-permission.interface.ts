@@ -12,8 +12,10 @@ import type { IProfileFeatureInfo } from './profile-feature-info.interface';
 /**
  * Interface used to define profile level permissions.
  */
-export interface IProfilePermission
-  extends IPermission<ProfileRelationRole, BasePermissionType.Profile> {
+export interface IProfilePermission extends IPermission<
+  ProfileRelationRole,
+  BasePermissionType.Profile
+> {
   profileTypes?: ProfileType[];
 }
 
@@ -39,5 +41,7 @@ export interface IProfilePermissionObject<TRole = any> extends IPermissionObject
 /**
  * Represents a permission setting in profile context.
  */
-export interface IProfilePermissionSetting<TID = string, TRole = any>
-  extends IPermissionSetting<TID, TRole> {}
+export interface IProfilePermissionSetting<TID = string, TRole = any> extends IPermissionSetting<
+  TID,
+  TRole
+> {}

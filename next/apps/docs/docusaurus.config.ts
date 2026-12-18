@@ -1,9 +1,9 @@
 // @ts-check
 // Note: type annotations allow type checking and IDEs autocompletion
-import type {Config} from '@docusaurus/types';
+import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import { themes } from 'prism-react-renderer';
-import {tailwindPlugin} from "./plugins/tailwind-config";
+import { tailwindPlugin } from './plugins/tailwind-config';
 
 const lightTheme = themes.github;
 const darkTheme = themes.dracula;
@@ -31,7 +31,7 @@ const config: Config = {
     locales: ['en', 'de'],
   },
 
-  plugins:[tailwindPlugin],
+  plugins: [tailwindPlugin],
 
   markdown: {
     mdx1Compat: {
@@ -50,20 +50,18 @@ const config: Config = {
           sidebarPath: './sidebars.ts',
           // Please change this to your repo.
           // Remove this to remove the "edit this page" links.
-          editUrl:
-            'https://github.com/buddh4/lyvely/tree/main/next/apps/docs',
+          editUrl: 'https://github.com/buddh4/lyvely/tree/main/next/apps/docs',
         },
         blog: {
           showReadingTime: true,
           // Please change this to your repo.
           // Remove this to remove the "edit this page" links.
-          editUrl:
-            'https://github.com/buddh4/lyvely/tree/main/next/apps/docs',
+          editUrl: 'https://github.com/buddh4/lyvely/tree/main/next/apps/docs',
         },
         theme: {
           customCss: './src/css/custom.css',
         },
-      } satisfies Preset.Options
+      } satisfies Preset.Options,
     ],
   ],
 
@@ -95,7 +93,7 @@ const config: Config = {
             position: 'left',
             label: 'Development',
           },
-        //  { to: '/blog', label: 'Blog', position: 'left' },
+          //  { to: '/blog', label: 'Blog', position: 'left' },
           {
             href: 'https://github.com/buddh4/lyvely',
             label: 'GitHub',
@@ -157,8 +155,7 @@ const config: Config = {
           additionalLanguages: ['typescript'],
           theme: lightTheme,
           darkTheme: darkTheme,
-        }
-
+        },
       },
     } satisfies Preset.ThemeConfig,
 };

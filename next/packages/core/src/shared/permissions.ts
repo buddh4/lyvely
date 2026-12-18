@@ -14,7 +14,8 @@ export const PERMISSION_ROLES = {
  */
 export type PermissionType = keyof typeof PERMISSION_ROLES;
 
-export type PermissionRole<T extends PermissionType = PermissionType> = (typeof PERMISSION_ROLES)[T][number];
+export type PermissionRole<T extends PermissionType = PermissionType> =
+  (typeof PERMISSION_ROLES)[T][number];
 
 export interface PermissionOf<T extends PermissionType> {
   /** Unique id, prefixed with the module id, e.g. `polls.create`. */
@@ -33,13 +34,17 @@ export interface PermissionOf<T extends PermissionType> {
 }
 
 /** A permission of any type, or of the given type. */
-export type Permission<T extends PermissionType = PermissionType> = { [K in T]: PermissionOf<K> }[T];
+export type Permission<T extends PermissionType = PermissionType> = {
+  [K in T]: PermissionOf<K>;
+}[T];
 
 export type GlobalPermission = Permission<'global'>;
 export type WorkspacePermission = Permission<'workspace'>;
 export type ContentPermission = Permission<'content'>;
 
-export function definePermission<const T extends PermissionType>(permission: PermissionOf<T>): Permission<T> {
+export function definePermission<const T extends PermissionType>(
+  permission: PermissionOf<T>
+): Permission<T> {
   const p = permission as Permission;
   if (!isGrantable(p, p.default)) {
     throw new Error(`Default role of permission "${p.id}" is outside its min and max`);
@@ -80,6 +85,8 @@ export function isGrantedToGroups(
   groupIds: readonly string[]
 ): boolean {
   const roles = PERMISSION_ROLES[permission.type] as readonly string[];
-  if (!hasPermissionRole(permission.type, role, permission.max ?? roles[roles.length - 1]!)) return false;
+  if (!hasPermissionRole(permission.type, role, permission.max ?? roles[roles.length - 1]!)) {
+    return false;
+  }
   return !!granted?.some((id) => groupIds.includes(id));
 }

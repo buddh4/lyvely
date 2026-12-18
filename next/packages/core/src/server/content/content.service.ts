@@ -1,4 +1,17 @@
-import { and, arrayOverlaps, asc, desc, eq, gte, isNotNull, isNull, lt, lte, notInArray, sql } from 'drizzle-orm';
+import {
+  and,
+  arrayOverlaps,
+  asc,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  notInArray,
+  sql,
+} from 'drizzle-orm';
 import type { z } from 'zod';
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
@@ -65,7 +78,7 @@ export function toContentModel<TType extends string = string, TConfig = unknown,
   };
 }
 
-  export async function findContent(
+export async function findContent(
   db: Db,
   wid: string,
   cid: string,
@@ -195,7 +208,12 @@ function streamConditions(query: StreamQuery) {
 type CreateContentFailure = 'parent_not_found';
 
 /** Creates content, as a reply if `parentId` is given. The parent must be visible content of the same workspace. */
-export async function createContent<TType extends string, TConfig, TState, TCreate extends z.ZodType>(
+export async function createContent<
+  TType extends string,
+  TConfig,
+  TState,
+  TCreate extends z.ZodType,
+>(
   context: WriteContext,
   definition: ContentTypeDefinition<TType, TConfig, TState, TCreate>,
   input: z.output<TCreate>,
@@ -204,11 +222,18 @@ export async function createContent<TType extends string, TConfig, TState, TCrea
 ): Promise<Result<ContentModel<TType, TConfig, TState>, CreateContentFailure>> {
   if (parentId) {
     const parent = await findContent(context.db, context.workspace.id, parentId);
-    if (!parent || !canSee(context.role, roleOfLevel(parent.visibility))) return fail('parent_not_found');
+    if (!parent || !canSee(context.role, roleOfLevel(parent.visibility))) {
+      return fail('parent_not_found');
+    }
   }
 
   const parts = definition.build(input);
-  const tagIds = await resolveTagIds(context.db, context.workspace, tagNames, can(context, TagsManagePermission));
+  const tagIds = await resolveTagIds(
+    context.db,
+    context.workspace,
+    tagNames,
+    can(context, TagsManagePermission)
+  );
   const row = await context.db.transaction(async (tx) => {
     const [inserted] = await tx
       .insert(content)
@@ -240,7 +265,12 @@ export async function createContent<TType extends string, TConfig, TState, TCrea
   return ok(toContentModel(row));
 }
 
-export async function updateContent<TType extends string, TConfig, TState, TUpdate extends z.ZodType>(
+export async function updateContent<
+  TType extends string,
+  TConfig,
+  TState,
+  TUpdate extends z.ZodType,
+>(
   context: WriteContext,
   definition: ContentTypeDefinition<TType, TConfig, TState, z.ZodType, TUpdate>,
   row: ContentRow,
@@ -249,7 +279,12 @@ export async function updateContent<TType extends string, TConfig, TState, TUpda
 ): Promise<ContentModel<TType, TConfig, TState>> {
   const changes = definition.applyUpdate(toContentModel(row), input);
   if (!tagNames) return setContentParts(context, row, changes);
-  const tagIds = await resolveTagIds(context.db, context.workspace, tagNames, can(context, TagsManagePermission));
+  const tagIds = await resolveTagIds(
+    context.db,
+    context.workspace,
+    tagNames,
+    can(context, TagsManagePermission)
+  );
   return setContentParts(context, row, { ...changes, tagIds });
 }
 
@@ -272,7 +307,11 @@ export async function setContentParts<TType extends string, TConfig, TState>(
     permissionGroups: Record<string, string[]>;
   }>
 ): Promise<ContentModel<TType, TConfig, TState>> {
-  const [updated] = await context.db.update(content).set(changes).where(eq(content.id, row.id)).returning();
+  const [updated] = await context.db
+    .update(content)
+    .set(changes)
+    .where(eq(content.id, row.id))
+    .returning();
   if (!updated) throw new Error('Content update returned no row');
 
   await afterWrite(context, 'updated', updated);
@@ -300,7 +339,10 @@ export async function deleteContent(context: WriteContext, row: ContentRow): Pro
 async function changeChildCount(db: Db, parentId: string, change: 1 | -1) {
   await db
     .update(content)
-    .set({ childCount: sql`${content.childCount} + ${change}`, updatedAt: sql`${content.updatedAt}` })
+    .set({
+      childCount: sql`${content.childCount} + ${change}`,
+      updatedAt: sql`${content.updatedAt}`,
+    })
     .where(eq(content.id, parentId));
 }
 
@@ -312,7 +354,11 @@ const events: Record<ContentChangeAction, EventDefinition<ContentEventPayload>> 
 
 async function afterWrite(context: WriteContext, action: ContentChangeAction, row: ContentRow) {
   const model = toContentModel(row);
-  await context.platform.events.emit(events[action], { db: context.db, model, actor: context.user });
+  await context.platform.events.emit(events[action], {
+    db: context.db,
+    model,
+    actor: context.user,
+  });
 }
 
 export type ContentRoleAssignment = 'manager' | 'assignee';
@@ -349,7 +395,11 @@ export async function setContentPermission(
   if (role && !isGrantable(permission, role)) return fail('invalid_role');
 
   const { [permission.id]: _previous, ...others } = row.permissions;
-  return ok(await setContentParts(context, row, { permissions: role ? { ...others, [permission.id]: role } : others }));
+  return ok(
+    await setContentParts(context, row, {
+      permissions: role ? { ...others, [permission.id]: role } : others,
+    })
+  );
 }
 
 /** Sets the member groups of a content permission for this content only, or removes them with `null`. */
@@ -364,12 +414,17 @@ export async function setContentPermissionGroups(
   if (groupIds && !(await areGroupsOf(context.db, row.wid, groupIds))) return fail('unknown_group');
 
   const { [permission.id]: _previous, ...others } = row.permissionGroups;
-  const permissionGroups = groupIds ? { ...others, [permission.id]: [...new Set(groupIds)] } : others;
+  const permissionGroups = groupIds
+    ? { ...others, [permission.id]: [...new Set(groupIds)] }
+    : others;
   return ok(await setContentParts(context, row, { permissionGroups }));
 }
 
 /** Takes a deleted member group out of the permission grants of its workspace's content. */
-export async function removeGroupFromContent(db: Db, group: { id: string; wid: string }): Promise<void> {
+export async function removeGroupFromContent(
+  db: Db,
+  group: { id: string; wid: string }
+): Promise<void> {
   const grants = sql`${content.permissionGroups}`;
   await db
     .update(content)

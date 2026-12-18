@@ -13,8 +13,11 @@ const { workspace: organization } = storeToRefs(workspaceStore);
 const workspaces = ref<Workspace[]>([]);
 
 // A workspace's organization is chosen when it is created and never changes, so workspaces are only created here.
-const canCreate = computed(() => workspaceStore.hasPermission(OrganizationCreateWorkspacePermission));
-const create = () => useCreateWorkspaceStore().open({ id: organization.value!.id, name: organization.value!.name });
+const canCreate = computed(() =>
+  workspaceStore.hasPermission(OrganizationCreateWorkspacePermission)
+);
+const create = () =>
+  useCreateWorkspaceStore().open({ id: organization.value!.id, name: organization.value!.name });
 
 async function load() {
   workspaces.value = await v2().core.organizations.workspaces({ oid: organization.value!.id });
