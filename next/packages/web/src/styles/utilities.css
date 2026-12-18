@@ -26,6 +26,11 @@
 @media screen and (pointer: fine) {
   .scrollbar-thin {
     scrollbar-width: thin;
+    scrollbar-color: rgb(var(--color-secondary-light) / 1) transparent;
+  }
+
+  .dark .scrollbar-thin {
+    scrollbar-color: rgb(var(--color-secondary-dark) / 1) transparent;
   }
 
   .scrollbar-thin::-webkit-scrollbar {

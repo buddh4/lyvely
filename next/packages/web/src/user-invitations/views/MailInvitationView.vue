@@ -31,7 +31,9 @@ function register() {
 }
 
 onMounted(async () => {
-  authStore.loadUser();
+  if (isAuthenticated.value) {
+    void authStore.loadUser();
+  }
   v2()
     .core.invitations.byToken({ token })
     .then((info) => {
@@ -88,7 +90,7 @@ onMounted(async () => {
             </template>
           </i18n-t>
           <div class="flex flex-col space-y-1">
-            <ly-button text="invitations.buttons.to_register" class="primary" />
+            <ly-button text="invitations.buttons.to_register" class="primary" @click="register" />
             <ly-button text="invitations.buttons.login_and_join" class="primary" />
           </div>
         </div>

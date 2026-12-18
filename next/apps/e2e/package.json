@@ -1,0 +1,13 @@
+{
+  "name": "@lyvely/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@lyvely/core": "workspace:*",
+    "@playwright/test": "^1.58.0",
+    "vite": "~8.3.5"
+  }
+}

@@ -1,12 +1,12 @@
 import dayjs from 'dayjs';
-import weekOfYear from 'dayjs/plugin/weekOfYear';
-import weekYear from 'dayjs/plugin/weekYear';
-import weekday from 'dayjs/plugin/weekday';
-import utc from 'dayjs/plugin/utc';
-import timezone from 'dayjs/plugin/timezone';
-import quarterOfYear from 'dayjs/plugin/quarterOfYear';
-import localeData from 'dayjs/plugin/localeData';
-import isoWeek from 'dayjs/plugin/isoWeek';
+import weekOfYear from 'dayjs/plugin/weekOfYear.js';
+import weekYear from 'dayjs/plugin/weekYear.js';
+import weekday from 'dayjs/plugin/weekday.js';
+import utc from 'dayjs/plugin/utc.js';
+import timezone from 'dayjs/plugin/timezone.js';
+import quarterOfYear from 'dayjs/plugin/quarterOfYear.js';
+import localeData from 'dayjs/plugin/localeData.js';
+import isoWeek from 'dayjs/plugin/isoWeek.js';
 import {
   type CalendarDate,
   type IDateTime,

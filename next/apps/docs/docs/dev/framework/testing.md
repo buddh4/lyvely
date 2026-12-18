@@ -115,6 +115,26 @@ test a project that replaces a policy. Pass `mailTransport` to capture mails ins
 Tests of the web app, such as tests of composables, stores and registries, are located next to the code they test, e.g.
 `live-sync.test.ts` in `packages/web/src/live`, and run with the other tests.
 
-:::warning
-Tests of Vue components and end-to-end tests in a browser are not set up yet.
-:::
+### Browser tests
+
+The Playwright suite in `apps/e2e` runs separately from Vitest. From `next`, install Chromium after the initial
+`pnpm install` and again when upgrading Playwright.
+
+```bash
+pnpm --filter @lyvely/e2e exec playwright install chromium
+pnpm test:e2e                  # run all browser tests
+pnpm test:e2e login.spec.ts    # run one file
+pnpm test:e2e:ui               # open Playwright UI mode
+```
+
+The runner builds the Vue app into `apps/e2e/dist` once per run. Each worker starts the real API with a fresh
+test database and an in-memory mailbox. Vite serves the build on localhost starting at port 4173 and proxies API
+and WebSocket requests. You can leave the development servers running.
+
+Use the `test` fixture from `apps/e2e/fixtures/server.ts`. Each test gets a fresh browser context. Tests in a worker
+share the database, so use unique addresses and read only mail sent to that address. Use `server.client()` for
+setup and perform the actions under test through the UI. To require email verification for a file, add
+`test.use({ verifyEmail: true })`.
+
+Failed tests retain a trace under `apps/e2e/test-results`. Use the trace command printed with the failure to inspect
+the page, requests and actions. Traces can contain test credentials and reset links.

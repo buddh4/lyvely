@@ -43,6 +43,7 @@
     "packages/analytics/src/server",
     "apps/*/src",
     "apps/*/test",
+    "apps/e2e",
     "vitest.config.ts",
     "packages/*/drizzle.config.ts"
   ],
