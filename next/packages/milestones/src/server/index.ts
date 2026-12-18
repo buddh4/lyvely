@@ -45,7 +45,7 @@ export const milestonesModule = defineModule({
       .handler(async ({ context, input }) => {
         const { workspace, role, content } = context;
         unwrapOrThrow(
-          await setMilestone(context.db, {
+          await setMilestone(context.db, context.platform, {
             wid: workspace.id,
             oid: workspace.oid,
             role,

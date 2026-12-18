@@ -72,6 +72,6 @@ export const invitationsRouter = {
   accept: authedProcedure.input(z.object({ wid: zId })).handler(async ({ context, input }) => {
     const invitation = await findPendingInvitation(context.db, input.wid, context.user.email);
     if (!invitation) throw new ORPCError('NOT_FOUND', { message: 'Invitation not found' });
-    await acceptInvitation(context.db, invitation, context.user.id);
+    await acceptInvitation(context.db, context.platform, invitation, context.user.id);
   }),
 };

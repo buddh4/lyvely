@@ -21,7 +21,9 @@ export const journalsModule = defineModule({
     registerChartSeries(platform, JOURNAL_VALUE_SERIES, timeSeriesChartLoader(JournalType.type));
     // Content is soft-deleted, so the foreign key cascade doesn't fire; clean up through the event instead.
     platform.events.on(ContentDeletedEvent, async ({ db, model }) => {
-      if (model.type === JournalType.type) await deleteDataPoints(db, model.id);
+      if (model.type === JournalType.type) {
+        await deleteDataPoints(db, platform, model.id);
+      }
     });
   },
 });

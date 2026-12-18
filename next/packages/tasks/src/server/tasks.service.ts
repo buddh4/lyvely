@@ -2,10 +2,13 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { workspaceTimingId } from '@lyvely/calendar-plan/server';
 import {
   addScore,
+  crudTransaction,
   setContentParts,
+  tableEvent,
   toContentModel,
   type ContentRow,
   type Db,
+  type LyvelyPlatform,
   type SessionUser,
   type WorkspaceContext,
   type WorkspaceRow,
@@ -83,14 +86,26 @@ async function findUserState(
 
 async function saveUserState(
   db: Db,
+  platform: LyvelyPlatform,
   key: UserStateKey,
-  changes: Partial<Pick<TaskUserStateRow, 'doneTid' | 'doneAt' | 'timer'>>
+  changes: Partial<Pick<TaskUserStateRow, 'doneTid' | 'doneAt' | 'timer'>>,
+  existed: boolean
 ): Promise<TaskUserState> {
-  const [row] = await db
-    .insert(taskUserStates)
-    .values({ ...key, ...changes })
-    .onConflictDoUpdate({ target: [taskUserStates.cid, taskUserStates.uid], set: changes })
-    .returning();
+  const row = await crudTransaction(db, platform, async (tx) => {
+    const [saved] = await tx
+      .insert(taskUserStates)
+      .values({ ...key, ...changes })
+      .onConflictDoUpdate({ target: [taskUserStates.cid, taskUserStates.uid], set: changes })
+      .returning();
+    if (saved) {
+      await platform.events.emit(
+        tableEvent(taskUserStates, existed ? 'updated' : 'created'),
+        { db: tx, row: saved },
+        { sequential: true, throwOnError: true }
+      );
+    }
+    return saved;
+  });
   return toUserState(key.cid, row);
 }
 
@@ -121,24 +136,32 @@ export async function setTaskDone(
   let userState: TaskUserState | undefined;
 
   if (config.userStrategy === UserStrategy.PerUser) {
-    userState = await saveUserState(db, key, {
-      doneTid: tid,
-      doneAt: done ? new Date() : null,
-      ...timer,
-    });
+    userState = await saveUserState(
+      db,
+      context.platform,
+      key,
+      {
+        doneTid: tid,
+        doneAt: done ? new Date() : null,
+        ...timer,
+      },
+      !!current
+    );
   } else {
     const state = task.state as TaskState;
     const at = new Date().toISOString();
     await setContentParts<string, TaskConfig, TaskState>(context, task, {
       state: { ...state, done: tid ? { tid, uid: user.id, at } : null },
     });
-    if (timer.timer) userState = await saveUserState(db, key, timer);
+    if (timer.timer) {
+      userState = await saveUserState(db, context.platform, key, timer, !!current);
+    }
   }
 
   let score = workspace.score;
   if (wasDone !== done && config.score) {
     const points = done ? config.score : -config.score;
-    score = await addScore(db, {
+    score = await addScore(db, context.platform, {
       wid: workspace.id,
       oid: workspace.oid,
       uid: user.id,
@@ -158,9 +181,15 @@ export async function changeTaskTimer(
   change: (timer: Timer) => Timer
 ): Promise<TaskUserState> {
   const current = await findUserState(context.db, task.id, context.user.id);
-  return saveUserState(context.db, keyOf(context, task), {
-    timer: change(current?.timer ?? emptyTimer()),
-  });
+  return saveUserState(
+    context.db,
+    context.platform,
+    keyOf(context, task),
+    {
+      timer: change(current?.timer ?? emptyTimer()),
+    },
+    !!current
+  );
 }
 
 /** Whether the viewer closed each task, as milestone progress: 1 if closed, 0 if open. */
@@ -182,6 +211,12 @@ export async function getTasksProgress(
   );
 }
 
-export async function deleteUserStates(db: Db, cid: string): Promise<void> {
-  await db.delete(taskUserStates).where(eq(taskUserStates.cid, cid));
+export async function deleteUserStates(
+  db: Db,
+  platform: LyvelyPlatform,
+  cid: string
+): Promise<void> {
+  await crudTransaction(db, platform, async (_tx, crud) => {
+    await crud.delete(taskUserStates, eq(taskUserStates.cid, cid));
+  });
 }

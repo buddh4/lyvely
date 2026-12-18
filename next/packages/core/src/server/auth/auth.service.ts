@@ -1,5 +1,6 @@
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
+import { crudTransaction } from '../db/table-crud';
 import { createWorkspace } from '../workspaces/workspaces.service';
 import { createSystemMessage } from '../system-messages/system-messages.service';
 import type { SessionUser } from '../rpc/context';
@@ -62,26 +63,22 @@ export async function registerUser(
   const verifyEmail = platform.config.auth.verifyEmail && !invitation;
   const passwordHash = await hashPassword(input.password);
 
-  return db.transaction(async (tx) => {
+  return crudTransaction(db, platform, async (tx, crud) => {
     if (await findUserByEmail(tx, input.email)) return fail('email_taken');
 
     const email = input.email.toLowerCase();
-    const [row] = await tx
-      .insert(users)
-      .values({
-        email,
-        role: isConfiguredAdmin(platform, email) ? 'admin' : 'user',
-        displayName: input.displayName,
-        passwordHash,
-        emailVerifiedAt: verifyEmail ? null : new Date(),
-        locale: input.locale ?? null,
-        timezone: input.timezone ?? null,
-      })
-      .returning();
-    if (!row) throw new Error('User insert returned no row');
+    const row = await crud.insert(users, {
+      email,
+      role: isConfiguredAdmin(platform, email) ? 'admin' : 'user',
+      displayName: input.displayName,
+      passwordHash,
+      emailVerifiedAt: verifyEmail ? null : new Date(),
+      locale: input.locale ?? null,
+      timezone: input.timezone ?? null,
+    });
 
     const user = toSessionUser(row);
-    const workspace = await createWorkspace(tx, user, {
+    const workspace = await createWorkspace(tx, platform, user, {
       name: user.displayName,
       handle: `u-${user.id}`,
       type: 'user',
@@ -98,7 +95,7 @@ export async function registerUser(
       return ok({ user, otp: info, token: null, revokedSessionIds: [] });
     }
     if (invitation) {
-      await acceptInvitation(tx, invitation, user.id);
+      await acceptInvitation(tx, platform, invitation, user.id);
     }
     const issued = await createSession(tx, user.id, session);
     return ok({ user, otp: null, ...issued });
@@ -108,6 +105,7 @@ export async function registerUser(
 /** Confirms an email and returns its user. Unknown emails fail like wrong codes. */
 export async function verifyUserEmail(
   db: Db,
+  platform: LyvelyPlatform,
   email: string,
   code: string,
   session: SessionOptions
@@ -115,14 +113,15 @@ export async function verifyUserEmail(
   const user = await findUserByEmail(db, email);
   if (!user || user.emailVerifiedAt) return fail('invalid_code');
 
-  return db.transaction(async (tx) => {
+  return crudTransaction(db, platform, async (tx, crud) => {
     const result = await consumeOtp(tx, user.id, 'verify-email', code);
     if (!result.ok) return result;
-    const [verified] = await tx
-      .update(users)
-      .set({ emailVerifiedAt: new Date() })
-      .where(and(eq(users.id, user.id), isNull(users.emailVerifiedAt), isNull(users.disabledAt)))
-      .returning();
+    const verified = await crud.update(
+      users,
+      user.id,
+      { emailVerifiedAt: new Date() },
+      { where: and(isNull(users.emailVerifiedAt), isNull(users.disabledAt)) }
+    );
     if (!verified) return fail('invalid_code');
     const issued = await createSession(tx, user.id, session);
     return ok({ user: toSessionUser(verified), ...issued });
@@ -177,23 +176,25 @@ export async function sendPasswordReset(
 /** Sets a new password. Receiving the link also proves the user owns the email. */
 export async function resetPassword(
   db: Db,
+  platform: LyvelyPlatform,
   token: string,
   password: string
 ): Promise<Result<string[], 'invalid_token'>> {
   const [uid = '', code = ''] = token.split('.');
   if (!z.uuid().safeParse(uid).success) return fail('invalid_token');
 
-  return db.transaction(async (tx) => {
+  return crudTransaction(db, platform, async (tx, crud) => {
     const result = await consumeOtp(tx, uid, 'reset-password', code);
     if (!result.ok) return fail('invalid_token');
-    const [updated] = await tx
-      .update(users)
-      .set({
+    const updated = await crud.update(
+      users,
+      uid,
+      {
         passwordHash: await hashPassword(password),
         emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())`,
-      })
-      .where(and(eq(users.id, uid), isNull(users.disabledAt)))
-      .returning({ id: users.id });
+      },
+      { where: isNull(users.disabledAt) }
+    );
     // Keep the link consumed even if the account was disabled after it was issued.
     if (!updated) return fail('invalid_token');
     return ok(await revokeUserSessions(tx, uid));

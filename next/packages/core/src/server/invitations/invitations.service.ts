@@ -3,6 +3,7 @@ import { and, eq, gt, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { MembershipRole } from '@/shared';
 import type { Db } from '../db/database';
+import { crudTransaction } from '../db/table-crud';
 import type { LyvelyPlatform } from '../platform/platform';
 import type { SessionUser } from '../rpc/context';
 import { findUserByEmail } from '../users/users.service';
@@ -31,26 +32,24 @@ export async function sendInvitations(
 
   for (const email of new Set(input.emails.map((e) => e.toLowerCase()))) {
     const secret = randomBytes(32).toString('hex');
-    await db
-      .delete(invitations)
-      .where(
+    const row = await crudTransaction(db, platform, async (_tx, crud) => {
+      await crud.delete(
+        invitations,
         and(
           eq(invitations.email, email),
           wid ? eq(invitations.wid, wid) : isNull(invitations.wid),
           isNull(invitations.acceptedAt)
         )
       );
-    const [row] = await db
-      .insert(invitations)
-      .values({
+      return crud.insert(invitations, {
         wid,
         email,
         role: input.role,
         invitedBy: inviter.id,
         tokenHash: hashSecret(secret).toString('hex'),
         expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
-      })
-      .returning();
+      });
+    });
 
     // People with an account also see workspace invitations in the app.
     const invitee = input.workspace ? await findUserByEmail(db, email) : undefined;
@@ -123,12 +122,16 @@ export async function toInvitationInfo(db: Db, invitation: InvitationRow) {
 }
 
 /** Adds the user to the invited workspace and uses the invitation up. */
-export async function acceptInvitation(db: Db, invitation: InvitationRow, uid: string) {
-  if (invitation.wid) {
-    await setMembership(db, invitation.wid, uid, invitation.role);
-  }
-  await db
-    .update(invitations)
-    .set({ acceptedAt: new Date() })
-    .where(eq(invitations.id, invitation.id));
+export async function acceptInvitation(
+  db: Db,
+  platform: LyvelyPlatform,
+  invitation: InvitationRow,
+  uid: string
+) {
+  await crudTransaction(db, platform, async (tx, crud) => {
+    if (invitation.wid) {
+      await setMembership(tx, invitation.wid, uid, invitation.role);
+    }
+    await crud.update(invitations, invitation.id, { acceptedAt: new Date() });
+  });
 }

@@ -29,7 +29,9 @@ export const usersRouter = {
     .input(z.object({ uid: zId, role: z.enum(USER_GLOBAL_ROLES) }))
     .use(requirePermission(UsersManagePermission))
     .handler(async ({ context, input }) => {
-      const result = await changeUser(context.db, context.user, input.uid, { role: input.role });
+      const result = await changeUser(context.db, context.platform, context.user, input.uid, {
+        role: input.role,
+      });
       return unwrapOrThrow(result, userChangeErrors).user;
     }),
 
@@ -38,7 +40,7 @@ export const usersRouter = {
     .input(z.object({ uid: zId, disabled: z.boolean() }))
     .use(requirePermission(UsersManagePermission))
     .handler(async ({ context, input }) => {
-      const result = await changeUser(context.db, context.user, input.uid, {
+      const result = await changeUser(context.db, context.platform, context.user, input.uid, {
         disabled: input.disabled,
       });
       const { user, revokedSessionIds } = unwrapOrThrow(result, userChangeErrors);

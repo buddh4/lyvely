@@ -70,12 +70,23 @@ export interface TableCrud {
   ): Promise<TTable['$inferSelect'][]>;
 }
 
+export type EventSource = EventBus | { events: EventBus };
+
+function resolveEvents(source: EventSource): EventBus {
+  return 'events' in source ? source.events : source;
+}
+
 /**
- * Creates CRUD helpers bound to `db` and `events` that emit `tableEvent(table, action)` for every inserted, updated,
- * or deleted row. Pass an `id: string` for tables with an `id` column (implicitly `eq(table.id, id)`), or a Drizzle
- * `SQL` condition for arbitrary filters or join tables.
+ * Creates CRUD helpers bound to `db` and `events` (or `platform`) that emit `tableEvent(table, action)` for every
+ * inserted, updated, or deleted row. Pass an `id: string` for tables with an `id` column (implicitly
+ * `eq(table.id, id)`), or a Drizzle `SQL` condition for arbitrary filters or join tables.
  */
-export function tableCrud(db: Db, events: EventBus, defaultOptions: EmitOptions = {}): TableCrud {
+export function tableCrud(
+  db: Db,
+  source: EventSource,
+  defaultOptions: EmitOptions = {}
+): TableCrud {
+  const events = resolveEvents(source);
   async function emitRows<TTable extends PgTable>(
     table: TTable,
     action: TableEventAction,
@@ -162,14 +173,14 @@ export function tableCrud(db: Db, events: EventBus, defaultOptions: EmitOptions 
  */
 export function crudTransaction<T>(
   db: Db,
-  events: EventBus,
+  source: EventSource,
   fn: (tx: Db, crud: TableCrud) => Promise<T>,
   options: EmitOptions = {}
 ): Promise<T> {
   return db.transaction((tx) =>
     fn(
       tx,
-      tableCrud(tx, events, {
+      tableCrud(tx, source, {
         sequential: options.sequential ?? true,
         throwOnError: options.throwOnError ?? true,
       })

@@ -46,7 +46,7 @@ export const groupsRouter = {
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
       const group = unwrapOrThrow(
-        await createGroup(context.db, context.workspace, input),
+        await createGroup(context.db, context.platform, context.workspace, input),
         groupErrors
       );
       return {
@@ -72,7 +72,7 @@ export const groupsRouter = {
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
       const { wid, id, ...changes } = input;
-      unwrapOrThrow(await updateGroup(context.db, wid, id, changes), groupErrors);
+      unwrapOrThrow(await updateGroup(context.db, context.platform, wid, id, changes), groupErrors);
     }),
 
   delete: authedProcedure

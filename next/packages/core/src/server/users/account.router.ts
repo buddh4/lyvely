@@ -26,7 +26,7 @@ export const accountRouter = {
       unwrapOrThrow(
         await setAvatar(
           context.db,
-          context.platform.storage,
+          context.platform,
           { kind: 'user', id: context.user.id },
           input.file
         ),
@@ -40,7 +40,7 @@ export const accountRouter = {
     ),
 
   update: authedProcedure.input(AccountUpdateInput).handler(async ({ context, input }) => {
-    const account = await updateAccount(context.db, context.user.id, input);
+    const account = await updateAccount(context.db, context.platform, context.user.id, input);
     if (!account) throw new ORPCError('UNAUTHORIZED');
     return account;
   }),

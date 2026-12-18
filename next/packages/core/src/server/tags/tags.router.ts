@@ -30,7 +30,7 @@ export const tagsRouter = {
     .use(requireWorkspace(), (input) => input.wid)
     .use(requirePermission(TagsManagePermission))
     .handler(async ({ context, input }) =>
-      unwrapOrThrow(await createTag(context.db, context.workspace, input), {
+      unwrapOrThrow(await createTag(context.db, context.platform, context.workspace, input), {
         name_taken: { code: 'CONFLICT', message: 'A tag with this name exists' },
       })
     ),
@@ -48,7 +48,7 @@ export const tagsRouter = {
     .use(requirePermission(TagsManagePermission))
     .handler(async ({ context, input }) => {
       const { wid, id, ...changes } = input;
-      return unwrapOrThrow(await updateTag(context.db, wid, id, changes), {
+      return unwrapOrThrow(await updateTag(context.db, context.platform, wid, id, changes), {
         not_found: { code: 'NOT_FOUND', message: 'Tag not found' },
         name_taken: { code: 'CONFLICT', message: 'A tag with this name exists' },
       });

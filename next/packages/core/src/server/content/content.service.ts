@@ -230,6 +230,7 @@ export async function createContent<
   const parts = definition.build(input);
   const tagIds = await resolveTagIds(
     context.db,
+    context.platform,
     context.workspace,
     tagNames,
     can(context, TagsManagePermission)
@@ -281,6 +282,7 @@ export async function updateContent<
   if (!tagNames) return setContentParts(context, row, changes);
   const tagIds = await resolveTagIds(
     context.db,
+    context.platform,
     context.workspace,
     tagNames,
     can(context, TagsManagePermission)

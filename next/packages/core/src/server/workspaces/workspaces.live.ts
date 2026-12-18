@@ -80,28 +80,33 @@ type WorkspaceScopedTable = PgTable & {
   $inferSelect: { id: string; wid: string };
 };
 
-export interface WorkspaceLiveEntityOptions<
+type WorkspaceLiveFilter =
+  | { where?: undefined; matches?: undefined }
+  | {
+      /** Extra SQL filter combined with `eq(table.wid, wid)` via `AND`. Must be paired with `matches`. */
+      where(params: { wid: string }, role: WorkspaceRole): SQL;
+      /** Extra live-change matcher combined with `values.wid === wid` via `&&`. Must be paired with `where`. */
+      matches(
+        values: Readonly<Record<string, unknown>>,
+        params: { wid: string },
+        role: WorkspaceRole
+      ): boolean;
+    };
+
+export type WorkspaceLiveEntityOptions<
   TTable extends WorkspaceScopedTable,
   TName extends LiveEntityName = DefaultLiveEntityName<TTable>,
-> extends Omit<
+> = Omit<
   LiveEntityDefinition<TTable['$inferSelect'], LiveModel<TName>>,
   'name' | 'table' | 'scopes' | 'partitionField' | 'toModel'
-> {
+> & {
   /** Defaults to the Drizzle table's SQL name (`getTableName(table)`). */
   name?: TName;
   table: TTable;
   /** Minimum workspace role required to subscribe. Defaults to any role that can access the workspace. */
   minRole?: WorkspaceRole;
   toModel: ToModel<TTable['$inferSelect'], LiveModel<TName>>;
-  /** Extra SQL filter combined with `eq(table.wid, wid)` via `AND`. */
-  where?(params: { wid: string }, role: WorkspaceRole): SQL;
-  /** Extra live-change matcher combined with `values.wid === wid` via `&&`. */
-  matches?(
-    values: Readonly<Record<string, unknown>>,
-    params: { wid: string },
-    role: WorkspaceRole
-  ): boolean;
-}
+} & WorkspaceLiveFilter;
 
 /**
  * Defines a live entity whose rows belong to a workspace (`wid` column) and are synced via a `workspace` scope.
@@ -113,6 +118,9 @@ export function defineWorkspaceLiveEntity<
   options: WorkspaceLiveEntityOptions<TTable, TName>
 ): LiveEntityDefinition<TTable['$inferSelect'], LiveModel<TName>> {
   const { table, minRole, accessColumns = [], where, matches, ...rest } = options;
+  if (Boolean(where) !== Boolean(matches)) {
+    throw new Error('defineWorkspaceLiveEntity requires `where` and `matches` together');
+  }
   const cols = accessColumns.includes('wid') ? accessColumns : (['wid', ...accessColumns] as const);
 
   return defineLiveEntity<TTable, TName>({
@@ -133,7 +141,7 @@ export function defineWorkspaceLiveEntity<
         },
         where: (params, role) => {
           const byWorkspace = eq(table.wid, params.wid);
-          return where ? and(byWorkspace, where(params, role))! : byWorkspace;
+          return where ? and(byWorkspace, sql`(${where(params, role)})`)! : byWorkspace;
         },
         matches: (values, params, role) =>
           values.wid === params.wid && (!matches || matches(values, params, role)),

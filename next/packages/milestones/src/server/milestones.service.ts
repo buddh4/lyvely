@@ -1,11 +1,14 @@
 import { and, eq, gte, inArray, isNull } from 'drizzle-orm';
 import {
   content,
+  crudTransaction,
   fail,
   findContent,
   ok,
+  tableEvent,
   type ContentRow,
   type Db,
+  type LyvelyPlatform,
   type Result,
 } from '@lyvely/core/server';
 import { canSee, roleLevel, roleOfLevel, type WorkspaceRole } from '@lyvely/core/shared';
@@ -17,6 +20,7 @@ export type SetMilestoneFailure = 'milestone_not_found' | 'not_relatable';
 /** Assigns content to a milestone of its workspace the viewer may see, or removes it from its milestone. */
 export async function setMilestone(
   db: Db,
+  platform: LyvelyPlatform,
   input: {
     wid: string;
     oid: string | null;
@@ -27,7 +31,9 @@ export async function setMilestone(
 ): Promise<Result<void, SetMilestoneFailure>> {
   if (input.content.type === MilestoneType.type) return fail('not_relatable');
   if (!input.mid) {
-    await db.delete(milestoneRelations).where(eq(milestoneRelations.cid, input.content.id));
+    await crudTransaction(db, platform, async (_tx, crud) => {
+      await crud.delete(milestoneRelations, eq(milestoneRelations.cid, input.content.id));
+    });
     return ok(undefined);
   }
 
@@ -36,10 +42,21 @@ export async function setMilestone(
     return fail('milestone_not_found');
   }
 
-  await db
-    .insert(milestoneRelations)
-    .values({ wid: input.wid, oid: input.oid, cid: input.content.id, mid: input.mid })
-    .onConflictDoUpdate({ target: milestoneRelations.cid, set: { mid: input.mid } });
+  await crudTransaction(db, platform, async (tx) => {
+    const existed = (await findMilestoneOf(tx, input.content.id)) !== null;
+    const [row] = await tx
+      .insert(milestoneRelations)
+      .values({ wid: input.wid, oid: input.oid, cid: input.content.id, mid: input.mid! })
+      .onConflictDoUpdate({ target: milestoneRelations.cid, set: { mid: input.mid! } })
+      .returning();
+    if (row) {
+      await platform.events.emit(
+        tableEvent(milestoneRelations, existed ? 'updated' : 'created'),
+        { db: tx, row },
+        { sequential: true, throwOnError: true }
+      );
+    }
+  });
   return ok(undefined);
 }
 

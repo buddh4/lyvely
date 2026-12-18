@@ -4,6 +4,8 @@ import { hasPermissionRole, type CalendarPreferences, type UserGlobalRole } from
 import { fail, ok, type Result } from '../common/result';
 import { toAvatarModel } from '../avatars/avatars.service';
 import type { Db } from '../db/database';
+import { crudTransaction } from '../db/table-crud';
+import type { LyvelyPlatform } from '../platform/platform';
 import type { SessionUser } from '../rpc/context';
 import { users, type UserRow } from './users.tables';
 
@@ -43,6 +45,7 @@ export async function findAccount(db: Db, uid: string): Promise<AccountModel | u
 /** Changes the given account fields. Calendar preferences are merged, so one of them can change alone. */
 export async function updateAccount(
   db: Db,
+  platform: LyvelyPlatform,
   uid: string,
   input: {
     displayName?: string;
@@ -52,9 +55,8 @@ export async function updateAccount(
     calendar?: CalendarPreferences;
   }
 ): Promise<AccountModel | undefined> {
-  const [user] = await db
-    .update(users)
-    .set({
+  const user = await crudTransaction(db, platform, (_tx, crud) =>
+    crud.update(users, uid, {
       displayName: input.displayName,
       description: input.description,
       ...(input.locale ? { locale: input.locale } : {}),
@@ -65,8 +67,7 @@ export async function updateAccount(
           }
         : {}),
     })
-    .where(eq(users.id, uid))
-    .returning();
+  );
   return user && toAccountModel(user);
 }
 
@@ -121,6 +122,7 @@ export type UserChangeFailure = 'not_found' | 'self' | 'forbidden';
  */
 export async function changeUser(
   db: Db,
+  platform: LyvelyPlatform,
   actor: { id: string; role: UserGlobalRole },
   uid: string,
   change: { role?: UserGlobalRole; disabled?: boolean }
@@ -131,7 +133,7 @@ export async function changeUser(
   >
 > {
   if (uid === actor.id) return fail('self');
-  return db.transaction(async (tx) => {
+  return crudTransaction(db, platform, async (tx, crud) => {
     const [user] = await tx.select().from(users).where(eq(users.id, uid)).for('update');
     if (!user) return fail('not_found');
     if (!hasPermissionRole('global', actor.role, user.role)) return fail('forbidden');
@@ -139,16 +141,12 @@ export async function changeUser(
       return fail('forbidden');
     }
 
-    const [updated] = await tx
-      .update(users)
-      .set({
-        ...(change.role ? { role: change.role } : {}),
-        ...(change.disabled === undefined
-          ? {}
-          : { disabledAt: change.disabled ? (user.disabledAt ?? new Date()) : null }),
-      })
-      .where(eq(users.id, uid))
-      .returning();
+    const updated = await crud.update(users, uid, {
+      ...(change.role ? { role: change.role } : {}),
+      ...(change.disabled === undefined
+        ? {}
+        : { disabledAt: change.disabled ? (user.disabledAt ?? new Date()) : null }),
+    });
     const revokedSessionIds = change.disabled ? await revokeUserSessions(tx, uid) : [];
     return ok({ user: toUserAdminModel(updated!), revokedSessionIds });
   });

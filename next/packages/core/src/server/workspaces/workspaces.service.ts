@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { alias } from 'drizzle-orm/pg-core';
 import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db/database';
+import { crudTransaction } from '../db/table-crud';
 import type { LyvelyPlatform } from '../platform/platform';
 import type { SessionUser } from '../rpc/context';
 import {
@@ -122,6 +123,7 @@ export function createHandle(name: string) {
 
 export async function createWorkspace(
   db: Db,
+  platform: LyvelyPlatform,
   owner: SessionUser,
   data: {
     name: string;
@@ -133,25 +135,19 @@ export async function createWorkspace(
     oid?: string;
   }
 ): Promise<WorkspaceRow> {
-  return db.transaction(async (tx) => {
-    const [inserted] = await tx
-      .insert(workspaces)
-      .values({ ...data, visibility: roleLevel(data.visibility), ownerId: owner.id })
-      .returning();
-    if (!inserted) throw new Error('Workspace insert returned no row');
+  return crudTransaction(db, platform, async (_tx, crud) => {
+    const inserted = await crud.insert(workspaces, {
+      ...data,
+      visibility: roleLevel(data.visibility),
+      ownerId: owner.id,
+    });
     // An organization is its own tenant, so its rows carry its id like those of the workspaces belonging to it.
     const workspace =
       data.type === 'organization'
-        ? (
-            await tx
-              .update(workspaces)
-              .set({ oid: inserted.id })
-              .where(eq(workspaces.id, inserted.id))
-              .returning()
-          )[0]!
+        ? (await crud.update(workspaces, inserted.id, { oid: inserted.id }))!
         : inserted;
 
-    await tx.insert(memberships).values({ wid: workspace.id, uid: owner.id, role: 'owner' });
+    await crud.insert(memberships, { wid: workspace.id, uid: owner.id, role: 'owner' });
     return workspace;
   });
 }
@@ -250,13 +246,16 @@ export async function changeMemberRole(
 
 export async function removeMember(
   db: Db,
+  platform: LyvelyPlatform,
   wid: string,
   actor: { uid: string; role: WorkspaceRole },
   uid: string
 ): Promise<Result<void, MemberChangeFailure>> {
   const check = await checkMemberChange(db, wid, actor, uid);
   if (check.ok) {
-    await db.delete(memberships).where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
+    await crudTransaction(db, platform, async (_tx, crud) => {
+      await crud.delete(memberships, and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
+    });
   }
   return check;
 }
@@ -264,41 +263,45 @@ export async function removeMember(
 /** Ends the user's own membership. The owner can't leave, as nobody would own the workspace anymore. */
 export async function leaveWorkspace(
   db: Db,
+  platform: LyvelyPlatform,
   wid: string,
   uid: string
 ): Promise<Result<void, 'not_member' | 'owner'>> {
   const role = await getMembershipRole(db, wid, uid);
   if (!role) return fail('not_member');
   if (role === 'owner') return fail('owner');
-  await db.delete(memberships).where(and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
+  await crudTransaction(db, platform, async (_tx, crud) => {
+    await crud.delete(memberships, and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
+  });
   return ok(undefined);
 }
 
 export async function updateWorkspace(
   db: Db,
+  platform: LyvelyPlatform,
   wid: string,
   data: { name?: string; description?: string | null; visibility?: WorkspaceRole }
 ): Promise<WorkspaceRow> {
   const { visibility, ...rest } = data;
-  const [workspace] = await db
-    .update(workspaces)
-    .set({ ...rest, ...(visibility ? { visibility: roleLevel(visibility) } : {}) })
-    .where(eq(workspaces.id, wid))
-    .returning();
+  const workspace = await crudTransaction(db, platform, (_tx, crud) =>
+    crud.update(workspaces, wid, {
+      ...rest,
+      ...(visibility ? { visibility: roleLevel(visibility) } : {}),
+    })
+  );
   if (!workspace) throw new Error(`Workspace ${wid} not found`);
   return workspace;
 }
 
 export async function setWorkspaceArchived(
   db: Db,
+  platform: LyvelyPlatform,
   wid: string,
   archived: boolean
 ): Promise<WorkspaceRow> {
-  const [workspace] = await db
-    .update(workspaces)
-    .set({ archivedAt: archived ? new Date() : null })
-    .where(eq(workspaces.id, wid))
-    .returning();
+  const workspace = await crudTransaction(db, platform, (_tx, crud) =>
+    crud.update(workspaces, wid, { archivedAt: archived ? new Date() : null })
+  );
   if (!workspace) throw new Error(`Workspace ${wid} not found`);
   return workspace;
 }
@@ -365,6 +368,7 @@ export async function listUserWorkspaces(db: Db, uid: string) {
 /** Sets one permission role or feature switch in a workspace's settings, leaving the others as they are. */
 export async function updateWorkspaceSetting(
   db: Db,
+  platform: LyvelyPlatform,
   wid: string,
   setting:
     | { permissions: { id: string; value: ContentRole } }
@@ -376,13 +380,12 @@ export async function updateWorkspaceSetting(
     string,
     { id: string; value: unknown },
   ];
-  await db
-    .update(workspaces)
-    .set({
+  await crudTransaction(db, platform, async (_tx, crud) => {
+    await crud.update(workspaces, wid, {
       settings: sql`${workspaces.settings} || jsonb_build_object(${key}::text,
         coalesce(${workspaces.settings} -> ${key}::text, '{}'::jsonb) || jsonb_build_object(${id}::text, ${JSON.stringify(value)}::jsonb))`,
-    })
-    .where(eq(workspaces.id, wid));
+    });
+  });
 }
 
 /** The workspace as the viewer sees it, including what the web app needs for menus and buttons. */
@@ -502,8 +505,15 @@ export async function followWorkspace(db: Db, wid: string, uid: string): Promise
   await db.insert(follows).values({ wid, uid }).onConflictDoNothing();
 }
 
-export async function unfollowWorkspace(db: Db, wid: string, uid: string): Promise<void> {
-  await db.delete(follows).where(and(eq(follows.wid, wid), eq(follows.uid, uid)));
+export async function unfollowWorkspace(
+  db: Db,
+  platform: LyvelyPlatform,
+  wid: string,
+  uid: string
+): Promise<void> {
+  await crudTransaction(db, platform, async (_tx, crud) => {
+    await crud.delete(follows, and(eq(follows.wid, wid), eq(follows.uid, uid)));
+  });
 }
 
 /** Followers of a workspace, in the order they followed it. */

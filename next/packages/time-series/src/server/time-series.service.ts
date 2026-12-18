@@ -1,10 +1,13 @@
 import { and, between, eq, gte, inArray, isNull, or, sql, sum } from 'drizzle-orm';
 import {
   content,
+  crudTransaction,
   fail,
   ok,
+  tableEvent,
   type ContentRow,
   type Db,
+  type LyvelyPlatform,
   type Result,
   type WorkspaceRow,
 } from '@lyvely/core/server';
@@ -103,6 +106,7 @@ export interface DataPointChange {
  */
 export async function upsertDataPoint(
   db: Db,
+  platform: LyvelyPlatform,
   input: {
     workspace: WorkspaceRow;
     content: ContentRow;
@@ -119,24 +123,38 @@ export async function upsertDataPoint(
   if (value === undefined) return fail('invalid_value');
 
   const values = { valueType: config.valueType, interval: config.interval, date, value };
-  const [saved] = await db
-    .insert(dataPoints)
-    .values({
-      wid: workspace.id,
-      oid: workspace.oid,
-      cid: row.id,
-      uid: ownerOf(config, uid),
-      tid: workspaceTimingId(date, config.interval, workspace),
-      ...values,
-    })
-    .onConflictDoUpdate({ target: [dataPoints.cid, dataPoints.uid, dataPoints.tid], set: values })
-    .returning();
-  if (!saved) throw new Error('Data point upsert returned no row');
+  const saved = await crudTransaction(db, platform, async (tx) => {
+    const [inserted] = await tx
+      .insert(dataPoints)
+      .values({
+        wid: workspace.id,
+        oid: workspace.oid,
+        cid: row.id,
+        uid: ownerOf(config, uid),
+        tid: workspaceTimingId(date, config.interval, workspace),
+        ...values,
+      })
+      .onConflictDoUpdate({ target: [dataPoints.cid, dataPoints.uid, dataPoints.tid], set: values })
+      .returning();
+    if (!inserted) throw new Error('Data point upsert returned no row');
+    await platform.events.emit(
+      tableEvent(dataPoints, current ? 'updated' : 'created'),
+      { db: tx, row: inserted },
+      { sequential: true, throwOnError: true }
+    );
+    return inserted;
+  });
   return ok({ dataPoint: toDataPoint(saved), oldValue });
 }
 
-export async function deleteDataPoints(db: Db, cid: string): Promise<void> {
-  await db.delete(dataPoints).where(eq(dataPoints.cid, cid));
+export async function deleteDataPoints(
+  db: Db,
+  platform: LyvelyPlatform,
+  cid: string
+): Promise<void> {
+  await crudTransaction(db, platform, async (_tx, crud) => {
+    await crud.delete(dataPoints, eq(dataPoints.cid, cid));
+  });
 }
 
 /** Numbers as they are, timers in minutes; other value types have no number. */

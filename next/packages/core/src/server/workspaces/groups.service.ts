@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
-import { crudTransaction } from '../db/table-crud';
+import { crudTransaction, type TableCrud } from '../db/table-crud';
 import type { LyvelyPlatform } from '../platform/platform';
 import {
   memberGroupMembers,
@@ -97,20 +97,24 @@ interface GroupMembership {
 }
 
 /** Makes the group's members exactly `members`. */
-async function replaceMembers(db: Db, group: MemberGroupRow, members: GroupMembership[]) {
+async function replaceMembers(
+  tx: Db,
+  crud: TableCrud,
+  group: MemberGroupRow,
+  members: GroupMembership[]
+) {
   const membershipIds = members.map((member) => member.id);
-  await db
-    .delete(memberGroupMembers)
-    .where(
-      membershipIds.length
-        ? and(
-            eq(memberGroupMembers.groupId, group.id),
-            notInArray(memberGroupMembers.membershipId, membershipIds)
-          )
-        : eq(memberGroupMembers.groupId, group.id)
-    );
+  await crud.delete(
+    memberGroupMembers,
+    membershipIds.length
+      ? and(
+          eq(memberGroupMembers.groupId, group.id),
+          notInArray(memberGroupMembers.membershipId, membershipIds)
+        )
+      : eq(memberGroupMembers.groupId, group.id)
+  );
   if (!members.length) return;
-  await db
+  await tx
     .insert(memberGroupMembers)
     .values(
       members.map((member) => ({
@@ -148,57 +152,50 @@ function groupWriteFailure(error: unknown) {
 /** Creates a group with the given members, who must all be members of the workspace. */
 export async function createGroup(
   db: Db,
+  platform: LyvelyPlatform,
   workspace: { id: string; oid: string | null },
   input: { name: string; description?: string | null; uids?: string[] }
 ): Promise<Result<MemberGroupRow, GroupFailure>> {
-  return db
-    .transaction(async (tx) => {
-      const members = await findMemberships(tx, workspace.id, input.uids ?? []);
-      if (!members) return fail('not_member');
-      const [inserted] = await tx
-        .insert(memberGroups)
-        .values({
-          wid: workspace.id,
-          oid: workspace.oid,
-          name: input.name,
-          description: input.description ?? null,
-        })
-        .returning();
-      await replaceMembers(tx, inserted!, members);
-      return ok(inserted!);
-    })
-    .catch(groupWriteFailure);
+  return crudTransaction(db, platform, async (tx, crud) => {
+    const members = await findMemberships(tx, workspace.id, input.uids ?? []);
+    if (!members) return fail('not_member');
+    const inserted = await crud.insert(memberGroups, {
+      wid: workspace.id,
+      oid: workspace.oid,
+      name: input.name,
+      description: input.description ?? null,
+    });
+    await replaceMembers(tx, crud, inserted, members);
+    return ok(inserted);
+  }).catch(groupWriteFailure);
 }
 
 /** Updates a group; given `uids` replace its members. */
 export async function updateGroup(
   db: Db,
+  platform: LyvelyPlatform,
   wid: string,
   id: string,
   input: { name?: string; description?: string | null; uids?: string[] }
 ): Promise<Result<MemberGroupRow, GroupFailure | 'not_found'>> {
   const { uids, ...changes } = input;
-  return db
-    .transaction(async (tx) => {
-      // Lock even for membership-only edits, which otherwise never write the group row.
-      const [group] = await tx
-        .select()
-        .from(memberGroups)
-        .where(and(eq(memberGroups.wid, wid), eq(memberGroups.id, id)))
-        .for('update');
-      if (!group) return fail('not_found');
-      const members = uids && (await findMemberships(tx, wid, uids));
-      if (uids && !members) return fail('not_member');
-      const [row] = Object.keys(changes).length
-        ? await tx.update(memberGroups).set(changes).where(eq(memberGroups.id, id)).returning()
-        : [group];
-      if (!row) return fail('not_found');
-      if (members) {
-        await replaceMembers(tx, row, members);
-      }
-      return ok(row);
-    })
-    .catch(groupWriteFailure);
+  return crudTransaction(db, platform, async (tx, crud) => {
+    // Lock even for membership-only edits, which otherwise never write the group row.
+    const [group] = await tx
+      .select()
+      .from(memberGroups)
+      .where(and(eq(memberGroups.wid, wid), eq(memberGroups.id, id)))
+      .for('update');
+    if (!group) return fail('not_found');
+    const members = uids && (await findMemberships(tx, wid, uids));
+    if (uids && !members) return fail('not_member');
+    const row = Object.keys(changes).length ? await crud.update(memberGroups, id, changes) : group;
+    if (!row) return fail('not_found');
+    if (members) {
+      await replaceMembers(tx, crud, row, members);
+    }
+    return ok(row);
+  }).catch(groupWriteFailure);
 }
 
 /** A `{ permissionId: groupIds }` jsonb value without `groupId` in any of its lists. */
@@ -223,7 +220,7 @@ export async function deleteGroup(
   group: MemberGroupRow
 ): Promise<void> {
   const grants = sql`coalesce(${workspaces.settings} -> 'permissionGroups', '{}'::jsonb)`;
-  await crudTransaction(db, platform.events, async (_tx, crud) => {
+  await crudTransaction(db, platform, async (_tx, crud) => {
     await crud.delete(memberGroups, group.id);
     await crud.update(
       workspaces,

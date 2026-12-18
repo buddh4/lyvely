@@ -150,7 +150,10 @@ export const workspacesRouter = {
         }
       }
       const handle = input.handle ?? createHandle(input.name);
-      const workspace = await createWorkspace(context.db, context.user, { ...input, handle });
+      const workspace = await createWorkspace(context.db, context.platform, context.user, {
+        ...input,
+        handle,
+      });
       // A new workspace has no member groups yet.
       return toWorkspaceModel(context.platform, workspace, 'owner', []);
     }),
@@ -171,7 +174,7 @@ export const workspacesRouter = {
       const { wid, ...data } = input;
       return toWorkspaceModel(
         context.platform,
-        await updateWorkspace(context.db, wid, data),
+        await updateWorkspace(context.db, context.platform, wid, data),
         context.role,
         context.groupIds
       );
@@ -184,7 +187,7 @@ export const workspacesRouter = {
     .handler(async ({ context, input }) =>
       toWorkspaceModel(
         context.platform,
-        await setWorkspaceArchived(context.db, input.wid, true),
+        await setWorkspaceArchived(context.db, context.platform, input.wid, true),
         context.role,
         context.groupIds
       )
@@ -196,7 +199,7 @@ export const workspacesRouter = {
     .handler(async ({ context, input }) =>
       toWorkspaceModel(
         context.platform,
-        await setWorkspaceArchived(context.db, input.wid, false),
+        await setWorkspaceArchived(context.db, context.platform, input.wid, false),
         context.role,
         context.groupIds
       )
@@ -248,6 +251,7 @@ export const workspacesRouter = {
       unwrapOrThrow(
         await removeMember(
           context.db,
+          context.platform,
           input.wid,
           { uid: context.user.id, role: context.role },
           input.uid
@@ -266,7 +270,7 @@ export const workspacesRouter = {
     }),
 
   unfollow: authedProcedure.input(z.object({ wid: zId })).handler(async ({ context, input }) => {
-    await unfollowWorkspace(context.db, input.wid, context.user.id);
+    await unfollowWorkspace(context.db, context.platform, input.wid, context.user.id);
   }),
 
   /** The followers of a workspace, for those who may manage its members. */
@@ -278,7 +282,7 @@ export const workspacesRouter = {
 
   /** Ends the signed-in user's membership. */
   leave: authedProcedure.input(z.object({ wid: zId })).handler(async ({ context, input }) =>
-    unwrapOrThrow(await leaveWorkspace(context.db, input.wid, context.user.id), {
+    unwrapOrThrow(await leaveWorkspace(context.db, context.platform, input.wid, context.user.id), {
       not_member: { code: 'NOT_FOUND', message: 'Not a member of this workspace' },
       owner: { code: 'BAD_REQUEST', message: 'The owner cannot leave the workspace' },
     })
@@ -292,7 +296,7 @@ export const workspacesRouter = {
       unwrapOrThrow(
         await setAvatar(
           context.db,
-          context.platform.storage,
+          context.platform,
           { kind: 'workspace', id: input.wid },
           input.file
         ),
@@ -314,7 +318,9 @@ export const workspacesRouter = {
       const { wid, ...calendar } = input;
       for (const [id, value] of Object.entries(calendar)) {
         if (value !== undefined) {
-          await updateWorkspaceSetting(context.db, wid, { calendar: { id, value } });
+          await updateWorkspaceSetting(context.db, context.platform, wid, {
+            calendar: { id, value },
+          });
         }
       }
       return { ...context.workspace.settings.calendar, ...calendar };
@@ -342,7 +348,7 @@ export const workspacesRouter = {
           message: `Permission ${permission.id} can't be granted to ${input.role}`,
         });
       }
-      await updateWorkspaceSetting(context.db, input.wid, {
+      await updateWorkspaceSetting(context.db, context.platform, input.wid, {
         permissions: { id: permission.id, value: input.role },
       });
     }),
@@ -364,7 +370,7 @@ export const workspacesRouter = {
         throw new ORPCError('BAD_REQUEST', { message: 'Unknown group' });
       }
       const value = [...new Set(input.groupIds)];
-      await updateWorkspaceSetting(context.db, input.wid, {
+      await updateWorkspaceSetting(context.db, context.platform, input.wid, {
         permissionGroups: { id: permission.id, value },
       });
     }),
@@ -381,7 +387,7 @@ export const workspacesRouter = {
       if (!context.platform.isFeatureInstallable(feature, context.workspace.type)) {
         throw new ORPCError('BAD_REQUEST', { message: 'Feature is not installable' });
       }
-      await updateWorkspaceSetting(context.db, input.wid, {
+      await updateWorkspaceSetting(context.db, context.platform, input.wid, {
         features: { id: feature.id, value: input.enabled },
       });
     }),

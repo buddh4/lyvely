@@ -62,6 +62,7 @@ export const authRouter = {
   verifyEmail: httpOnlyProcedure.input(VerifyEmailInput).handler(async ({ context, input }) => {
     const result = await verifyUserEmail(
       context.db,
+      context.platform,
       input.email,
       input.code,
       sessionOptions(context)
@@ -83,7 +84,7 @@ export const authRouter = {
 
   resetPassword: httpOnlyProcedure.input(ResetPasswordInput).handler(async ({ context, input }) => {
     const revokedSessionIds = unwrapOrThrow(
-      await resetPassword(context.db, input.token, input.password),
+      await resetPassword(context.db, context.platform, input.token, input.password),
       {
         invalid_token: { code: 'BAD_REQUEST', message: 'Invalid or expired link' },
       }

@@ -2,6 +2,8 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
+import { crudTransaction } from '../db/table-crud';
+import type { LyvelyPlatform } from '../platform/platform';
 import type { FileStorage } from '../storage/file-storage';
 import { users } from '../users/users.tables';
 import { workspaces } from '../workspaces/workspaces.tables';
@@ -35,7 +37,7 @@ const avatarKey = (id: string) => `avatars/${id}`;
  */
 export async function setAvatar(
   db: Db,
-  storage: FileStorage,
+  platform: LyvelyPlatform,
   owner: { kind: 'user' | 'workspace'; id: string },
   file: File
 ): Promise<Result<AvatarModel, 'invalid_image'>> {
@@ -43,13 +45,15 @@ export async function setAvatar(
   const type = SIGNATURES.find(({ bytes }) => bytes.every((byte, i) => data[i] === byte))?.type;
   if (!type) return fail('invalid_image');
 
-  await storage.put(avatarKey(owner.id), data, { contentType: type });
+  await platform.storage.put(avatarKey(owner.id), data, { contentType: type });
   const values = { avatarType: type, avatarUpdatedAt: new Date() };
-  if (owner.kind === 'user') {
-    await db.update(users).set(values).where(eq(users.id, owner.id));
-  } else {
-    await db.update(workspaces).set(values).where(eq(workspaces.id, owner.id));
-  }
+  await crudTransaction(db, platform, async (_tx, crud) => {
+    if (owner.kind === 'user') {
+      await crud.update(users, owner.id, values);
+    } else {
+      await crud.update(workspaces, owner.id, values);
+    }
+  });
   return ok({ guid: owner.id, timestamp: values.avatarUpdatedAt.getTime() });
 }
 

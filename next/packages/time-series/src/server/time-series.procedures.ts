@@ -97,7 +97,13 @@ export function timeSeriesProcedures(
     await assertCanRecord(context);
     const { workspace, content, user } = context;
     const change = unwrapOrThrow(
-      await upsertDataPoint(context.db, { workspace, content, uid: user.id, date, value }),
+      await upsertDataPoint(context.db, context.platform, {
+        workspace,
+        content,
+        uid: user.id,
+        date,
+        value,
+      }),
       {
         invalid_value: { code: 'BAD_REQUEST', message: 'Invalid value' },
       }

@@ -23,11 +23,11 @@ export const habitsModule = defineModule({
     ...timeSeriesProcedures(HabitType, {
       moduleId: HABITS_MODULE_ID,
       /** Adds the points the new value earns over the old one; less adds negative points. */
-      async onChange({ db, workspace, user, content }, { dataPoint, oldValue }) {
+      async onChange({ db, platform, workspace, user, content }, { dataPoint, oldValue }) {
         const config = content.config as HabitConfig;
         const points = getHabitScore(config, dataPoint.value) - getHabitScore(config, oldValue);
         if (!points) return;
-        await addScore(db, {
+        await addScore(db, platform, {
           wid: workspace.id,
           oid: workspace.oid,
           uid: user.id,
@@ -43,7 +43,9 @@ export const habitsModule = defineModule({
     registerChartSeries(platform, HABIT_VALUE_SERIES, timeSeriesChartLoader(HabitType.type));
     // Content is soft-deleted, so the foreign key cascade doesn't fire; clean up through the event instead.
     platform.events.on(ContentDeletedEvent, async ({ db, model }) => {
-      if (model.type === HabitType.type) await deleteDataPoints(db, model.id);
+      if (model.type === HabitType.type) {
+        await deleteDataPoints(db, platform, model.id);
+      }
     });
   },
 });
