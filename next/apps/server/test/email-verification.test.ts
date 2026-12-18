@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { createTestDatabase } from '@lyvely/core/testing';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createApp } from '../src/lyvely';
 import { accountStatusWithCookie, connectWs, createClient, openSync, withTimeout } from './helpers';
 
@@ -73,6 +73,31 @@ it('rejects wrong codes and uses a code up after too many attempts', async () =>
     await expect(rpc.auth.verifyEmail({ email, code: wrong })).rejects.toMatchObject({ data: { reason: 'invalid_code' } });
   }
   await expect(rpc.auth.verifyEmail({ email, code })).rejects.toMatchObject({ data: { reason: 'invalid_code' } });
+});
+
+it('keeps the original resend deadline after a failed verification attempt', async () => {
+  const { rpc } = createClient(baseUrl);
+  const email = 'resend-deadline@lyvely.test';
+  const start = Date.now();
+  vi.useFakeTimers({ toFake: ['Date'], now: start });
+  try {
+    const { otp } = await rpc.auth.register({ email, password, displayName: 'Deadline' });
+    expect(otp?.issuedAt).toEqual(new Date(start));
+    const sent = mails.length;
+    const wrong = codeOf(email) === '000000' ? '000001' : '000000';
+    vi.setSystemTime(start + 29_999);
+    await expect(rpc.auth.verifyEmail({ email, code: wrong })).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(await rpc.auth.resendVerification({ email })).toEqual(otp);
+    expect(mails).toHaveLength(sent);
+
+    vi.setSystemTime(start + 30_000);
+    const replacement = await rpc.auth.resendVerification({ email });
+    expect(replacement.issuedAt).toEqual(new Date(start + 30_000));
+    expect(await rpc.auth.resendVerification({ email })).toEqual(replacement);
+    expect(mails).toHaveLength(sent + 1);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('limits resends and answers the same for unknown emails', async () => {

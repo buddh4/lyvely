@@ -38,22 +38,23 @@ export async function issueOtp(db: Db, uid: string, purpose: OtpPurpose, createC
     .from(userOtps)
     .where(and(eq(userOtps.uid, uid), eq(userOtps.purpose, purpose)))
     .limit(1);
-  if (current && Date.now() - current.updatedAt.getTime() < OTP_RESEND_MS) {
-    return { code: null, info: otpInfo(current.updatedAt) };
+  if (current && Date.now() - current.issuedAt.getTime() < OTP_RESEND_MS) {
+    return { code: null, info: otpInfo(current.issuedAt) };
   }
 
+  const issuedAt = new Date();
   const code = createCode();
   const values = {
     codeHash: hashCode(uid, code).toString('hex'),
     attempts: 0,
-    expiresAt: new Date(Date.now() + OTP_TTL_MS),
-    updatedAt: new Date(),
+    issuedAt,
+    expiresAt: new Date(issuedAt.getTime() + OTP_TTL_MS),
   };
   await db
     .insert(userOtps)
     .values({ uid, purpose, ...values })
     .onConflictDoUpdate({ target: [userOtps.uid, userOtps.purpose], set: values });
-  return { code, info: otpInfo() };
+  return { code, info: otpInfo(issuedAt) };
 }
 
 /** Checks a code, which is used up by a match or by too many attempts. */
@@ -67,7 +68,7 @@ export async function consumeOtp(
   // Counting first means parallel guesses can't exceed the limit.
   const [otp] = await db
     .update(userOtps)
-    .set({ attempts: sql`${userOtps.attempts} + 1`, updatedAt: sql`${userOtps.updatedAt}` })
+    .set({ attempts: sql`${userOtps.attempts} + 1` })
     .where(where)
     .returning();
   if (!otp || otp.attempts > OTP_MAX_ATTEMPTS || otp.expiresAt < new Date()) return fail('invalid_code');
