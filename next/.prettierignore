@@ -1,0 +1,9 @@
+dist
+build
+.data
+.packs
+.docusaurus
+test-results
+pnpm-lock.yaml
+**/drizzle
+packages/dates/src/adapters/dayjs/locales/*.js

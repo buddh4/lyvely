@@ -8,8 +8,9 @@ v1's style until they are reworked; new v2 code follows these rules.
 - Use `@module/...` imports for code from other modules whenever the alias is available. Use relative imports
   for files within the same module.
 
-- Always use braces for loops and conditional blocks. A brace-less single line is only allowed for early exits:
-  `if (!valid) return null;`, `if (!user) throw new ORPCError('UNAUTHORIZED');`, `continue` and `break`.
+- Always use braces for loops and conditional blocks. A brace-less single line is only allowed for early exits that
+  stay on one line (within `printWidth: 100`): `if (!valid) return null;`, `if (!user) throw new ORPCError('UNAUTHORIZED');`,
+  `continue` and `break`. If an early exit wraps onto multiple lines, use braces (enforced by ESLint `curly: ['error', 'multi-line']`).
 
   ```ts
   // Good

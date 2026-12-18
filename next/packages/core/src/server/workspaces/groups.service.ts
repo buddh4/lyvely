@@ -184,6 +184,10 @@ export async function deleteGroup(db: Db, platform: LyvelyPlatform, group: Membe
       .update(workspaces)
       .set({ settings: sql`jsonb_set(${workspaces.settings}, '{permissionGroups}', ${withoutGroup(grants, group.id)})` })
       .where(and(eq(workspaces.id, group.wid), grantsGroup(grants, group.id)));
-    await platform.events.emitInTransaction(MemberGroupDeletedEvent, { db: tx, group });
+    await platform.events.emit(
+      MemberGroupDeletedEvent,
+      { db: tx, group },
+      { sequential: true, throwOnError: true }
+    );
   });
 }

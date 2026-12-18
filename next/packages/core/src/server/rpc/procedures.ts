@@ -53,10 +53,17 @@ export const authedProcedure = publicProcedure.use(({ context, next }) => {
  */
 export const requireWorkspace = (required: WorkspaceRole = 'visitor') =>
   os.$context<SessionContext>().middleware(async ({ context, next }, wid: string) => {
-    const access = await getWorkspaceAccess(context.db, wid, context.user, context.platform.config.visitors);
+    const access = await getWorkspaceAccess(
+      context.db,
+      wid,
+      context.user,
+      context.platform.config.visitors
+    );
     if (!access) throw new ORPCError('NOT_FOUND', { message: 'Workspace not found' });
     if (!hasRole(access.role, required)) throw new ORPCError('FORBIDDEN');
-    return next({ context: { workspace: access.workspace, role: access.role, groupIds: access.groupIds } });
+    return next({
+      context: { workspace: access.workspace, role: access.role, groupIds: access.groupIds },
+    });
   });
 
 export interface ContentContext extends WorkspaceContext {
@@ -70,16 +77,23 @@ export interface ContentContext extends WorkspaceContext {
 export function can(context: SessionContext, permission: GlobalPermission): boolean;
 export function can(context: WorkspaceContext, permission: WorkspacePermission): boolean;
 export function can(context: ContentContext, permission: ContentPermission): boolean;
-export function can(context: SessionContext & Partial<ContentContext>, permission: Permission): boolean {
+export function can(
+  context: SessionContext & Partial<ContentContext>,
+  permission: Permission
+): boolean {
   const { platform, workspace, role, content, user, groupIds = [] } = context;
   switch (permission.type) {
     case 'global':
       return platform.hasPermission(permission, user?.role ?? 'visitor');
     case 'workspace':
-      if (!workspace || !role) throw new Error(`Workspace permission ${permission.id} checked without a workspace`);
+      if (!workspace || !role) {
+        throw new Error(`Workspace permission ${permission.id} checked without a workspace`);
+      }
       return hasWorkspacePermission(platform, workspace, role, permission, groupIds);
-    case 'content':
-      if (!workspace || !role || !content) throw new Error(`Content permission ${permission.id} checked without a content`);
+    case 'content': {
+      if (!workspace || !role || !content) {
+        throw new Error(`Content permission ${permission.id} checked without a content`);
+      }
       if (workspace.archivedAt) return false;
       const relations = user
         ? {
@@ -89,10 +103,15 @@ export function can(context: SessionContext & Partial<ContentContext>, permissio
           }
         : {};
       const roleOnContent = contentRole(role, relations);
-      if (platform.hasPermission(permission, roleOnContent, workspace.settings, content)) return true;
+      if (platform.hasPermission(permission, roleOnContent, workspace.settings, content)) {
+        return true;
+      }
       // Groups set on the content replace those of the workspace.
-      const granted = content.permissionGroups[permission.id] ?? workspace.settings.permissionGroups?.[permission.id];
+      const granted =
+        content.permissionGroups[permission.id] ??
+        workspace.settings.permissionGroups?.[permission.id];
       return isGrantedToGroups(permission, roleOnContent, granted, groupIds);
+    }
   }
 }
 
@@ -105,15 +124,23 @@ function permissionCheck<TContext extends SessionContext>(permission: Permission
   });
 }
 
-type PermissionMiddleware<TContext extends SessionContext> = ReturnType<typeof permissionCheck<TContext>>;
+type PermissionMiddleware<TContext extends SessionContext> = ReturnType<
+  typeof permissionCheck<TContext>
+>;
 
 /**
  * Requires a permission, see `can`. Workspace permissions must run after `requireWorkspace`, and content permissions
  * after `requireContent`.
  */
-export function requirePermission(permission: GlobalPermission): PermissionMiddleware<SessionContext>;
-export function requirePermission(permission: WorkspacePermission): PermissionMiddleware<WorkspaceContext>;
-export function requirePermission(permission: ContentPermission): PermissionMiddleware<ContentContext>;
+export function requirePermission(
+  permission: GlobalPermission
+): PermissionMiddleware<SessionContext>;
+export function requirePermission(
+  permission: WorkspacePermission
+): PermissionMiddleware<WorkspaceContext>;
+export function requirePermission(
+  permission: ContentPermission
+): PermissionMiddleware<ContentContext>;
 export function requirePermission(permission: Permission) {
   return permissionCheck(permission);
 }
@@ -124,21 +151,31 @@ function anyPermissionCheck<TContext extends SessionContext>(permissions: Permis
       can(context as SessionContext & Partial<ContentContext>, permission as GlobalPermission)
     );
     if (!granted) {
-      throw new ORPCError('FORBIDDEN', { message: `Missing one of the permissions ${permissions.map((p) => p.id).join(', ')}` });
+      throw new ORPCError('FORBIDDEN', {
+        message: `Missing one of the permissions ${permissions.map((p) => p.id).join(', ')}`,
+      });
     }
     return next();
   });
 }
 
 /** Requires at least one of several permissions of the same type, see `requirePermission`. */
-export function requireAnyPermission(permissions: GlobalPermission[]): PermissionMiddleware<SessionContext>;
-export function requireAnyPermission(permissions: WorkspacePermission[]): PermissionMiddleware<WorkspaceContext>;
-export function requireAnyPermission(permissions: ContentPermission[]): PermissionMiddleware<ContentContext>;
+export function requireAnyPermission(
+  permissions: GlobalPermission[]
+): PermissionMiddleware<SessionContext>;
+export function requireAnyPermission(
+  permissions: WorkspacePermission[]
+): PermissionMiddleware<WorkspaceContext>;
+export function requireAnyPermission(
+  permissions: ContentPermission[]
+): PermissionMiddleware<ContentContext>;
 export function requireAnyPermission(permissions: Permission[]) {
   return anyPermissionCheck(permissions);
 }
 
-function featureCheck<TContext extends SessionContext>(feature: GlobalFeature | WorkspaceFeature | undefined) {
+function featureCheck<TContext extends SessionContext>(
+  feature: GlobalFeature | WorkspaceFeature | undefined
+) {
   return os.$context<TContext>().middleware(({ context, next }) => {
     const { workspace } = context as SessionContext & Partial<WorkspaceContext>;
     if (feature && !context.platform.isFeatureEnabled(feature, workspace)) {
@@ -155,7 +192,9 @@ type FeatureMiddleware<TContext extends SessionContext> = ReturnType<typeof feat
  * `requireWorkspace` and are checked in its workspace.
  */
 export function requireFeature(feature: GlobalFeature): FeatureMiddleware<SessionContext>;
-export function requireFeature(feature: WorkspaceFeature | undefined): FeatureMiddleware<WorkspaceContext>;
+export function requireFeature(
+  feature: WorkspaceFeature | undefined
+): FeatureMiddleware<WorkspaceContext>;
 export function requireFeature(feature: GlobalFeature | WorkspaceFeature | undefined) {
   return featureCheck(feature);
 }

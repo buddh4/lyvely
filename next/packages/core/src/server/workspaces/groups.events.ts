@@ -9,7 +9,7 @@ export interface MemberGroupDeletedPayload {
 }
 
 /**
- * Emitted inside the transaction deleting a member group, see `EventBus.emitInTransaction`. Modules storing group ids
- * remove them here; a failing handler rolls the deletion back.
+ * Emitted inside the transaction deleting a member group (`{ sequential: true, throwOnError: true }`). Modules storing
+ * group ids remove them here; a failing handler rolls the deletion back.
  */
 export const MemberGroupDeletedEvent = defineEvent<MemberGroupDeletedPayload>('workspaces.group-deleted');

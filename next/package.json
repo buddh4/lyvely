@@ -9,6 +9,10 @@
     "test:e2e": "pnpm --filter @lyvely/e2e test",
     "test:e2e:ui": "pnpm --filter @lyvely/e2e test --ui",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.legacy.json && tsc -p packages/legacy-common/tsconfig.json --noEmit && tsc -p packages/legacy-interface/tsconfig.json --noEmit && pnpm --filter @lyvely/ui --filter @lyvely/web --filter @lyvely/web-app typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "lint:fix": "eslint --fix .",
     "db:generate": "pnpm --filter @lyvely/core db:generate",
     "db:up": "pnpm --filter @lyvely/server db:up",
     "dev:web": "pnpm --filter @lyvely/web-app dev",
@@ -17,10 +21,18 @@
     "pack:local": "pnpm --filter @lyvely/core --filter @lyvely/messages build && mkdir -p .packs && pnpm --filter @lyvely/core --filter @lyvely/messages exec pnpm pack --pack-destination ../../.packs"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^24.0.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "tsdown": "~0.23.4",
     "typescript": "~6.0.3",
-    "vitest": "~4.1.12",
-    "tsdown": "~0.23.4"
+    "typescript-eslint": "^8.76.0",
+    "vitest": "~4.1.12"
   },
   "packageManager": "pnpm@10.30.1"
 }
