@@ -1,4 +1,5 @@
-import { jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { check, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import type { CalendarPreferences, UserGlobalRole } from '@/shared';
 import { baseColumns } from '../db/columns';
 
@@ -28,7 +29,10 @@ export const users = pgTable(
     avatarType: text('avatar_type'),
     avatarUpdatedAt: timestamp('avatar_updated_at', { withTimezone: true }),
   },
-  (t) => [uniqueIndex('users_email_idx').on(t.email)]
+  (t) => [
+    uniqueIndex('users_email_idx').on(t.email),
+    check('users_email_lowercase', sql`${t.email} = lower(${t.email})`),
+  ]
 );
 
 export type UserRow = typeof users.$inferSelect;

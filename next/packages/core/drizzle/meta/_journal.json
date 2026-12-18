@@ -183,6 +183,13 @@
       "when": 1797546339758,
       "tag": "0025_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797597628528,
+      "tag": "0026_lowercase-emails",
+      "breakpoints": true
     }
   ]
 }

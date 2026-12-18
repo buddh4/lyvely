@@ -25,7 +25,7 @@ afterAll(async () => { await server?.app.stop(); });
 it('joins new users to the workspace they were invited to, without verifying their email again', async () => {
   const alice = await registerVerified('invite-alice');
   const wid = alice.workspace.id;
-  await alice.rpc.invitations.send({ wid, emails: ['invite-bob@lyvely.test'], role: 'member' });
+  await alice.rpc.invitations.send({ wid, emails: ['Invite-Bob@Lyvely.test'], role: 'member' });
 
   const { rpc: bob } = createClient(server.baseUrl);
   const token = tokenOf('invite-bob@lyvely.test');
@@ -36,7 +36,7 @@ it('joins new users to the workspace they were invited to, without verifying the
     hasAccount: false,
   });
 
-  const { otp } = await bob.auth.register({ email: 'invite-bob@lyvely.test', password, displayName: 'Bob', inviteToken: token });
+  const { otp } = await bob.auth.register({ email: 'INVITE-BOB@lyvely.test', password, displayName: 'Bob', inviteToken: token });
   expect(otp).toBeNull();
   expect((await bob.workspaces.mine()).map((w) => w.id)).toContain(wid);
   await expect(bob.invitations.byToken({ token })).rejects.toMatchObject({ code: 'NOT_FOUND' });

@@ -42,6 +42,15 @@ Content types do not need their own table: their content is stored in the core `
 `state` of the type as JSON. Add tables for data that belongs to content, such as votes, and reference the content
 with a foreign key.
 
+### Email addresses
+
+The `users` and `invitations` tables require lowercase email addresses. Normalize addresses with
+`toLowerCase()` before importing V1 data. If multiple user records normalize to the same address,
+resolve the conflict before importing them. The unique index on `users.email` still applies.
+
+Migration `0026_lowercase-emails` validates existing rows without rewriting them. Before upgrading a
+database with manually imported data, check both tables for rows where `email <> lower(email)`.
+
 ## Services
 
 Services are functions that take the database as their first argument, typed as `Db`:
