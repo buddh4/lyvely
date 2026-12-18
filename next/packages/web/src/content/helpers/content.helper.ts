@@ -25,10 +25,11 @@ export function hasContentPermission(content: ContentModel, permission: ContentP
     assignee: content.meta.assigneeIds.includes(uid),
   };
   const role = content.meta.permissions[permission.id] ?? required;
-  if (hasPermissionRole('content', contentRole(workspace.role, relations), role)) return true;
+  const roleOnContent = contentRole(workspace.role, relations);
+  if (hasPermissionRole('content', roleOnContent, role)) return true;
   // Groups set on the content replace those of the workspace.
   const groups = content.meta.permissionGroups[permission.id] ?? workspace.contentPermissionGroups[permission.id];
-  return isGrantedToGroups(groups, workspace.groupIds);
+  return isGrantedToGroups(permission, roleOnContent, groups, workspace.groupIds);
 }
 
 /** Whether to offer editing, by the default `ContentWritePolicy`. */

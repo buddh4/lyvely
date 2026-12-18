@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { v2 } from '../../core';
+import { WorkspaceSettingsManagePermission } from '@lyvely/core/shared';
+import { useGlobalDialogStore, v2 } from '../../core';
 import { useWorkspaceStore } from './workspace.store';
-import { useGlobalDialogStore } from '../../core';
 
 type WorkspaceSettings = Awaited<ReturnType<ReturnType<typeof v2>['core']['workspaces']['settings']>>;
 export type FeatureSetting = WorkspaceSettings['features'][number];
@@ -19,7 +19,9 @@ export const useWorkspaceFeatureStore = defineStore('workspace-feature-store', (
   }
 
   async function load() {
-    features.value = (await v2().core.workspaces.settings({ wid: useWorkspaceStore().workspace!.id })).features;
+    const workspaceStore = useWorkspaceStore();
+    if (!workspaceStore.hasPermission(WorkspaceSettingsManagePermission)) return;
+    features.value = (await v2().core.workspaces.settings({ wid: workspaceStore.workspace!.id })).features;
   }
 
   async function setFeatureEnabled(feature: FeatureSetting, enabled: boolean) {

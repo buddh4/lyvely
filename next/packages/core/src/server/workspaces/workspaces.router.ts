@@ -23,6 +23,7 @@ import {
   CreateGroupWorkspacePermission,
   CreateOrganizationPermission,
   FollowWorkspacePermission,
+  OrganizationCreateWorkspacePermission,
 } from '@/shared';
 import {
   changeMemberRole,
@@ -35,6 +36,7 @@ import {
   updateWorkspace,
   getMembershipRole,
   getWorkspaceAccess,
+  hasWorkspacePermission,
   listMembers,
   listUserWorkspaces,
   setMembership,
@@ -94,6 +96,11 @@ export const workspacesRouter = {
         handle: z.string().regex(/^[a-z0-9-]{3,40}$/).optional(),
         type: z.enum(['user', 'group', 'organization']).default('group'),
         visibility: z.enum(WORKSPACE_ROLES).default('member'),
+        /**
+         * The organization the workspace belongs to, which can't be changed later. Needs
+         * `organizations.create-workspace` there.
+         */
+        oid: zId.optional(),
       })
     )
     .handler(async ({ context, input }) => {
@@ -103,9 +110,21 @@ export const workspacesRouter = {
       if (input.type === 'organization' && !can(context, CreateOrganizationPermission)) {
         throw new ORPCError('FORBIDDEN');
       }
+      if (input.oid) {
+        const organization = await getWorkspaceAccess(context.db, input.oid, context.user, context.platform.config.visitors);
+        if (!organization) throw new ORPCError('NOT_FOUND', { message: 'Organization not found' });
+        if (organization.workspace.type !== 'organization' || input.type === 'organization') {
+          throw new ORPCError('BAD_REQUEST', { message: 'Only workspaces other than organizations belong to an organization' });
+        }
+        const { workspace: org, role, groupIds } = organization;
+        if (!hasWorkspacePermission(context.platform, org, role, OrganizationCreateWorkspacePermission, groupIds)) {
+          throw new ORPCError('FORBIDDEN', { message: `Missing permission ${OrganizationCreateWorkspacePermission.id}` });
+        }
+      }
       const handle = input.handle ?? createHandle(input.name);
       const workspace = await createWorkspace(context.db, context.user, { ...input, handle });
-      return toWorkspaceModel(context.platform, workspace, 'owner');
+      // A new workspace has no member groups yet.
+      return toWorkspaceModel(context.platform, workspace, 'owner', []);
     }),
 
   /** Changes name, description or visibility; omitted fields stay as they are. */
@@ -130,14 +149,14 @@ export const workspacesRouter = {
     .input(z.object({ wid: zId }))
     .use(requireWorkspace('owner'), (input) => input.wid)
     .handler(async ({ context, input }) =>
-      toWorkspaceModel(context.platform, await setWorkspaceArchived(context.db, input.wid, true), context.role)
+      toWorkspaceModel(context.platform, await setWorkspaceArchived(context.db, input.wid, true), context.role, context.groupIds)
     ),
 
   restore: authedProcedure
     .input(z.object({ wid: zId }))
     .use(requireWorkspace('owner'), (input) => input.wid)
     .handler(async ({ context, input }) =>
-      toWorkspaceModel(context.platform, await setWorkspaceArchived(context.db, input.wid, false), context.role)
+      toWorkspaceModel(context.platform, await setWorkspaceArchived(context.db, input.wid, false), context.role, context.groupIds)
     ),
 
   /**

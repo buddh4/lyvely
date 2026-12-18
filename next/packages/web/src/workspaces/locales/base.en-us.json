@@ -94,7 +94,8 @@
         "user": "Just for me",
         "group": "For me and invited users",
         "organization": "A new organization"
-      }
+      },
+      "organization-title": "Create a workspace in {name}"
     },
     "visibility": {
       "me": "Private",
@@ -151,9 +152,9 @@
         "name": "Create organizations",
         "description": "Allows users to create organizations, which other workspaces can belong to."
       },
-      "organization_add_workspace": {
-        "name": "Add workspaces",
-        "description": "Allows users to add workspaces they manage to this organization."
+      "organization_create_workspace": {
+        "name": "Create workspaces",
+        "description": "Allows users to create workspaces that belong to this organization."
       },
       "follow": {
         "name": "Follow workspace",
@@ -168,14 +169,7 @@
       "label": "Workspaces",
       "title": "Workspaces of this organization",
       "empty": "No workspace belongs to this organization yet.",
-      "add": {
-        "label": "Add workspace",
-        "placeholder": "Choose one of your workspaces"
-      },
-      "remove": {
-        "title": "Remove from organization",
-        "confirm": "Do you really want to remove {name} from this organization?"
-      }
+      "create": "Create workspace"
     },
     "groups": {
       "members": "Members",
@@ -183,6 +177,8 @@
       "title": "Groups",
       "none": "No groups yet.",
       "name": "Group name",
+      "invalid_name": "Enter a group name between 1 and 50 characters long.",
+      "name_taken": "A group with this name already exists.",
       "create": "Create group",
       "empty": "No members yet.",
       "grant": "Also grant to this group",

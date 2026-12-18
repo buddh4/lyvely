@@ -1,6 +1,6 @@
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
-import { WorkspaceMembersManagePermission, zId } from '@/shared';
+import { WorkspaceSettingsManagePermission, zId } from '@/shared';
 import { unwrapOrThrow } from '../rpc/errors';
 import { authedProcedure, requirePermission, requireWorkspace } from '../rpc/procedures';
 import type { WorkspaceContext } from '../rpc/procedures';
@@ -16,6 +16,7 @@ const groupName = z.string().trim().min(1).max(50);
 const groupDescription = z.string().trim().max(200);
 const groupUids = z.array(zId).max(500);
 const groupErrors = {
+  not_found: { code: 'NOT_FOUND', message: 'Group not found' },
   name_taken: { code: 'CONFLICT', message: 'A group with this name exists' },
   not_member: { code: 'BAD_REQUEST', message: 'Not a member of this workspace' },
 } as const;
@@ -26,7 +27,10 @@ async function loadGroup(context: WorkspaceContext, id: string) {
   return group;
 }
 
-/** Member groups of a workspace, which permissions can be granted to besides a role. */
+/**
+ * Member groups of a workspace, which permissions can be granted to besides a role. Putting someone into a group
+ * grants them its permissions, so groups are managed with `workspaces.settings.manage`, like the grants themselves.
+ */
 export const groupsRouter = {
   /** The groups of a workspace with their members, for its members. */
   list: authedProcedure
@@ -38,7 +42,7 @@ export const groupsRouter = {
   create: authedProcedure
     .input(z.object({ wid: zId, name: groupName, description: groupDescription.optional(), uids: groupUids.optional() }))
     .use(requireWorkspace(), (input) => input.wid)
-    .use(requirePermission(WorkspaceMembersManagePermission))
+    .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
       const group = unwrapOrThrow(await createGroup(context.db, context.workspace, input), groupErrors);
       return { id: group.id, name: group.name, description: group.description, uids: [...new Set(input.uids ?? [])] };
@@ -56,15 +60,15 @@ export const groupsRouter = {
       })
     )
     .use(requireWorkspace(), (input) => input.wid)
-    .use(requirePermission(WorkspaceMembersManagePermission))
+    .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
-      const { wid: _wid, id, ...changes } = input;
-      unwrapOrThrow(await updateGroup(context.db, await loadGroup(context, id), changes), groupErrors);
+      const { wid, id, ...changes } = input;
+      unwrapOrThrow(await updateGroup(context.db, wid, id, changes), groupErrors);
     }),
 
   delete: authedProcedure
     .input(z.object({ wid: zId, id: zId }))
     .use(requireWorkspace(), (input) => input.wid)
-    .use(requirePermission(WorkspaceMembersManagePermission))
-    .handler(async ({ context, input }) => deleteGroup(context.db, await loadGroup(context, input.id))),
+    .use(requirePermission(WorkspaceSettingsManagePermission))
+    .handler(async ({ context, input }) => deleteGroup(context.db, context.platform, await loadGroup(context, input.id))),
 };

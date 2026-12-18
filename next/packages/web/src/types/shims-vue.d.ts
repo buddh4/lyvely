@@ -48,6 +48,8 @@ declare module 'vue-router' {
     baseName?: string;
     feature?: string;
     role?: WorkspaceRole;
+    /** A workspace permission the viewer needs, e.g. `workspaces.settings.manage`. */
+    permission?: string;
     isPublic?: boolean;
     title?: () => string;
   }

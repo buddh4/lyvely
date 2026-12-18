@@ -26,7 +26,10 @@ export class EventBus {
     return () => handlers.splice(handlers.indexOf(handler), 1);
   }
 
-  /** Runs all handlers. A failing handler is logged and does not affect the others or the emitter. */
+  /**
+   * Runs all handlers, for reactions after a change was committed. A failing handler is logged and does not affect the
+   * others or the emitter.
+   */
   async emit<TPayload>(event: EventDefinition<TPayload>, payload: TPayload): Promise<void> {
     const handlers = this.handlers.get(event.id) ?? [];
     const results = await Promise.allSettled(handlers.map((handler) => handler(payload)));
@@ -34,6 +37,17 @@ export class EventBus {
       if (result.status === 'rejected') {
         this.log.error({ err: result.reason }, `Handler of "${event.id}" failed`);
       }
+    }
+  }
+
+  /**
+   * Runs all handlers one after another inside the emitter's transaction, for work that must succeed or fail together
+   * with the change, such as removing references to deleted rows. The payload carries the transaction, and the first
+   * failing handler aborts the remaining ones and fails the emitter, which rolls the transaction back.
+   */
+  async emitInTransaction<TPayload>(event: EventDefinition<TPayload>, payload: TPayload): Promise<void> {
+    for (const handler of [...(this.handlers.get(event.id) ?? [])]) {
+      await handler(payload);
     }
   }
 }

@@ -68,7 +68,18 @@ export function isGrantable(permission: Permission, role: string): boolean {
   );
 }
 
-/** Whether any of a user's member groups is among the groups a permission is granted to. */
-export function isGrantedToGroups(granted: readonly string[] | undefined, groupIds: readonly string[]): boolean {
+/**
+ * Whether a permission reaches a user through their member groups: one of their `groupIds` is among the `granted`
+ * groups, and their `role` is at least the permission's `max`. Groups widen a permission only as far as a workspace
+ * could grant it to roles, e.g. never to guests or to roles below `max`.
+ */
+export function isGrantedToGroups(
+  permission: Permission,
+  role: string,
+  granted: readonly string[] | undefined,
+  groupIds: readonly string[]
+): boolean {
+  const roles = PERMISSION_ROLES[permission.type] as readonly string[];
+  if (!hasPermissionRole(permission.type, role, permission.max ?? roles[roles.length - 1]!)) return false;
   return !!granted?.some((id) => groupIds.includes(id));
 }

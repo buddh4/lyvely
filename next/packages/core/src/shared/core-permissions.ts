@@ -119,12 +119,15 @@ export const CreateOrganizationPermission = definePermission({
   max: 'user',
 });
 
-/** In an organization: add workspaces to it, which also needs `workspaces.settings.manage` in the workspace. */
-export const OrganizationAddWorkspacePermission = definePermission({
-  id: 'organizations.add-workspace',
+/**
+ * In an organization: create workspaces that belong to it. A workspace's organization is chosen when it is created
+ * and never changes.
+ */
+export const OrganizationCreateWorkspacePermission = definePermission({
+  id: 'organizations.create-workspace',
   moduleId: CORE_MODULE_ID,
-  name: 'workspaces.permissions.organization_add_workspace.name',
-  description: 'workspaces.permissions.organization_add_workspace.description',
+  name: 'workspaces.permissions.organization_create_workspace.name',
+  description: 'workspaces.permissions.organization_create_workspace.description',
   type: 'workspace',
   default: 'member',
   min: 'admin',
@@ -154,6 +157,6 @@ export const CorePermissions = [
   CreateGroupWorkspacePermission,
   UsersManagePermission,
   CreateOrganizationPermission,
-  OrganizationAddWorkspacePermission,
+  OrganizationCreateWorkspacePermission,
   FollowWorkspacePermission,
 ];

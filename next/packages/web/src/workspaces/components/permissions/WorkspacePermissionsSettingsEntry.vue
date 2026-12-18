@@ -5,6 +5,8 @@ import { useWorkspacePermissionsStore, type PermissionSetting } from '../../stor
 
 interface IProps {
   permission: PermissionSetting;
+  /** The member groups of the workspace, which the permission can be granted to. */
+  groups: ReadonlyArray<{ id: string; name: string }>;
 }
 
 const props = defineProps<IProps>();
@@ -33,9 +35,9 @@ const padding = 'py-1 md:py-4';
           {{ permission.name ? t(permission.name) : permission.id }}
         </div>
         <ly-dimmed v-if="permission.description" class="text-xs" :text="permission.description" />
-        <div v-if="permissionsStore.groups.length" class="mt-1 flex flex-wrap gap-1" data-id="permission-groups">
+        <div v-if="groups.length" class="mt-1 flex flex-wrap gap-1" data-id="permission-groups">
           <button
-            v-for="group in permissionsStore.groups"
+            v-for="group in groups"
             :key="group.id"
             type="button"
             :aria-pressed="permission.groupIds.includes(group.id)"

@@ -10,6 +10,8 @@ import { useI18nStore } from '../../i18n';
 import { workspaceRoute } from '../routes/workspace-route.helper';
 import { useAuthStore } from '../../auth';
 import type { ActiveWorkspace, Tag, UserInfo, Workspace, WorkspaceMember } from '../workspace.types';
+import { useLiveSyncStore } from '../../live/stores/live-sync.store';
+import type { LiveEntitiesSubscription } from '../../live/live-sync';
 
 const LATEST_WORKSPACE_HANDLE = 'latest_workspace_handle';
 const LATEST_WORKSPACE_FEATURES = 'latest_workspace_features';
@@ -52,7 +54,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const status = useStatus();
   const events = useEventBus<WorkspaceStoreEvents>();
 
-  /** If set to true, the next workspace path will fall back to the default workspace. **/
+  /** Suspend live updates and bypass the cached workspace until the next successful load. */
   const resetFlag = ref(false);
 
   function reset() {
@@ -69,13 +71,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   }
 
   async function loadWorkspace(handle?: string | false): Promise<ActiveWorkspace> {
-    if (handle !== false && !resetFlag.value) {
-      handle ??= latestWorkspaceHandle.getValue() || undefined;
-    } else {
+    if (handle === false) {
       handle = undefined;
+    } else if (!resetFlag.value) {
+      handle ??= latestWorkspaceHandle.getValue() || undefined;
+      if (isCurrentWorkspaceHandle(handle)) return workspace.value!;
     }
-
-    if (isCurrentWorkspaceHandle(handle)) return workspace.value!;
 
     try {
       const loaded = await loadingStatus(
@@ -86,12 +87,49 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       resetFlag.value = false;
     } catch (err: any) {
       // Probably an error with latestWorkspaceHandle e.g. workspace got deleted
-      if (handle && handle === latestWorkspaceHandle.getValue()) return loadWorkspace(false);
+      if (!resetFlag.value && handle && handle === latestWorkspaceHandle.getValue()) return loadWorkspace(false);
       else throw err;
     }
 
     return workspace.value!;
   }
+
+  /** Why the viewer can no longer see the active workspace, e.g. `NOT_FOUND`, as live sync reported it. */
+  const accessLost = ref<string>();
+  /** Counts live updates of the active workspace, e.g. for settings screens to reload theirs. */
+  const revision = ref(0);
+  let live: { subscription: LiveEntitiesSubscription<'workspaces'>; stop: () => void } | undefined;
+
+  /**
+   * Keeps the active workspace live: changes of its settings and of the viewer's role and member groups replace the
+   * loaded fields, members and tags stay.
+   */
+  watch(
+    () => (resetFlag.value ? undefined : workspace.value?.id),
+    (wid) => {
+      live?.stop();
+      live?.subscription.unsubscribe();
+      live = undefined;
+      accessLost.value = undefined;
+      if (!wid) return;
+      // Resolved here, not during setup: the live stores use this store themselves.
+      const subscription = useLiveSyncStore().subscribe({ entity: 'workspaces', scope: 'workspace', params: { wid } });
+      const stop = watch(
+        [() => subscription.entities.value[0], () => subscription.error.value],
+        ([model, error]) => {
+          const code = (error as { code?: string } | undefined)?.code;
+          if (code && ['NOT_FOUND', 'FORBIDDEN', 'UNAUTHORIZED'].includes(code)) {
+            accessLost.value = code;
+          } else if (model && workspace.value?.id === model.id) {
+            workspace.value = { ...workspace.value, ...(JSON.parse(JSON.stringify(model)) as Partial<Workspace>) };
+            revision.value++;
+          }
+        },
+        { deep: true }
+      );
+      live = { subscription, stop };
+    }
+  );
 
   function isCurrentWorkspaceHandle(handle?: string): boolean {
     return !!handle && workspace.value?.handle === handle;
@@ -294,6 +332,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     verifyRoleLevel,
     hasPermission,
     reset,
+    accessLost,
+    revision,
     ...status,
   };
 });

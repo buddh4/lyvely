@@ -87,11 +87,17 @@ export const memberGroups = pgTable(
   (t) => [uniqueIndex('member_groups_wid_name_idx').on(t.wid, t.name)]
 );
 
-/** Members in a group. Referencing the membership removes them from the workspace's groups when they leave it. */
+/**
+ * Members in a group. Referencing the membership removes them from the workspace's groups when they leave it. `wid`
+ * and `uid` repeat the membership's, so live sync knows whose access a change affects.
+ */
 export const memberGroupMembers = pgTable(
   'member_group_members',
   {
-    ...baseColumns(),
+    ...workspaceColumns(),
+    uid: uuid('uid')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
     groupId: uuid('group_id')
       .notNull()
       .references(() => memberGroups.id, { onDelete: 'cascade' }),
@@ -102,6 +108,7 @@ export const memberGroupMembers = pgTable(
   (t) => [
     uniqueIndex('member_group_members_group_membership_idx').on(t.groupId, t.membershipId),
     index('member_group_members_membership_idx').on(t.membershipId),
+    index('member_group_members_wid_idx').on(t.wid),
   ]
 );
 

@@ -108,7 +108,8 @@ const openInviteModal = () => sendInviteStore.openModal(workspaceStore.workspace
         </ly-badge>
       </div>
     </ly-list-page>
-    <workspace-groups />
+    <!-- Groups are visible from the guest role on, like `groups.list`. -->
+    <workspace-groups v-if="workspace && workspaceStore.verifyRoleLevel('guest')" />
   </ly-content-root>
 </template>
 

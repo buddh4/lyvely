@@ -27,7 +27,7 @@ import {
 } from './content.events';
 import { content, type ContentRow } from './content.tables';
 import { memberships } from '../workspaces/workspaces.tables';
-import { areGroupsOf } from '../workspaces/groups.service';
+import { areGroupsOf, grantsGroup, withoutGroup } from '../workspaces/groups.service';
 import { resolveTagIds } from '../tags/tags.service';
 import { can } from '../rpc/procedures';
 
@@ -368,3 +368,11 @@ export async function setContentPermissionGroups(
   return ok(await setContentParts(context, row, { permissionGroups }));
 }
 
+/** Takes a deleted member group out of the permission grants of its workspace's content. */
+export async function removeGroupFromContent(db: Db, group: { id: string; wid: string }): Promise<void> {
+  const grants = sql`${content.permissionGroups}`;
+  await db
+    .update(content)
+    .set({ permissionGroups: withoutGroup(grants, group.id) })
+    .where(and(eq(content.wid, group.wid), grantsGroup(grants, group.id)));
+}

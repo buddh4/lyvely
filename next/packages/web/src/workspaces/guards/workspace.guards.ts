@@ -1,12 +1,45 @@
 import { useWorkspaceStore } from '../stores';
 import { workspacePathRoute } from '../routes/workspace-route.helper';
-import { NavigationGuardNext, RouteLocation } from 'vue-router';
+import { NavigationGuardNext, RouteLocation, type RouteLocationNormalizedLoaded, type Router } from 'vue-router';
+import { watch } from 'vue';
 import { hasRole } from '@lyvely/core/shared';
 import { PATH_LOGOUT } from '../../auth';
 import { PATH_403, PATH_404, PATH_500 } from '../../ui';
 import { isNil } from 'lodash-es';
 import { useWorkspaceFeatures } from '../composables';
 import { isRpcError } from '../../core';
+
+/** Which requirement of a route's `role`, `permission` and `feature` meta the active workspace doesn't meet. */
+export function missingRequirement(route: RouteLocation): 'role' | 'permission' | 'feature' | undefined {
+  const store = useWorkspaceStore();
+  if (!isNil(route.meta.role) && !hasRole(store.workspace!.role, route.meta.role)) return 'role';
+  if (!isNil(route.meta.permission) && !store.hasPermission(route.meta.permission)) return 'permission';
+  if (!isNil(route.meta.feature) && !useWorkspaceFeatures(route.meta.feature).isEnabled.value) return 'feature';
+  return undefined;
+}
+
+/**
+ * Checks the open page again when live sync changes the active workspace: if the viewer lost what the page requires,
+ * the route is navigated to again, so `loadWorkspaceGuard` redirects. If they lost the workspace itself, they are
+ * sent to the error page and the next page loads a workspace anew.
+ */
+export function watchWorkspaceAccess(router: Router) {
+  const store = useWorkspaceStore();
+  watch(
+    () => [store.revision, store.accessLost],
+    () => {
+      const route: RouteLocationNormalizedLoaded = router.currentRoute.value;
+      if (route.meta.isPublic || !store.workspace) return;
+      if (store.accessLost) {
+        const target = store.accessLost === 'UNAUTHORIZED' ? PATH_LOGOUT : store.accessLost === 'FORBIDDEN' ? PATH_403 : PATH_404;
+        store.reset();
+        void router.replace(target);
+      } else if (missingRequirement(route)) {
+        void router.replace({ path: route.path, query: route.query, hash: route.hash, force: true });
+      }
+    }
+  );
+}
 
 export const ifIsMultiUserWorkspace = async (
   to: RouteLocation,
@@ -54,16 +87,15 @@ export const loadWorkspaceGuard = async (
       await loadWorkspaceByHandle(to, from, next);
     }
 
-    const userRole = useWorkspaceStore().workspace!.role;
-
-    if (!isNil(to.meta.role) && !hasRole(userRole, to.meta.role)) {
-      next(PATH_403);
+    const missing = missingRequirement(to);
+    if (missing === 'role' || missing === 'permission') {
+      return next(PATH_403);
     }
 
     // TODO: In some cases we may rather want to redirect to 403 or 404, but we currently need this for workspace context changes
-    if (!isNil(to.meta.feature) && !useWorkspaceFeatures(to.meta.feature).isEnabled.value) {
-      useWorkspaceStore().setActiveFeature(to.meta.feature);
-      next(useWorkspaceStore().getRoute());
+    if (missing === 'feature') {
+      useWorkspaceStore().setActiveFeature(to.meta.feature!);
+      return next(useWorkspaceStore().getRoute());
     }
   } catch (e) {
     if (isRpcError(e, 'UNAUTHORIZED')) next(PATH_LOGOUT);

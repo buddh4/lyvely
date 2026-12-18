@@ -88,10 +88,11 @@ export function can(context: SessionContext & Partial<ContentContext>, permissio
             assignee: content.assigneeIds.includes(user.id),
           }
         : {};
-      if (platform.hasPermission(permission, contentRole(role, relations), workspace.settings, content)) return true;
+      const roleOnContent = contentRole(role, relations);
+      if (platform.hasPermission(permission, roleOnContent, workspace.settings, content)) return true;
       // Groups set on the content replace those of the workspace.
       const granted = content.permissionGroups[permission.id] ?? workspace.settings.permissionGroups?.[permission.id];
-      return isGrantedToGroups(granted, groupIds);
+      return isGrantedToGroups(permission, roleOnContent, granted, groupIds);
   }
 }
 

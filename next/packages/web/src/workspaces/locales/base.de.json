@@ -72,7 +72,8 @@
         "description": "Description",
         "user": "Just for me",
         "group": "For me and invited users"
-      }
+      },
+      "organization-title": "Workspace in {name} erstellen"
     },
     "aria": {
       "sidebar": "Navigation of workspace {workspace}"
@@ -122,9 +123,9 @@
         "name": "Organisationen erstellen",
         "description": "Erlaubt Benutzern, Organisationen zu erstellen, denen andere Workspaces angehören können."
       },
-      "organization_add_workspace": {
-        "name": "Workspaces hinzufügen",
-        "description": "Erlaubt Benutzern, Workspaces, die sie verwalten, dieser Organisation hinzuzufügen."
+      "organization_create_workspace": {
+        "name": "Workspaces erstellen",
+        "description": "Erlaubt Benutzern, Workspaces zu erstellen, die zu dieser Organisation gehören."
       },
       "follow": {
         "name": "Workspace folgen",
@@ -139,14 +140,7 @@
       "label": "Workspaces",
       "title": "Workspaces dieser Organisation",
       "empty": "Dieser Organisation gehört noch kein Workspace an.",
-      "add": {
-        "label": "Workspace hinzufügen",
-        "placeholder": "Wähle einen deiner Workspaces"
-      },
-      "remove": {
-        "title": "Aus Organisation entfernen",
-        "confirm": "Möchtest du {name} wirklich aus dieser Organisation entfernen?"
-      }
+      "create": "Workspace erstellen"
     },
     "groups": {
       "members": "Mitglieder",
@@ -154,6 +148,8 @@
       "title": "Gruppen",
       "none": "Noch keine Gruppen.",
       "name": "Gruppenname",
+      "invalid_name": "Gib einen Gruppennamen mit 1 bis 50 Zeichen ein.",
+      "name_taken": "Eine Gruppe mit diesem Namen existiert bereits.",
       "create": "Gruppe erstellen",
       "empty": "Noch keine Mitglieder.",
       "grant": "Auch dieser Gruppe gewähren",

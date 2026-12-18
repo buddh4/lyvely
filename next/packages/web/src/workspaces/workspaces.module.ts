@@ -1,6 +1,7 @@
-import { registerAfterNavigationHooks, registerGuards } from '../lyvely.router';
+import { registerAfterNavigationHooks, registerGuards, router } from '../lyvely.router';
 import { workspaceRoutes } from './routes';
-import { loadWorkspaceGuard, setWorkspacePageTitleGuard } from './guards';
+import { loadWorkspaceGuard, setWorkspacePageTitleGuard, watchWorkspaceAccess } from './guards';
+import { WorkspaceSettingsManagePermission } from '@lyvely/core/shared';
 import { registerComponentStackEntries, registerLayouts, registerMenuEntries } from '@lyvely/ui';
 import {
   LAYOUT_WORKSPACE,
@@ -33,6 +34,8 @@ export const workspacesModule = () => {
       useApiRequestInterceptor(workspaceIdInterceptor);
       setCurrentProfileIdProvider(() => useWorkspaceStore().workspace?.id);
       registerGuards([loadWorkspaceGuard]);
+      // Pinia is active once the first navigation is done.
+      void router.isReady().then(() => watchWorkspaceAccess(router));
       registerAfterNavigationHooks([setWorkspacePageTitleGuard]);
       registerLayouts([
         {
@@ -98,7 +101,6 @@ export const workspacesModule = () => {
         }),
       ]);
 
-      // TODO: Permissions
       registerMenuEntries(MENU_WORKSPACE_SETTINGS, [
         () => ({
           id: 'workspaceMembership',
@@ -112,7 +114,7 @@ export const workspacesModule = () => {
           id: 'generalWorkspaceSettings',
           moduleId: WORKSPACES_MODULE_ID,
           text: 'workspaces.settings.general.label',
-          condition: useWorkspaceStore().verifyRoleLevel('admin'),
+          condition: useWorkspaceStore().hasPermission(WorkspaceSettingsManagePermission),
           sortOrder: 2000,
           to: { name: 'GeneralWorkspaceSettings' },
         }),
@@ -120,7 +122,7 @@ export const workspacesModule = () => {
           id: 'workspacePermissions',
           moduleId: WORKSPACES_MODULE_ID,
           text: 'workspaces.settings.permissions.label',
-          condition: useWorkspaceStore().verifyRoleLevel('admin'),
+          condition: useWorkspaceStore().hasPermission(WorkspaceSettingsManagePermission),
           sortOrder: 3000,
           to: { name: 'WorkspacePermissionsSettings' },
         }),
@@ -128,7 +130,7 @@ export const workspacesModule = () => {
           id: 'workspaceFeatureSettings',
           moduleId: WORKSPACES_MODULE_ID,
           text: 'workspaces.settings.features.label',
-          condition: useWorkspaceStore().verifyRoleLevel('admin'),
+          condition: useWorkspaceStore().hasPermission(WorkspaceSettingsManagePermission),
           sortOrder: 4000,
           to: { name: 'WorkspaceFeaturesSettings' },
         }),
@@ -136,7 +138,7 @@ export const workspacesModule = () => {
           id: 'workspacePreferences',
           moduleId: WORKSPACES_MODULE_ID,
           text: 'workspaces.settings.preferences.label',
-          condition: useWorkspaceStore().verifyRoleLevel('admin'),
+          condition: useWorkspaceStore().hasPermission(WorkspaceSettingsManagePermission),
           sortOrder: 5000,
           to: { name: 'WorkspacePreferences' },
         }),

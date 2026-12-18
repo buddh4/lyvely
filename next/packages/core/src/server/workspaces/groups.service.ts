@@ -1,7 +1,9 @@
-import { and, asc, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
-import { memberGroupMembers, memberGroups, memberships, type MemberGroupRow } from './workspaces.tables';
+import type { LyvelyPlatform } from '../platform/platform';
+import { MemberGroupDeletedEvent } from './groups.events';
+import { memberGroupMembers, memberGroups, memberships, workspaces, type MemberGroupRow } from './workspaces.tables';
 
 /** A member group as clients see it, with the ids of its members' users. */
 export interface MemberGroupModel {
@@ -16,15 +18,23 @@ export async function listGroups(db: Db, wid: string): Promise<MemberGroupModel[
   const groups = await db.select().from(memberGroups).where(eq(memberGroups.wid, wid)).orderBy(asc(memberGroups.name));
   if (!groups.length) return [];
   const members = await db
-    .select({ groupId: memberGroupMembers.groupId, uid: memberships.uid })
+    .select({ groupId: memberGroupMembers.groupId, uid: memberGroupMembers.uid })
     .from(memberGroupMembers)
-    .innerJoin(memberships, eq(memberships.id, memberGroupMembers.membershipId))
     .where(inArray(memberGroupMembers.groupId, groups.map((group) => group.id)));
+  const uidsByGroup = new Map<string, string[]>();
+  for (const { groupId, uid } of members) {
+    const uids = uidsByGroup.get(groupId);
+    if (uids) {
+      uids.push(uid);
+    } else {
+      uidsByGroup.set(groupId, [uid]);
+    }
+  }
   return groups.map((group) => ({
     id: group.id,
     name: group.name,
     description: group.description,
-    uids: members.filter((member) => member.groupId === group.id).map((member) => member.uid),
+    uids: uidsByGroup.get(group.id) ?? [],
   }));
 }
 
@@ -47,28 +57,25 @@ export async function areGroupsOf(db: Db, wid: string, ids: readonly string[]): 
   return found.length === new Set(ids).size;
 }
 
-async function isNameTaken(db: Db, wid: string, name: string, except?: string) {
-  const [group] = await db
-    .select({ id: memberGroups.id })
-    .from(memberGroups)
-    .where(and(eq(memberGroups.wid, wid), eq(memberGroups.name, name)))
-    .limit(1);
-  return !!group && group.id !== except;
-}
-
-/** The membership ids of `uids` in a workspace, or `undefined` if any of them is not a member. */
-async function findMembershipIds(db: Db, wid: string, uids: readonly string[]): Promise<string[] | undefined> {
+/** The memberships of `uids` in a workspace, or `undefined` if any of them is not a member. */
+async function findMemberships(db: Db, wid: string, uids: readonly string[]): Promise<GroupMembership[] | undefined> {
   const unique = [...new Set(uids)];
   if (!unique.length) return [];
   const found = await db
-    .select({ id: memberships.id })
+    .select({ id: memberships.id, uid: memberships.uid })
     .from(memberships)
     .where(and(eq(memberships.wid, wid), inArray(memberships.uid, unique)));
-  return found.length === unique.length ? found.map((membership) => membership.id) : undefined;
+  return found.length === unique.length ? found : undefined;
 }
 
-/** Makes the group's members exactly `membershipIds`. */
-async function replaceMembers(db: Db, group: MemberGroupRow, membershipIds: string[]) {
+interface GroupMembership {
+  id: string;
+  uid: string;
+}
+
+/** Makes the group's members exactly `members`. */
+async function replaceMembers(db: Db, group: MemberGroupRow, members: GroupMembership[]) {
+  const membershipIds = members.map((member) => member.id);
   await db
     .delete(memberGroupMembers)
     .where(
@@ -76,14 +83,37 @@ async function replaceMembers(db: Db, group: MemberGroupRow, membershipIds: stri
         ? and(eq(memberGroupMembers.groupId, group.id), notInArray(memberGroupMembers.membershipId, membershipIds))
         : eq(memberGroupMembers.groupId, group.id)
     );
-  if (!membershipIds.length) return;
+  if (!members.length) return;
   await db
     .insert(memberGroupMembers)
-    .values(membershipIds.map((membershipId) => ({ groupId: group.id, membershipId, oid: group.oid })))
+    .values(
+      members.map((member) => ({
+        groupId: group.id,
+        membershipId: member.id,
+        wid: group.wid,
+        uid: member.uid,
+        oid: group.oid,
+      }))
+    )
     .onConflictDoNothing();
 }
 
 type GroupFailure = 'name_taken' | 'not_member';
+
+/** Drizzle wraps PostgreSQL errors. Translate only known constraints after the transaction rolls back. */
+function groupWriteFailure(error: unknown) {
+  const cause = (error instanceof Error ? error.cause ?? error : error) as { code?: string; constraint?: string } | null;
+  if (cause?.code === '23505' && cause.constraint === 'member_groups_wid_name_idx') {
+    return fail('name_taken');
+  }
+  if (cause?.code === '23503' && (
+    cause.constraint === 'member_group_members_membership_id_memberships_id_fk' ||
+    cause.constraint === 'member_group_members_uid_users_id_fk'
+  )) {
+    return fail('not_member');
+  }
+  throw error;
+}
 
 /** Creates a group with the given members, who must all be members of the workspace. */
 export async function createGroup(
@@ -91,41 +121,69 @@ export async function createGroup(
   workspace: { id: string; oid: string | null },
   input: { name: string; description?: string | null; uids?: string[] }
 ): Promise<Result<MemberGroupRow, GroupFailure>> {
-  if (await isNameTaken(db, workspace.id, input.name)) return fail('name_taken');
-  const membershipIds = await findMembershipIds(db, workspace.id, input.uids ?? []);
-  if (!membershipIds) return fail('not_member');
-  const group = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
+    const members = await findMemberships(tx, workspace.id, input.uids ?? []);
+    if (!members) return fail('not_member');
     const [inserted] = await tx
       .insert(memberGroups)
       .values({ wid: workspace.id, oid: workspace.oid, name: input.name, description: input.description ?? null })
       .returning();
-    await replaceMembers(tx, inserted!, membershipIds);
-    return inserted!;
-  });
-  return ok(group);
+    await replaceMembers(tx, inserted!, members);
+    return ok(inserted!);
+  }).catch(groupWriteFailure);
 }
 
 /** Updates a group; given `uids` replace its members. */
 export async function updateGroup(
   db: Db,
-  group: MemberGroupRow,
+  wid: string,
+  id: string,
   input: { name?: string; description?: string | null; uids?: string[] }
-): Promise<Result<MemberGroupRow, GroupFailure>> {
+): Promise<Result<MemberGroupRow, GroupFailure | 'not_found'>> {
   const { uids, ...changes } = input;
-  if (changes.name && (await isNameTaken(db, group.wid, changes.name, group.id))) return fail('name_taken');
-  const membershipIds = uids && (await findMembershipIds(db, group.wid, uids));
-  if (uids && !membershipIds) return fail('not_member');
-  const updated = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
+    // Lock even for membership-only edits, which otherwise never write the group row.
+    const [group] = await tx.select().from(memberGroups)
+      .where(and(eq(memberGroups.wid, wid), eq(memberGroups.id, id)))
+      .for('update');
+    if (!group) return fail('not_found');
+    const members = uids && (await findMemberships(tx, wid, uids));
+    if (uids && !members) return fail('not_member');
     const [row] = Object.keys(changes).length
-      ? await tx.update(memberGroups).set(changes).where(eq(memberGroups.id, group.id)).returning()
+      ? await tx.update(memberGroups).set(changes).where(eq(memberGroups.id, id)).returning()
       : [group];
-    if (membershipIds) await replaceMembers(tx, group, membershipIds);
-    return row!;
-  });
-  return ok(updated);
+    if (!row) return fail('not_found');
+    if (members) {
+      await replaceMembers(tx, row, members);
+    }
+    return ok(row);
+  }).catch(groupWriteFailure);
 }
 
-/** Deletes a group. Permissions granted to it simply no longer match anyone. */
-export async function deleteGroup(db: Db, group: MemberGroupRow): Promise<void> {
-  await db.delete(memberGroups).where(eq(memberGroups.id, group.id));
+/** A `{ permissionId: groupIds }` jsonb value without `groupId` in any of its lists. */
+export function withoutGroup(grants: SQL, groupId: string): SQL {
+  return sql`(select coalesce(jsonb_object_agg(e.key,
+      (select coalesce(jsonb_agg(v), '[]'::jsonb) from jsonb_array_elements(e.value) v where v <> to_jsonb(${groupId}::text))
+    ), '{}'::jsonb) from jsonb_each(${grants}) e)`;
+}
+
+/** Whether a `{ permissionId: groupIds }` jsonb value grants anything to `groupId`. */
+export function grantsGroup(grants: SQL, groupId: string): SQL {
+  return sql`exists (select 1 from jsonb_each(${grants}) e where e.value ? ${groupId}::text)`;
+}
+
+/**
+ * Deletes a group and takes it out of the permission grants of its workspace. Other places storing group ids, such
+ * as content, remove it on `MemberGroupDeletedEvent` in the same transaction.
+ */
+export async function deleteGroup(db: Db, platform: LyvelyPlatform, group: MemberGroupRow): Promise<void> {
+  const grants = sql`coalesce(${workspaces.settings} -> 'permissionGroups', '{}'::jsonb)`;
+  await db.transaction(async (tx) => {
+    await tx.delete(memberGroups).where(eq(memberGroups.id, group.id));
+    await tx
+      .update(workspaces)
+      .set({ settings: sql`jsonb_set(${workspaces.settings}, '{permissionGroups}', ${withoutGroup(grants, group.id)})` })
+      .where(and(eq(workspaces.id, group.wid), grantsGroup(grants, group.id)));
+    await platform.events.emitInTransaction(MemberGroupDeletedEvent, { db: tx, group });
+  });
 }

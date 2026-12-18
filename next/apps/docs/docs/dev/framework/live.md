@@ -44,11 +44,13 @@ signed-in user.
 
 The core module provides the following entities:
 
-| Entity       | Scopes                      | Description                                        |
-|--------------|-----------------------------|----------------------------------------------------|
-| `content`    | `workspace`                 | Content of all types in a workspace.               |
-| `workspaces` | `mine`, `workspace`         | The workspaces of the user, or a single workspace. |
-| `users`      | `me`                        | The signed-in user.                                |
+| Entity                 | Scopes              | Description                                                                           |
+|------------------------|---------------------|---------------------------------------------------------------------------------------|
+| `content`              | `workspace`         | Content of all types in a workspace.                                                  |
+| `workspaces`           | `mine`, `workspace` | The workspaces of the user, or a single workspace, with the user's role and permissions. |
+| `member_groups`        | `workspace`         | The member groups of a workspace.                                                     |
+| `member_group_members` | `workspace`         | The members of these groups.                                                          |
+| `users`                | `me`                | The signed-in user.                                                                   |
 
 ### Filters
 
@@ -66,6 +68,10 @@ of the affected workspace and sends the row only to the sessions that may see it
 - `sync.remove` when a row no longer matches, e.g. because it was deleted, filtered out or is no longer visible
 - `sync.resync` when changes may have been missed, e.g. after a reconnect; subscriptions without a snapshot reload
 - `sync.closed` when access was lost, e.g. because a membership was removed
+
+A workspace model is the viewer's: its `role`, `permissions` and `groupIds` change when their membership, their member
+groups or the workspace's settings change. The web app keeps the active workspace live this way, see
+[Web Access](./access.md#web-access).
 
 Users who cannot see a row learn nothing about its changes. The client keeps one reactive object per entity, shared by
 all subscriptions that contain it. Signing in or out clears all synced data.

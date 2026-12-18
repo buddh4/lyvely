@@ -164,6 +164,26 @@ export const pollsModule = defineModule({
 The configuration of a module is set with `config.modules` of the server, for example
 `modules: { polls: { allowRevote: false } }`, and is available through `platform.moduleConfig(module)`.
 
+### Events
+
+Modules react to each other through `platform.events`. An event is defined once with `defineEvent<Payload>(id)` and
+handled with `platform.events.on(event, handler)`, usually in `setup`. Events are emitted in one of two ways:
+
+| Method              | Handlers run                                                                                 | A failing handler                                      |
+|---------------------|----------------------------------------------------------------------------------------------|--------------------------------------------------------|
+| `emit`              | After the change was committed, all at once.                                                 | Is logged and doesn't affect the change or the others. |
+| `emitInTransaction` | One after another inside the emitter's transaction, which the payload's `db` belongs to.    | Rolls the change back.                                  |
+
+`ContentCreatedEvent`, `ContentUpdatedEvent` and `ContentDeletedEvent` are emitted after the change.
+`MemberGroupDeletedEvent` is emitted in the transaction deleting a member group, so a module that stores group ids
+removes them there:
+
+```typescript
+platform.events.on(MemberGroupDeletedEvent, async ({ db, group }) => {
+  await removeGroupFromPolls(db, group.id);
+});
+```
+
 ### Procedures and Services
 
 Procedures handle the input, access checks and the response shape. They do not access the database themselves, but call

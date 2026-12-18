@@ -15,6 +15,8 @@ const CreateWorkspaceForm = z.object({
 
 export const useCreateWorkspaceStore = defineStore('create-workspace', () => {
   const show = ref(false);
+  /** The organization the new workspace will belong to, if it is created from there. */
+  const organization = ref<{ id: string; name: string }>();
   const { isAllowed: canCreateGroup } = useGlobalPermissions(CreateGroupWorkspacePermission);
   const { isAllowed: canCreateOrganization } = useGlobalPermissions(CreateOrganizationPermission);
   const emptyWorkspace = () => ({
@@ -26,7 +28,15 @@ export const useCreateWorkspaceStore = defineStore('create-workspace', () => {
   const validator = ref(createI18nValidator(CreateWorkspaceForm, model.value));
   const status = useStatus();
 
+  /** Opens the form, for a workspace of the given organization if any. */
+  function open(target?: { id: string; name: string }) {
+    reset();
+    organization.value = target;
+    show.value = true;
+  }
+
   function reset() {
+    organization.value = undefined;
     model.value = emptyWorkspace();
     validator.value.setModel(model.value);
     status.resetStatus();
@@ -37,7 +47,7 @@ export const useCreateWorkspaceStore = defineStore('create-workspace', () => {
 
     const { name, description, type } = model.value;
     const workspace = await loadingStatus(
-      v2().core.workspaces.create({ name, description: description || undefined, type }),
+      v2().core.workspaces.create({ name, description: description || undefined, type, oid: organization.value?.id }),
       status,
       validator.value
     );
@@ -49,6 +59,8 @@ export const useCreateWorkspaceStore = defineStore('create-workspace', () => {
 
   return {
     show,
+    organization,
+    open,
     model,
     validator,
     submit,

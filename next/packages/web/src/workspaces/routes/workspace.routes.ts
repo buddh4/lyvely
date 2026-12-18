@@ -2,6 +2,7 @@ import { ifIsMultiUserWorkspace, toWorkspaceHome } from '../guards';
 import { translation } from '../../i18n';
 import { workspacePath, workspaceRoot } from './workspace-route.helper';
 import { RouteRecordRaw } from 'vue-router';
+import { WorkspaceSettingsManagePermission } from '@lyvely/core/shared';
 import { LAYOUT_WORKSPACE, LAYOUT_WORKSPACE_SETTINGS } from '../workspace.constants';
 
 export const workspaceRoutes = [
@@ -62,7 +63,7 @@ export const workspaceRoutes = [
         name: 'WorkspaceFeaturesSettings',
         meta: {
           title: translation('workspace.settings.features.title'),
-          role: 'admin' as const,
+          permission: WorkspaceSettingsManagePermission.id,
         },
         component: () => import('../views/WorkspaceFeaturesSettings.vue'),
       },
@@ -71,7 +72,7 @@ export const workspaceRoutes = [
         name: 'WorkspacePermissionsSettings',
         meta: {
           title: translation('workspaces.settings.permissions.title'),
-          role: 'admin' as const,
+          permission: WorkspaceSettingsManagePermission.id,
         },
         component: () => import('../views/WorkspacePermissionSettings.vue'),
       },
@@ -80,7 +81,7 @@ export const workspaceRoutes = [
         path: workspacePath('general'),
         meta: {
           title: translation('workspaces.settings.general.title'),
-          role: 'admin' as const,
+          permission: WorkspaceSettingsManagePermission.id,
         },
         component: () => import('../views/GeneralWorkspaceSettings.vue'),
       },
@@ -89,7 +90,7 @@ export const workspaceRoutes = [
         path: workspacePath('preferences'),
         meta: {
           title: translation('workspaces.settings.preferences.title'),
-          role: 'admin' as const,
+          permission: WorkspaceSettingsManagePermission.id,
           i18n: {
             load: [
               { module: 'workspaces', section: 'settings' },

@@ -1,14 +1,17 @@
 <script lang="ts" setup>
 import { t } from '../../i18n';
 import { useWorkspaceFeatureStore, type FeatureSetting } from '../stores/workspace-feature.store';
+import { useWorkspaceStore } from '../stores/workspace.store';
 import WorkspaceFeatureSettingsEntry from '../components/features/WorkspaceFeatureSettingsEntry.vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { LyListPageSection } from '@lyvely/ui';
 
 const featureStore = useWorkspaceFeatureStore();
 const { features: allFeatures } = storeToRefs(featureStore);
 onMounted(featureStore.load);
+// Changes of the workspace, e.g. by another admin, change its feature settings.
+watch(() => useWorkspaceStore().revision, featureStore.load);
 
 const selectedMainFeature = ref<string>();
 const displayFeatures = computed(() =>

@@ -105,11 +105,12 @@ An organization is a workspace of the type `organization`, which other workspace
 role `organization` in each of these workspaces, so workspaces and content with the visibility `organization` are
 visible to them. They don't get further rights there.
 
+A workspace's organization is chosen when it is created and never changes afterwards, so the `oid` of its rows stays
+valid. There is no procedure to add a workspace to an organization or to take it out.
+
 | Procedure                       | Description                                                                                                          |
 |---------------------------------|----------------------------------------------------------------------------------------------------------------------|
-| `workspaces.create`             | With `type: 'organization'`, creates an organization. Needs the global `workspaces.create-organization` permission.  |
-| `organizations.addWorkspace`    | Adds a workspace to an organization. Needs `workspaces.settings.manage` in the workspace and `organizations.add-workspace` in the organization. |
-| `organizations.removeWorkspace` | Takes a workspace out of its organization, by those who manage the settings of either.                               |
+| `workspaces.create`             | With `type: 'organization'`, creates an organization. Needs the global `workspaces.create-organization` permission. With `oid`, creates a workspace in that organization. Needs `organizations.create-workspace` there. |
 | `organizations.workspaces`      | Lists the workspaces of an organization that the user can see.                                                       |
 | `workspaces.follow`             | Follows a visible workspace, which gives the role `follower` there. Needs the `workspaces.follow` permission.        |
 | `workspaces.unfollow`           | Stops following a workspace.                                                                                         |
@@ -142,20 +143,26 @@ are the `content.write` and `content.delete` [content permissions](permissions.m
 
 The web app checks the following properties of the `meta` of a route before it opens it:
 
-| Property   | Description                                                                                             |
-|------------|---------------------------------------------------------------------------------------------------------|
-| `isPublic` | The route can be opened without signing in.                                                             |
-| `role`     | The minimum role in the workspace; users with a less privileged role are redirected to an error page.  |
-| `feature`  | The workspace feature; if it is disabled, the user is redirected to the default route of the workspace. |
+| Property     | Description                                                                                             |
+|--------------|---------------------------------------------------------------------------------------------------------|
+| `isPublic`   | The route can be opened without signing in.                                                             |
+| `role`       | The minimum role in the workspace; users with a less privileged role are redirected to an error page.  |
+| `permission` | A workspace permission the user needs; users without it are redirected to an error page.               |
+| `feature`    | The workspace feature; if it is disabled, the user is redirected to the default route of the workspace. |
 
 ```typescript
 export const pollsRoutes = [{
   name: 'PollsSettings',
   path: workspacePath('/polls/settings'),
-  meta: { role: 'admin', feature: PollsFeature.id },
+  meta: { permission: PollsManagePermission.id, feature: PollsFeature.id },
   component: () => import('./components/PollsSettings.vue'),
 }];
 ```
+
+Prefer `permission` over `role`, so workspaces can grant the page to other roles or to member groups. The active
+workspace is synced live: when the user's role, member groups or the workspace's settings change, the open page is
+checked again, and users who no longer meet its requirements are redirected as if they had opened it. Users who lose
+access to the workspace itself are sent to its error page.
 
 Within views and stores, use `useWorkspacePermissions`, `useGlobalPermissions`, `hasContentPermission` and
 `useWorkspaceFeatures` for reactive checks.

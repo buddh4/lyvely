@@ -1,11 +1,13 @@
 import { findMigrations } from '../db/migrations';
 import { ContentCreatedEvent } from '../content/content.events';
-import { findContent } from '../content/content.service';
+import { findContent, removeGroupFromContent } from '../content/content.service';
+import { MemberGroupDeletedEvent } from '../workspaces/groups.events';
 import { notify } from '../notifications/notifications.service';
 import { ContentDeletePolicy, ContentWritePolicy } from '../content/content.middleware';
 import { contentLive } from '../content/content.live';
 import { usersLive } from '../users/users.live';
 import { workspacesLive } from '../workspaces/workspaces.live';
+import { memberGroupMembersLive, memberGroupsLive } from '../workspaces/groups.live';
 import { defineModule } from '../modules/define-module';
 import { CORE_MODULE_ID, CorePermissions } from '@/shared';
 
@@ -14,10 +16,13 @@ export const coreModule = defineModule({
   id: CORE_MODULE_ID,
   permissions: CorePermissions,
   policies: [ContentWritePolicy, ContentDeletePolicy],
-  liveEntities: [contentLive, workspacesLive, usersLive],
+  liveEntities: [contentLive, workspacesLive, usersLive, memberGroupsLive, memberGroupMembersLive],
   migrations: findMigrations(import.meta.url),
 
   setup(platform) {
+    // Content stores member group ids in its permission grants.
+    platform.events.on(MemberGroupDeletedEvent, ({ db, group }) => removeGroupFromContent(db, group));
+
     // Tells authors about replies by others.
     platform.events.on(ContentCreatedEvent, async ({ db, model, actor }) => {
       if (!model.meta.parentId) return;

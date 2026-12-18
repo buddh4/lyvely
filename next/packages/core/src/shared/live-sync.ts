@@ -30,7 +30,28 @@ export interface LiveWorkspaceModel {
   role: WorkspaceRole;
   score: number;
   features: string[];
+  /** Ids of the workspace permissions the viewer has, including those granted to their groups. */
   permissions: string[];
+  /** Ids of the viewer's member groups in the workspace. */
+  groupIds: string[];
+  /** Member groups that content permissions are granted to besides their role, by permission id. */
+  contentPermissionGroups: Record<string, string[]>;
+}
+
+/** A member group of a workspace; its members are `LiveMemberGroupMemberModel`s. */
+export interface LiveMemberGroupModel {
+  id: string;
+  wid: string;
+  name: string;
+  description: string | null;
+}
+
+/** A member of a member group. */
+export interface LiveMemberGroupMemberModel {
+  id: string;
+  wid: string;
+  groupId: string;
+  uid: string;
 }
 
 export interface LiveUserModel {
@@ -54,6 +75,16 @@ export interface LiveEntities {
     model: LiveWorkspaceModel;
     filterable: 'id' | 'name' | 'handle' | 'type' | 'visibility' | 'ownerId';
     scopes: { mine: {}; workspace: { wid: string } };
+  };
+  member_groups: {
+    model: LiveMemberGroupModel;
+    filterable: 'id' | 'wid' | 'name';
+    scopes: { workspace: { wid: string } };
+  };
+  member_group_members: {
+    model: LiveMemberGroupMemberModel;
+    filterable: 'id' | 'wid' | 'groupId' | 'uid';
+    scopes: { workspace: { wid: string } };
   };
   users: {
     model: LiveUserModel;

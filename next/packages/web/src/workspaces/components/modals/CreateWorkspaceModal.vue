@@ -3,9 +3,10 @@ import { useCreateWorkspaceStore } from '../../stores/create-workspace.store';
 import { storeToRefs } from 'pinia';
 import { workspacePath } from '../../routes/workspace-route.helper';
 import { isTouchScreen } from '@lyvely/ui';
+import { t } from '../../../i18n';
 
 const createWorkspaceStore = useCreateWorkspaceStore();
-const { show, model, validator, canCreateGroup, canCreateOrganization } = storeToRefs(createWorkspaceStore);
+const { show, organization, model, validator, canCreateGroup, canCreateOrganization } = storeToRefs(createWorkspaceStore);
 const { reset, submit, status } = createWorkspaceStore;
 
 const createWorkspace = () =>
@@ -18,7 +19,11 @@ const createWorkspace = () =>
 <template>
   <ly-modal
     v-model="show"
-    title="workspaces.create.title"
+    :title="
+      organization
+        ? { plain: t('workspaces.create.organization-title', { name: organization.name }) }
+        : 'workspaces.create.title'
+    "
     :is-loading="status.isStatusLoading()"
     @cancel="reset"
     @close="reset"
@@ -33,8 +38,9 @@ const createWorkspace = () =>
       <ly-textarea property="description" />
       <ly-radio property="type" label="workspaces.create.properties.user" value="user" />
       <ly-radio v-if="canCreateGroup" property="type" label="workspaces.create.properties.group" value="group" />
+      <!-- Organizations belong to no organization. -->
       <ly-radio
-        v-if="canCreateOrganization"
+        v-if="canCreateOrganization && !organization"
         property="type"
         label="workspaces.create.properties.organization"
         value="organization" />

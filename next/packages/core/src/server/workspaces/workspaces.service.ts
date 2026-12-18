@@ -21,7 +21,6 @@ import {
 import { fail, ok, type Result } from '../common/result';
 import { users } from '../users/users.tables';
 import { toAvatarModel, type AvatarModel } from '../avatars/avatars.service';
-import { content } from '../content/content.tables';
 import { follows, memberGroupMembers, memberships, workspaces, type WorkspaceRow, type WorkspaceType } from './workspaces.tables';
 
 export interface WorkspaceAccess {
@@ -94,7 +93,15 @@ export function createHandle(name: string) {
 export async function createWorkspace(
   db: Db,
   owner: SessionUser,
-  data: { name: string; description?: string; handle: string; type: WorkspaceType; visibility: WorkspaceRole }
+  data: {
+    name: string;
+    description?: string;
+    handle: string;
+    type: WorkspaceType;
+    visibility: WorkspaceRole;
+    /** The organization the workspace belongs to, for good. Callers check that it is one the owner may use. */
+    oid?: string;
+  }
 ): Promise<WorkspaceRow> {
   return db.transaction(async (tx) => {
     const [inserted] = await tx
@@ -249,19 +256,31 @@ export function hasWorkspacePermission(
   workspace: WorkspaceRow,
   role: WorkspaceRole,
   permission: WorkspacePermission,
-  groupIds: readonly string[] = []
+  groupIds: readonly string[]
 ): boolean {
   if (workspace.archivedAt && permission.id !== WorkspaceSettingsManagePermission.id) return false;
   return (
     platform.hasPermission(permission, role, workspace.settings) ||
-    isGrantedToGroups(workspace.settings.permissionGroups?.[permission.id], groupIds)
+    isGrantedToGroups(permission, role, workspace.settings.permissionGroups?.[permission.id], groupIds)
   );
 }
 
 /** The user's role in each workspace they are a member of. */
-export async function listMembershipRoles(db: Db, uid: string): Promise<Map<string, MembershipRole>> {
-  const rows = await db.select({ wid: memberships.wid, role: memberships.role }).from(memberships).where(eq(memberships.uid, uid));
-  return new Map(rows.map((row) => [row.wid, row.role]));
+/** The user's role and member groups in each workspace they are a member of, by workspace id. */
+export async function listMembershipAccess(
+  db: Db,
+  uid: string
+): Promise<Map<string, { role: MembershipRole; groupIds: string[] }>> {
+  const rows = await db
+    .select({
+      wid: memberships.wid,
+      role: memberships.role,
+      groupIds: sql<string[]>`coalesce((select array_agg(${memberGroupMembers.groupId}) from ${memberGroupMembers}
+        where ${memberGroupMembers.membershipId} = ${memberships.id}), '{}')`,
+    })
+    .from(memberships)
+    .where(eq(memberships.uid, uid));
+  return new Map(rows.map(({ wid, role, groupIds }) => [wid, { role, groupIds }]));
 }
 
 export async function listUserWorkspaces(db: Db, uid: string) {
@@ -339,7 +358,7 @@ export function toWorkspaceModel(
   platform: LyvelyPlatform,
   workspace: WorkspaceRow,
   role: WorkspaceRole,
-  groupIds: string[] = []
+  groupIds: string[]
 ) {
   return {
     id: workspace.id,
@@ -380,33 +399,6 @@ export function toWorkspaceModel(
     avatar: toAvatarModel(workspace.id, workspace.avatarUpdatedAt),
     archived: !!workspace.archivedAt,
   };
-}
-
-export type AddToOrganizationFailure = 'not_an_organization' | 'is_organization' | 'already_in_organization';
-
-/** Adds a workspace to an organization, and moves its content into the organization's tenant. */
-export async function addToOrganization(
-  db: Db,
-  organization: WorkspaceRow,
-  workspace: WorkspaceRow
-): Promise<Result<WorkspaceRow, AddToOrganizationFailure>> {
-  if (organization.type !== 'organization') return fail('not_an_organization');
-  if (workspace.type === 'organization') return fail('is_organization');
-  if (workspace.oid && workspace.oid !== organization.id) return fail('already_in_organization');
-  return ok(await setOrganization(db, workspace.id, organization.id));
-}
-
-/** Takes a workspace out of its organization. */
-export async function removeFromOrganization(db: Db, workspace: WorkspaceRow): Promise<WorkspaceRow> {
-  return setOrganization(db, workspace.id, null);
-}
-
-async function setOrganization(db: Db, wid: string, oid: string | null): Promise<WorkspaceRow> {
-  return db.transaction(async (tx) => {
-    const [workspace] = await tx.update(workspaces).set({ oid }).where(eq(workspaces.id, wid)).returning();
-    await tx.update(content).set({ oid }).where(eq(content.wid, wid));
-    return workspace!;
-  });
 }
 
 /** The workspaces of an organization that the user can see, with their role in each. */

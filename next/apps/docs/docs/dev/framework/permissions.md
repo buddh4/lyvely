@@ -296,10 +296,13 @@ In an archived workspace, all workspace and content permissions except `workspac
 
 Besides a role, workspace and content permissions can be granted to member groups. A user has such a permission if
 their role is privileged enough, or if they belong to one of the groups it is granted to. Groups only grant: they
-never take a permission away from a role.
+never take a permission away from a role. They also don't widen a permission past its `max`: a group grant only
+reaches members whose role could be granted the permission, so `workspaces.settings.manage` granted to a group reaches
+its admins only, and nothing reaches guests unless `max` allows guests.
 
 Groups belong to one workspace, and only its members can join them. Members leave its groups when they leave the
-workspace. Holders of `workspaces.members.manage` manage groups with the following procedures:
+workspace. Putting someone into a group grants them the group's permissions, so holders of
+`workspaces.settings.manage`, who also grant permissions to groups, manage them with the following procedures:
 
 | Procedure                                         | Description                                             |
 |---------------------------------------------------|---------------------------------------------------------|
@@ -317,3 +320,6 @@ await client.core.workspaces.setPermissionGroups({ wid, permission: 'tags.manage
 The workspace model contains the ids of the user's groups (`groupIds`) and the groups of each content permission
 (`contentPermissionGroups`), so `useWorkspacePermissions` and `hasContentPermission` include groups as well. Global
 permissions are not granted to groups.
+
+Deleting a group takes it out of all grants. A module that stores group ids itself removes them on
+`MemberGroupDeletedEvent`, see [Events](./modules.md#events).

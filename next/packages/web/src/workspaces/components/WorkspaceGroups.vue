@@ -1,19 +1,19 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { WorkspaceMembersManagePermission } from '@lyvely/core/shared';
-import { v2 } from '../../core';
+import { WorkspaceSettingsManagePermission } from '@lyvely/core/shared';
+import { getErrorReason, v2 } from '../../core';
 import { useFlashStore } from '../../ui';
 import { t } from '../../i18n';
 import { toUserInfo, useWorkspaceStore } from '../stores/workspace.store';
-
-type MemberGroup = Awaited<ReturnType<ReturnType<typeof v2>['core']['groups']['list']>>[number];
+import { useMemberGroups, type MemberGroup } from '../composables/use-member-groups.composable';
 
 const workspaceStore = useWorkspaceStore();
 const { workspace } = storeToRefs(workspaceStore);
-const groups = ref<MemberGroup[]>([]);
+// Live, so changes by other managers show up without reloading.
+const { groups } = useMemberGroups();
 
-const canManage = computed(() => workspaceStore.hasPermission(WorkspaceMembersManagePermission));
+const canManage = computed(() => workspaceStore.hasPermission(WorkspaceSettingsManagePermission));
 const members = computed(() => workspace.value?.members ?? []);
 const memberName = (uid: string) => members.value.find((member) => member.uid === uid)?.displayName ?? uid;
 const memberOptions = computed(() =>
@@ -21,42 +21,59 @@ const memberOptions = computed(() =>
 );
 
 // The group being created (`id` undefined) or edited in the modal.
+const saving = ref(false);
+const nameError = ref<string>();
 const showModal = ref(false);
 const editing = ref<{ id?: string; name: string; uids: string[] }>({ name: '', uids: [] });
 
 const wid = () => workspace.value!.id;
 
-async function load() {
-  groups.value = await v2().core.groups.list({ wid: wid() });
-}
-
 function openModal(group?: MemberGroup) {
+  nameError.value = undefined;
   editing.value = group ? { id: group.id, name: group.name, uids: [...group.uids] } : { name: '', uids: [] };
   showModal.value = true;
 }
 
-async function run(action: () => Promise<unknown>) {
+async function save() {
+  if (saving.value) return;
+  const draft = editing.value;
+  const { id, uids } = draft;
+  const name = draft.name.trim();
+  if (!name || name.length > 50) {
+    nameError.value = 'workspaces.groups.invalid_name';
+    return;
+  }
+
+  saving.value = true;
+  nameError.value = undefined;
   try {
-    await action();
+    const groupsApi = v2().core.groups;
+    if (id) {
+      await groupsApi.update({ wid: wid(), id, name, uids });
+    } else {
+      await groupsApi.create({ wid: wid(), name, uids });
+    }
+    if (editing.value === draft) {
+      showModal.value = false;
+    }
+  } catch (error) {
+    if (editing.value === draft && getErrorReason(error) === 'name_taken') {
+      nameError.value = 'workspaces.groups.name_taken';
+    } else {
+      useFlashStore().addUnknownErrorFlash();
+    }
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function remove(group: MemberGroup) {
+  try {
+    await v2().core.groups.delete({ wid: wid(), id: group.id });
   } catch {
     useFlashStore().addUnknownErrorFlash();
   }
-  await load();
 }
-
-function save() {
-  const { id, uids } = editing.value;
-  const name = editing.value.name.trim();
-  if (!name) return;
-  showModal.value = false;
-  return run(() =>
-    id ? v2().core.groups.update({ wid: wid(), id, name, uids }) : v2().core.groups.create({ wid: wid(), name, uids })
-  );
-}
-
-const remove = (group: MemberGroup) => run(() => v2().core.groups.delete({ wid: wid(), id: group.id }));
-
-onMounted(load);
 </script>
 
 <template>
@@ -116,13 +133,18 @@ onMounted(load);
   <ly-modal
     v-model="showModal"
     :title="editing.id ? 'workspaces.groups.edit' : 'workspaces.groups.create'"
+    :is-loading="saving"
     @submit="save">
-    <ly-text-field
-      v-model="editing.name"
-      data-id="group-name"
-      class="mb-3"
-      label="workspaces.groups.name"
-      :autofocus="true" />
-    <ly-picker v-model="editing.uids" label="workspaces.groups.members" :provider="memberOptions" />
+    <div :inert="saving">
+      <ly-text-field
+        v-model="editing.name"
+        :error="nameError"
+        @update:model-value="nameError = undefined"
+        data-id="group-name"
+        class="mb-3"
+        label="workspaces.groups.name"
+        :autofocus="true" />
+      <ly-picker v-model="editing.uids" label="workspaces.groups.members" :provider="memberOptions" />
+    </div>
   </ly-modal>
 </template>

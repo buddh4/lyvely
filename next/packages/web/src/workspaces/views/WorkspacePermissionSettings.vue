@@ -1,14 +1,18 @@
 <script lang="ts" setup>
 import WorkspacePermissionsSettingsEntry from '../components/permissions/WorkspacePermissionsSettingsEntry.vue';
 import { LyListPage, LyListPageSection } from '@lyvely/ui';
-import { useWorkspacePermissionsStore } from '../stores';
-import { computed, onMounted, ref } from 'vue';
+import { useWorkspacePermissionsStore, useWorkspaceStore } from '../stores';
+import { useMemberGroups } from '../composables/use-member-groups.composable';
+import { computed, onMounted, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { t } from '../../i18n';
 
 const permissionsStore = useWorkspacePermissionsStore();
 const { permissions } = storeToRefs(permissionsStore);
+const { groups } = useMemberGroups();
 onMounted(permissionsStore.load);
+// Changes of the workspace, e.g. by another admin, change its permission settings.
+watch(() => useWorkspaceStore().revision, permissionsStore.load);
 
 const search = ref('');
 const filteredPermissions = computed(() => {
@@ -49,6 +53,7 @@ const filterModuleId = (moduleId: string) => (search.value = moduleId);
               v-for="permission in filteredPermissions"
               :key="permission.id"
               :permission="permission"
+              :groups="groups"
               @select-module-id="filterModuleId" />
           </template>
         </ly-table>
