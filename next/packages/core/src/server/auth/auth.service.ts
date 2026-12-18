@@ -14,7 +14,7 @@ import { consumeOtp, issueOtp, otpInfo, type OtpInfo } from './otp.service';
 import { hashPassword, verifyPassword } from './password';
 import { createSession, revokeUserSessions, type SessionOptions } from './session';
 
-type SignIn = { user: SessionUser; token: string };
+type SignIn = { user: SessionUser; token: string; revokedSessionIds: string[] };
 type RegisterFailure = 'email_taken' | 'registration_closed';
 
 function isConfiguredAdmin(platform: LyvelyPlatform, email: string) {
@@ -39,7 +39,7 @@ export async function registerUser(
   platform: LyvelyPlatform,
   input: { email: string; password: string; displayName: string; inviteToken?: string; locale?: string; timezone?: string },
   session: SessionOptions
-): Promise<Result<{ user: SessionUser; otp: OtpInfo | null; token: string | null }, RegisterFailure>> {
+): Promise<Result<{ user: SessionUser; otp: OtpInfo | null; token: string | null; revokedSessionIds: string[] }, RegisterFailure>> {
   const { registrationMode } = platform.config;
   const found = input.inviteToken ? await findInvitationByToken(db, input.inviteToken) : undefined;
   // An invitation only counts for the email it was sent to.
@@ -77,13 +77,13 @@ export async function registerUser(
     if (verifyEmail) {
       const { code, info } = await issueOtp(tx, user.id, 'verify-email');
       await sendVerificationCode(platform, user.email, code!);
-      return ok({ user, otp: info, token: null });
+      return ok({ user, otp: info, token: null, revokedSessionIds: [] });
     }
     if (invitation) {
       await acceptInvitation(tx, invitation, user.id);
     }
-    const token = await createSession(tx, user.id, session);
-    return ok({ user, otp: null, token });
+    const issued = await createSession(tx, user.id, session);
+    return ok({ user, otp: null, ...issued });
   });
 }
 
@@ -105,8 +105,8 @@ export async function verifyUserEmail(
       .where(and(eq(users.id, user.id), isNull(users.emailVerifiedAt), isNull(users.disabledAt)))
       .returning();
     if (!verified) return fail('invalid_code');
-    const token = await createSession(tx, user.id, session);
-    return ok({ user: toSessionUser(verified), token });
+    const issued = await createSession(tx, user.id, session);
+    return ok({ user: toSessionUser(verified), ...issued });
   });
 }
 
@@ -185,7 +185,7 @@ export async function authenticate(
     if (!current || current.passwordHash !== user.passwordHash) return fail('invalid_credentials');
     if (current.disabledAt) return fail('account_disabled');
     if (!current.emailVerifiedAt) return fail('email_not_verified');
-    const token = await createSession(tx, current.id, session);
-    return ok({ user: toSessionUser(current), token });
+    const issued = await createSession(tx, current.id, session);
+    return ok({ user: toSessionUser(current), ...issued });
   });
 }

@@ -1,9 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db/database';
 import type { AuthSession, BaseContext, SessionUser } from '../rpc/context';
 import { users } from '../users/users.tables';
 import { sessions } from './sessions.tables';
+
+const MAX_SESSIONS_PER_USER = 20;
 
 function tokenHash(token: string) {
   return createHash('sha256').update(token).digest('hex');
@@ -14,15 +16,30 @@ export interface SessionOptions {
   previousSessionId?: string;
 }
 
-/** Replace only the session presented by this browser, inside the sign-in transaction. */
+/** Callers create or lock the user row in this transaction, serializing concurrent sign-ins. */
 export async function createSession(db: Db, uid: string, { ttlSeconds, previousSessionId }: SessionOptions) {
+  // Replacing a browser session at the limit should leave the other devices signed in.
+  const revokedSessionIds: string[] = [];
   if (previousSessionId) {
     await revokeSession(db, previousSessionId);
+    revokedSessionIds.push(previousSessionId);
   }
+
+  const excess = db
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(and(eq(sessions.uid, uid), gt(sessions.expiresAt, sql`now()`)))
+    .orderBy(desc(sessions.createdAt), desc(sessions.id))
+    .offset(MAX_SESSIONS_PER_USER - 1);
+  const evicted = await db.delete(sessions).where(inArray(sessions.id, excess)).returning({ id: sessions.id });
+  for (const { id } of evicted) {
+    revokedSessionIds.push(id);
+  }
+
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
   await db.insert(sessions).values({ uid, tokenHash: tokenHash(token), expiresAt });
-  return token;
+  return { token, revokedSessionIds };
 }
 
 export async function revokeSession(db: Db, id: string) {

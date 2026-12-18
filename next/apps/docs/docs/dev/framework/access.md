@@ -19,8 +19,9 @@ clear the session cookie or can close the calling WebSocket before it receives a
 With `auth.verifyEmail`, enabled by default except in development, new users confirm their email with a mailed
 code before they can sign in.
 
-A successful sign-in replaces the session in the browser's cookie, even when switching accounts. Other
-sessions stay active. Failed attempts and registration pending email verification leave the cookie unchanged.
+A successful sign-in replaces the session in the browser's cookie, even when switching accounts. Each user
+can have up to 20 active sessions. A new sign-in keeps the 19 newest unexpired sessions after replacing the
+browser's previous session. Failed attempts and registration pending email verification leave the cookie unchanged.
 
 The cookie contains a random 32-byte token. PostgreSQL stores its
 SHA-256 hash and a fixed expiration, 30 days by default (`auth.sessionTtlSeconds`). Each authenticated RPC

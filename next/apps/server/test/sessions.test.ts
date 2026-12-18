@@ -73,6 +73,44 @@ it.each(['reset', 'disable'])('closes local sessions on %s without database noti
   }
 });
 
+it('evicts the oldest active session only when a new sign-in exceeds 20 sessions', async () => {
+  // Local eviction must work even when the PostgreSQL listener is disconnected.
+  const local = await createApp({
+    env, database: { ...database, listen: async () => async () => {}, close: async () => {} },
+  }).start({ port: 0 });
+  const url = `http://127.0.0.1:${local.address.port}`;
+  try {
+    const bob = await signUp(url, 'cap-bob');
+    const alice = await signUp(url, 'cap-alice');
+    const credentials = { email: alice.user.email, password: 'correct-horse-battery' };
+    const devices = Array.from({ length: 19 }, () => createClient(url));
+    for (const device of devices) {
+      await device.rpc.auth.login(credentials);
+    }
+    const { ws, rpc } = await alice.connect();
+    await openSync(rpc);
+    const closed = once(ws, 'close');
+
+    // Replacing a newer session at capacity must leave the oldest session alone.
+    const current = devices.at(-1)!;
+    const previous = current.jar.header();
+    await current.rpc.auth.login(credentials);
+    expect(await accountStatusWithCookie(url, previous)).toBe(401);
+    expect(await rpc.auth.me()).toMatchObject({ id: alice.user.id });
+
+    const fresh = createClient(url);
+    await fresh.rpc.auth.login(credentials);
+    await withTimeout(closed, 3000);
+    expect(await alice.rpc.auth.me()).toBeNull();
+    for (const device of [...devices, fresh]) {
+      expect(await device.rpc.auth.me()).toMatchObject({ id: alice.user.id });
+    }
+    expect(await bob.rpc.auth.me()).toMatchObject({ id: bob.user.id });
+  } finally {
+    await local.stop();
+  }
+});
+
 it('replaces only the current sign-in on reauthentication and account switching', async () => {
   const alice = await signUp(baseUrl, 'replace-alice');
   const bob = await signUp(baseUrl, 'replace-bob');
