@@ -1,6 +1,7 @@
 import type { Database, Db } from '../db/database';
 import type { Logger } from '../platform/logger';
 import type { AuthSession } from '../rpc/context';
+import { deleteExpiredOtps } from './otp.service';
 import { activeSessionIds, deleteExpiredSessions } from './session';
 
 type Close = () => void;
@@ -109,11 +110,12 @@ export async function watchSessions(database: Database, connections: SessionConn
   };
   const unlisten = await database.listen('lyvely_session_revoked', (id) => connections.revoke(id), revalidate);
   const check = setInterval(revalidate, 60_000).unref();
-  const cleanup = () => {
+  const cleanupExpiredAuthData = () => {
     void deleteExpiredSessions(database.db).catch((err) => log.error({ err }, 'Session cleanup failed'));
+    void deleteExpiredOtps(database.db).catch((err) => log.error({ err }, 'OTP cleanup failed'));
   };
-  cleanup();
-  const sweep = setInterval(cleanup, 60 * 60_000).unref();
+  cleanupExpiredAuthData();
+  const sweep = setInterval(cleanupExpiredAuthData, 60 * 60_000).unref();
   return async () => {
     clearInterval(check);
     clearInterval(sweep);

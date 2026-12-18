@@ -1,0 +1,1 @@
+CREATE INDEX "user_otps_expires_at_idx" ON "user_otps" USING btree ("expires_at");

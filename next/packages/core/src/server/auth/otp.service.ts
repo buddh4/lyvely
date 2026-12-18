@@ -1,5 +1,5 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, lte, sql } from 'drizzle-orm';
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
 import { userOtps } from './otp.tables';
@@ -76,4 +76,9 @@ export async function consumeOtp(
 
   await db.delete(userOtps).where(where);
   return ok(undefined);
+}
+
+export async function deleteExpiredOtps(db: Db) {
+  // Exhausted codes still enforce the resend cooldown through issuedAt.
+  await db.delete(userOtps).where(lte(userOtps.expiresAt, sql`now()`));
 }

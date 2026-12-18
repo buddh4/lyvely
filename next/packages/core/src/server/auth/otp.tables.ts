@@ -1,4 +1,4 @@
-import { integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { baseColumns } from '../db/columns';
 import { users } from '../users/users.tables';
 
@@ -16,5 +16,8 @@ export const userOtps = pgTable(
     issuedAt: timestamp('issued_at', { withTimezone: true }).notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   },
-  (t) => [uniqueIndex('user_otps_uid_purpose_idx').on(t.uid, t.purpose)]
+  (t) => [
+    uniqueIndex('user_otps_uid_purpose_idx').on(t.uid, t.purpose),
+    index('user_otps_expires_at_idx').on(t.expiresAt),
+  ]
 );

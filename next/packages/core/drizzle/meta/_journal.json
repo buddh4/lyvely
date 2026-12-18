@@ -197,6 +197,13 @@
       "when": 1797597900247,
       "tag": "0027_otp-issued-at",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797598290351,
+      "tag": "0028_otp-expiry-index",
+      "breakpoints": true
     }
   ]
 }
