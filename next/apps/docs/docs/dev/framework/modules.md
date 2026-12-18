@@ -182,12 +182,13 @@ handled with `platform.events.on(event, handler)`, usually in `setup`. Events ar
 | `emit(event, payload, { sequential: true, throwOnError: true })` | One after another (e.g. inside a transaction carrying `db: tx`). | Aborts remaining handlers and propagates the error.    |
 
 `ContentCreatedEvent`, `ContentUpdatedEvent` and `ContentDeletedEvent` are emitted after the change.
-`MemberGroupDeletedEvent` is emitted in the transaction deleting a member group, so a module that stores group ids
-removes them there:
+Table-level CRUD events can be subscribed to on demand with `tableEvent(table, action)` and emitted through
+`tableCrud` / `crudTransaction`. For example, deleting a member group emits `tableEvent(memberGroups, 'deleted')`
+inside the transaction, so a module that stores group ids removes them there:
 
 ```typescript
-platform.events.on(MemberGroupDeletedEvent, async ({ db, group }) => {
-  await removeGroupFromPolls(db, group.id);
+platform.events.on(tableEvent(memberGroups, 'deleted'), async ({ db, row }) => {
+  await removeGroupFromPolls(db, row.id);
 });
 ```
 

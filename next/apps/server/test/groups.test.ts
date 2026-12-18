@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { MemberGroupDeletedEvent } from '@lyvely/core/server';
+import { memberGroups, tableEvent } from '@lyvely/core/server';
 import type { LiveSyncMessage, LiveWorkspaceModel } from '@lyvely/core/shared';
 import { openSync, signUp, startTestServer } from './helpers';
 
@@ -248,7 +248,7 @@ describe('member groups', () => {
       permission: 'tags.manage',
       groupIds: [editors.id],
     });
-    const off = server.app.platform.events.on(MemberGroupDeletedEvent, () => {
+    const off = server.app.platform.events.on(tableEvent(memberGroups, 'deleted'), () => {
       throw new Error('cleanup failed');
     });
     try {

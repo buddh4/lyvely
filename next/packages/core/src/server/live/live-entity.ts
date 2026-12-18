@@ -1,5 +1,14 @@
 import { ORPCError } from '@orpc/server';
-import { and, getTableColumns, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  getTableColumns,
+  getTableName,
+  inArray,
+  isNull,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import type { EntityDNF, FilterValue, LiveEntities, LiveEntityName, LiveModel } from '@/shared';
@@ -99,16 +108,40 @@ export type LiveScopes<TName extends LiveEntityName, TRow, TModel> = {
   >;
 };
 
+export type ToModel<TRow, TModel> =
+  ((row: TRow, viewer: LiveViewer) => TModel) | readonly (keyof TRow & keyof TModel & string)[];
+
+/** Normalizes a `toModel` function or property-pick array into a mapper function. */
+function resolveToModel<TRow extends Record<string, unknown>, TModel>(
+  toModel: ToModel<TRow, TModel>
+): (row: TRow, viewer: LiveViewer) => TModel {
+  if (typeof toModel === 'function') return toModel;
+  return (row) => {
+    const model: Record<string, unknown> = {};
+    for (const key of toModel) {
+      model[key] = row[key];
+    }
+    return model as TModel;
+  };
+}
+
+export type LiveEntityTable = PgTable & { $inferSelect: { id: string } };
+
+export type DefaultLiveEntityName<TTable extends LiveEntityTable> =
+  TTable['_']['name'] extends LiveEntityName ? TTable['_']['name'] : LiveEntityName;
+
 export interface LiveEntityOptions<
-  TName extends LiveEntityName,
-  TTable extends PgTable & { $inferSelect: { id: string } },
+  TTable extends LiveEntityTable,
+  TName extends LiveEntityName = DefaultLiveEntityName<TTable>,
 > extends Omit<
   LiveEntityDefinition<TTable['$inferSelect'], LiveModel<TName>>,
-  'name' | 'table' | 'scopes'
+  'name' | 'table' | 'scopes' | 'toModel'
 > {
-  name: TName;
+  /** Defaults to the Drizzle table's SQL name (`getTableName(table)`). */
+  name?: TName;
   table: TTable;
   scopes: LiveScopes<TName, TTable['$inferSelect'], LiveModel<TName>>;
+  toModel?: ToModel<TTable['$inferSelect'], LiveModel<TName>>;
 }
 
 /**
@@ -116,12 +149,17 @@ export interface LiveEntityOptions<
  * their params by the declaration.
  */
 export function defineLiveEntity<
-  TName extends LiveEntityName,
-  TTable extends PgTable & { $inferSelect: { id: string } },
+  TTable extends LiveEntityTable,
+  TName extends LiveEntityName = DefaultLiveEntityName<TTable>,
 >(
-  options: LiveEntityOptions<TName, TTable>
+  options: LiveEntityOptions<TTable, TName>
 ): LiveEntityDefinition<TTable['$inferSelect'], LiveModel<TName>> {
-  return options;
+  const { name, toModel, ...rest } = options;
+  return {
+    ...rest,
+    name: name ?? getTableName(options.table),
+    ...(toModel ? { toModel: resolveToModel(toModel) } : {}),
+  };
 }
 
 /**

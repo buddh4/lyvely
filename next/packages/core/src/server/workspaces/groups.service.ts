@@ -1,8 +1,8 @@
 import { and, asc, eq, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
+import { crudTransaction } from '../db/table-crud';
 import type { LyvelyPlatform } from '../platform/platform';
-import { MemberGroupDeletedEvent } from './groups.events';
 import {
   memberGroupMembers,
   memberGroups,
@@ -215,7 +215,7 @@ export function grantsGroup(grants: SQL, groupId: string): SQL {
 
 /**
  * Deletes a group and takes it out of the permission grants of its workspace. Other places storing group ids, such
- * as content, remove it on `MemberGroupDeletedEvent` in the same transaction.
+ * as content, remove it on `tableEvent(memberGroups, 'deleted')` in the same transaction.
  */
 export async function deleteGroup(
   db: Db,
@@ -223,18 +223,15 @@ export async function deleteGroup(
   group: MemberGroupRow
 ): Promise<void> {
   const grants = sql`coalesce(${workspaces.settings} -> 'permissionGroups', '{}'::jsonb)`;
-  await db.transaction(async (tx) => {
-    await tx.delete(memberGroups).where(eq(memberGroups.id, group.id));
-    await tx
-      .update(workspaces)
-      .set({
+  await crudTransaction(db, platform.events, async (_tx, crud) => {
+    await crud.delete(memberGroups, group.id);
+    await crud.update(
+      workspaces,
+      group.wid,
+      {
         settings: sql`jsonb_set(${workspaces.settings}, '{permissionGroups}', ${withoutGroup(grants, group.id)})`,
-      })
-      .where(and(eq(workspaces.id, group.wid), grantsGroup(grants, group.id)));
-    await platform.events.emit(
-      MemberGroupDeletedEvent,
-      { db: tx, group },
-      { sequential: true, throwOnError: true }
+      },
+      { where: grantsGroup(grants, group.id) }
     );
   });
 }

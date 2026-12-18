@@ -326,4 +326,4 @@ The workspace model contains the ids of the user's groups (`groupIds`) and the g
 permissions are not granted to groups.
 
 Deleting a group takes it out of all grants. A module that stores group ids itself removes them on
-`MemberGroupDeletedEvent`, see [Events](./modules.md#events).
+`tableEvent(memberGroups, 'deleted')`, see [Events](./modules.md#events).

@@ -1,7 +1,8 @@
 import { findMigrations } from '../db/migrations';
+import { tableEvent } from '../db/table-crud';
 import { ContentCreatedEvent } from '../content/content.events';
 import { findContent, removeGroupFromContent } from '../content/content.service';
-import { MemberGroupDeletedEvent } from '../workspaces/groups.events';
+import { memberGroups } from '../workspaces/workspaces.tables';
 import { notify } from '../notifications/notifications.service';
 import { ContentDeletePolicy, ContentWritePolicy } from '../content/content.middleware';
 import { contentLive } from '../content/content.live';
@@ -21,8 +22,8 @@ export const coreModule = defineModule({
 
   setup(platform) {
     // Content stores member group ids in its permission grants.
-    platform.events.on(MemberGroupDeletedEvent, ({ db, group }) =>
-      removeGroupFromContent(db, group)
+    platform.events.on(tableEvent(memberGroups, 'deleted'), ({ db, row }) =>
+      removeGroupFromContent(db, row)
     );
 
     // Tells authors about replies by others.

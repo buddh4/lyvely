@@ -5,11 +5,10 @@ import { defineLiveEntity, defineLiveScope } from '../live/live-entity';
 import { users } from './users.tables';
 
 export const usersLive = defineLiveEntity({
-  name: 'users',
   table: users,
   partitionField: 'id',
   privateColumns: ['passwordHash'],
-  toModel: (row) => ({ id: row.id, email: row.email, displayName: row.displayName }),
+  toModel: ['id', 'email', 'displayName'],
   scopes: {
     /** The signed-in user. */
     me: defineLiveScope({

@@ -1,12 +1,25 @@
 import { ORPCError } from '@orpc/server';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { canSee, roleOfLevel, zId, type WorkspaceRole } from '@/shared';
+import {
+  canSee,
+  hasRole,
+  roleOfLevel,
+  zId,
+  type LiveEntityName,
+  type LiveModel,
+  type WorkspaceRole,
+} from '@/shared';
 import {
   defineLiveEntity,
   defineLiveScope,
+  type DefaultLiveEntityName,
   type LiveChange,
+  type LiveEntityDefinition,
+  type LiveScopes,
   type LiveViewer,
+  type ToModel,
 } from '../live/live-entity';
 import { getWorkspaceAccess, listMembershipAccess, toWorkspaceModel } from './workspaces.service';
 import { workspaces, type WorkspaceRow } from './workspaces.tables';
@@ -62,8 +75,74 @@ export const workspaceAccessScope = {
   },
 };
 
+type WorkspaceScopedTable = PgTable & {
+  wid: AnyPgColumn;
+  $inferSelect: { id: string; wid: string };
+};
+
+export interface WorkspaceLiveEntityOptions<
+  TTable extends WorkspaceScopedTable,
+  TName extends LiveEntityName = DefaultLiveEntityName<TTable>,
+> extends Omit<
+  LiveEntityDefinition<TTable['$inferSelect'], LiveModel<TName>>,
+  'name' | 'table' | 'scopes' | 'partitionField' | 'toModel'
+> {
+  /** Defaults to the Drizzle table's SQL name (`getTableName(table)`). */
+  name?: TName;
+  table: TTable;
+  /** Minimum workspace role required to subscribe. Defaults to any role that can access the workspace. */
+  minRole?: WorkspaceRole;
+  toModel: ToModel<TTable['$inferSelect'], LiveModel<TName>>;
+  /** Extra SQL filter combined with `eq(table.wid, wid)` via `AND`. */
+  where?(params: { wid: string }, role: WorkspaceRole): SQL;
+  /** Extra live-change matcher combined with `values.wid === wid` via `&&`. */
+  matches?(
+    values: Readonly<Record<string, unknown>>,
+    params: { wid: string },
+    role: WorkspaceRole
+  ): boolean;
+}
+
+/**
+ * Defines a live entity whose rows belong to a workspace (`wid` column) and are synced via a `workspace` scope.
+ */
+export function defineWorkspaceLiveEntity<
+  TTable extends WorkspaceScopedTable,
+  TName extends LiveEntityName = DefaultLiveEntityName<TTable>,
+>(
+  options: WorkspaceLiveEntityOptions<TTable, TName>
+): LiveEntityDefinition<TTable['$inferSelect'], LiveModel<TName>> {
+  const { table, minRole, accessColumns = [], where, matches, ...rest } = options;
+  const cols = accessColumns.includes('wid') ? accessColumns : (['wid', ...accessColumns] as const);
+
+  return defineLiveEntity<TTable, TName>({
+    ...rest,
+    table,
+    accessColumns: cols,
+    partitionField: 'wid',
+    scopes: {
+      workspace: defineLiveScope({
+        ...workspaceAccessScope,
+        async authorize(
+          viewer: LiveViewer,
+          params: { wid: string }
+        ): Promise<WorkspaceRole | null> {
+          const role = await workspaceAccessScope.authorize(viewer, params);
+          if (!role) return null;
+          return !minRole || hasRole(role, minRole) ? role : null;
+        },
+        where: (params, role) => {
+          const byWorkspace = eq(table.wid, params.wid);
+          return where ? and(byWorkspace, where(params, role))! : byWorkspace;
+        },
+        matches: (values, params, role) =>
+          values.wid === params.wid && (!matches || matches(values, params, role)),
+      }),
+    } as LiveScopes<TName, TTable['$inferSelect'], LiveModel<TName>>,
+  });
+}
+
 export const workspacesLive = defineLiveEntity({
-  name: 'workspaces',
   table: workspaces,
   accessColumns: ['visibility', 'oid'],
   partitionField: 'id',

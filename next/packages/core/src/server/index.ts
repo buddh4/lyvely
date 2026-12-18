@@ -1,6 +1,7 @@
 export * from './db/columns';
 export * from './db/database';
 export * from './db/migrations';
+export * from './db/table-crud';
 export * from './users/users.tables';
 export * from './users/users.service';
 export * from './auth/auth.service';
@@ -9,7 +10,6 @@ export * from './auth/tokens';
 export * from './workspaces/workspaces.tables';
 export * from './workspaces/workspaces.service';
 export * from './workspaces/groups.service';
-export * from './workspaces/groups.events';
 export * from './invitations/invitations.tables';
 export * from './invitations/invitations.service';
 export * from './tags/tags.tables';
