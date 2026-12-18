@@ -147,6 +147,20 @@
         "title": "Aus Organisation entfernen",
         "confirm": "Möchtest du {name} wirklich aus dieser Organisation entfernen?"
       }
+    },
+    "groups": {
+      "members": "Mitglieder",
+      "edit": "Gruppe bearbeiten",
+      "title": "Gruppen",
+      "none": "Noch keine Gruppen.",
+      "name": "Gruppenname",
+      "create": "Gruppe erstellen",
+      "empty": "Noch keine Mitglieder.",
+      "grant": "Auch dieser Gruppe gewähren",
+      "delete": {
+        "title": "Gruppe löschen",
+        "confirm": "Möchtest du die Gruppe {name} wirklich löschen?"
+      }
     }
   }
 }

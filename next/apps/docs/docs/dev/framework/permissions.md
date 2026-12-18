@@ -291,3 +291,29 @@ to another role in the workspace settings. The role must be a role of the permis
 the permission, and is stored in the settings of the workspace.
 
 In an archived workspace, all workspace and content permissions except `workspaces.settings.manage` are denied.
+
+## Member Groups
+
+Besides a role, workspace and content permissions can be granted to member groups. A user has such a permission if
+their role is privileged enough, or if they belong to one of the groups it is granted to. Groups only grant: they
+never take a permission away from a role.
+
+Groups belong to one workspace, and only its members can join them. Members leave its groups when they leave the
+workspace. Holders of `workspaces.members.manage` manage groups with the following procedures:
+
+| Procedure                                         | Description                                             |
+|---------------------------------------------------|---------------------------------------------------------|
+| `groups.list`                                     | Lists the groups of a workspace with their members.     |
+| `groups.create`, `groups.update`, `groups.delete` | Manages the groups of a workspace; `uids` sets members. |
+
+`workspaces.setPermissionGroups` grants a workspace or content permission to groups in the workspace settings, and
+`content.setPermissionGroups` grants a content permission to groups for one content, replacing the groups of the
+workspace for it:
+
+```typescript
+await client.core.workspaces.setPermissionGroups({ wid, permission: 'tags.manage', groupIds: [editorsId] });
+```
+
+The workspace model contains the ids of the user's groups (`groupIds`) and the groups of each content permission
+(`contentPermissionGroups`), so `useWorkspacePermissions` and `hasContentPermission` include groups as well. Global
+permissions are not granted to groups.

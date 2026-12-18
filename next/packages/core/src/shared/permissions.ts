@@ -67,3 +67,8 @@ export function isGrantable(permission: Permission, role: string): boolean {
     index <= roleIndex(permission.type, permission.max ?? roles[roles.length - 1]!)
   );
 }
+
+/** Whether any of a user's member groups is among the groups a permission is granted to. */
+export function isGrantedToGroups(granted: readonly string[] | undefined, groupIds: readonly string[]): boolean {
+  return !!granted?.some((id) => groupIds.includes(id));
+}

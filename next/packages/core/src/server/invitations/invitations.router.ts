@@ -29,7 +29,7 @@ export const invitationsRouter = {
       if (input.wid) {
         const access = await getWorkspaceAccess(context.db, input.wid, context.user, context.platform.config.visitors);
         if (!access) throw new ORPCError('NOT_FOUND', { message: 'Workspace not found' });
-        const workspaceContext = { ...context, workspace: access.workspace, role: access.role };
+        const workspaceContext = { ...context, workspace: access.workspace, role: access.role, groupIds: access.groupIds };
         if (!can(workspaceContext, WorkspaceMembersManagePermission) || !hasRole(access.role, input.role)) {
           throw new ORPCError('FORBIDDEN');
         }

@@ -8,6 +8,7 @@ import {
   loadStreamTail,
   setContentParts,
   setContentPermission,
+  setContentPermissionGroups,
   setContentRelation,
   toContentModel,
 } from './content.service';
@@ -98,6 +99,19 @@ export const contentRouter = {
       unwrapOrThrow(await setContentPermission(context, context.content, input.permission, input.role), {
         unknown_permission: { code: 'NOT_FOUND', message: 'Unknown content permission' },
         invalid_role: { code: 'BAD_REQUEST', message: `Permission ${input.permission} can't be granted to ${input.role}` },
+      })
+    ),
+
+  /** Grants a content permission to member groups for this content only; `null` returns to the workspace setting. */
+  setPermissionGroups: authedProcedure
+    .input(z.object({ wid: zId, cid: zId, permission: z.string(), groupIds: z.array(zId).max(50).nullable() }))
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requireContent('read'), (input) => input.cid)
+    .use(requirePermission(ContentManagePermission))
+    .handler(async ({ context, input }) =>
+      unwrapOrThrow(await setContentPermissionGroups(context, context.content, input.permission, input.groupIds), {
+        unknown_permission: { code: 'NOT_FOUND', message: 'Unknown content permission' },
+        unknown_group: { code: 'BAD_REQUEST', message: 'Unknown group' },
       })
     ),
 };

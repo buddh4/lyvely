@@ -31,6 +31,8 @@ export interface ContentMeta {
   assigneeIds: string[];
   /** Roles of content permissions set for this content, which override the workspace settings. */
   permissions: Record<string, ContentRole>;
+  /** Member groups of content permissions set for this content, which replace those of the workspace settings. */
+  permissionGroups: Record<string, string[]>;
 }
 
 /**

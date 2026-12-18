@@ -27,6 +27,7 @@ import {
 } from './content.events';
 import { content, type ContentRow } from './content.tables';
 import { memberships } from '../workspaces/workspaces.tables';
+import { areGroupsOf } from '../workspaces/groups.service';
 import { resolveTagIds } from '../tags/tags.service';
 import { can } from '../rpc/procedures';
 
@@ -56,6 +57,7 @@ export function toContentModel<TType extends string = string, TConfig = unknown,
       managerIds: row.managerIds,
       assigneeIds: row.assigneeIds,
       permissions: row.permissions,
+      permissionGroups: row.permissionGroups,
     },
     tagIds: row.tagIds,
     config: row.config as TConfig,
@@ -267,6 +269,7 @@ export async function setContentParts<TType extends string, TConfig, TState>(
     managerIds: string[];
     assigneeIds: string[];
     permissions: Record<string, ContentRole>;
+    permissionGroups: Record<string, string[]>;
   }>
 ): Promise<ContentModel<TType, TConfig, TState>> {
   const [updated] = await context.db.update(content).set(changes).where(eq(content.id, row.id)).returning();
@@ -347,5 +350,21 @@ export async function setContentPermission(
 
   const { [permission.id]: _previous, ...others } = row.permissions;
   return ok(await setContentParts(context, row, { permissions: role ? { ...others, [permission.id]: role } : others }));
+}
+
+/** Sets the member groups of a content permission for this content only, or removes them with `null`. */
+export async function setContentPermissionGroups(
+  context: WriteContext,
+  row: ContentRow,
+  permissionId: string,
+  groupIds: string[] | null
+): Promise<Result<ContentModel, 'unknown_permission' | 'unknown_group'>> {
+  const permission = context.platform.getPermission(permissionId);
+  if (permission?.type !== 'content') return fail('unknown_permission');
+  if (groupIds && !(await areGroupsOf(context.db, row.wid, groupIds))) return fail('unknown_group');
+
+  const { [permission.id]: _previous, ...others } = row.permissionGroups;
+  const permissionGroups = groupIds ? { ...others, [permission.id]: [...new Set(groupIds)] } : others;
+  return ok(await setContentParts(context, row, { permissionGroups }));
 }
 

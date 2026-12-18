@@ -45,6 +45,7 @@ import {
   listFollowers,
   unfollowWorkspace,
 } from './workspaces.service';
+import { areGroupsOf } from './groups.service';
 
 const workspaceName = z.string().trim().min(1).max(100);
 const workspaceDescription = z.string().trim().max(500);
@@ -59,19 +60,19 @@ export const workspacesRouter = {
   /** Workspaces the signed-in user is a member of. */
   mine: authedProcedure.handler(async ({ context }) => {
     const rows = await listUserWorkspaces(context.db, context.user.id);
-    return rows.map(({ workspace, role }) => toWorkspaceModel(context.platform, workspace, role));
+    return rows.map(({ workspace, role, groupIds }) => toWorkspaceModel(context.platform, workspace, role, groupIds));
   }),
 
   get: publicProcedure
     .input(z.object({ wid: zId }))
     .use(requireWorkspace(), (input) => input.wid)
-    .handler(({ context }) => toWorkspaceModel(context.platform, context.workspace, context.role)),
+    .handler(({ context }) => toWorkspaceModel(context.platform, context.workspace, context.role, context.groupIds)),
 
   byHandle: publicProcedure.input(z.object({ handle: z.string().max(100) })).handler(async ({ context, input }) => {
     const wid = await findWorkspaceIdByHandle(context.db, input.handle);
     const access = wid ? await getWorkspaceAccess(context.db, wid, context.user, context.platform.config.visitors) : null;
     if (!access) throw new ORPCError('NOT_FOUND', { message: 'Workspace not found' });
-    return toWorkspaceModel(context.platform, access.workspace, access.role);
+    return toWorkspaceModel(context.platform, access.workspace, access.role, access.groupIds);
   }),
 
   /** Members of a workspace, visible to whoever can see the workspace. */
@@ -121,7 +122,7 @@ export const workspacesRouter = {
     .use(requirePermission(WorkspaceSettingsManagePermission))
     .handler(async ({ context, input }) => {
       const { wid, ...data } = input;
-      return toWorkspaceModel(context.platform, await updateWorkspace(context.db, wid, data), context.role);
+      return toWorkspaceModel(context.platform, await updateWorkspace(context.db, wid, data), context.role, context.groupIds);
     }),
 
   /** Makes a workspace read-only, see `hasWorkspacePermission`. Only its owner may archive or restore it. */
@@ -252,6 +253,24 @@ export const workspacesRouter = {
         throw new ORPCError('BAD_REQUEST', { message: `Permission ${permission.id} can't be granted to ${input.role}` });
       }
       await updateWorkspaceSetting(context.db, input.wid, { permissions: { id: permission.id, value: input.role } });
+    }),
+
+  /**
+   * Grants a workspace or content permission to member groups of the workspace besides its role; an empty list grants
+   * it to roles only.
+   */
+  setPermissionGroups: authedProcedure
+    .input(z.object({ wid: zId, permission: z.string(), groupIds: z.array(zId).max(50) }))
+    .use(requireWorkspace(), (input) => input.wid)
+    .use(requirePermission(WorkspaceSettingsManagePermission))
+    .handler(async ({ context, input }) => {
+      const permission = context.platform.getPermission(input.permission);
+      if (!permission || permission.type === 'global') throw new ORPCError('NOT_FOUND', { message: 'Unknown permission' });
+      if (!(await areGroupsOf(context.db, input.wid, input.groupIds))) {
+        throw new ORPCError('BAD_REQUEST', { message: 'Unknown group' });
+      }
+      const value = [...new Set(input.groupIds)];
+      await updateWorkspaceSetting(context.db, input.wid, { permissionGroups: { id: permission.id, value } });
     }),
 
   setFeature: authedProcedure

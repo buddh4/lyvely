@@ -15,6 +15,7 @@ import { t } from '../../i18n';
 import { v2 } from '../../core';
 import { useFlashStore } from '../../ui';
 import UserRelationAvatar from '../components/avatars/UserRelationAvatar.vue';
+import WorkspaceGroups from '../components/WorkspaceGroups.vue';
 import { toUserInfo } from '../stores/workspace.store';
 import type { WorkspaceMember } from '../workspace.types';
 
@@ -62,7 +63,7 @@ const openInviteModal = () => sendInviteStore.openModal(workspaceStore.workspace
 
 <template>
   <ly-content-root>
-    <ly-list-page v-if="workspace" title="workspaces.users.title" icon="users">
+    <ly-list-page v-if="workspace" title="workspaces.users.title" class="mb-2">
       <template #header-right>
         <ly-button
           class="secondary outlined mr-0.5 inline-flex items-center px-1 py-0 text-xs"
@@ -107,6 +108,7 @@ const openInviteModal = () => sendInviteStore.openModal(workspaceStore.workspace
         </ly-badge>
       </div>
     </ly-list-page>
+    <workspace-groups />
   </ly-content-root>
 </template>
 

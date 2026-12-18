@@ -20,6 +20,8 @@ const options = computed(() =>
   props.permission.roles.map((role) => ({ label: `workspaces.settings.permissions.roles.${role}`, value: role }))
 );
 
+const permissionsStore = useWorkspacePermissionsStore();
+
 const padding = 'py-1 md:py-4';
 </script>
 
@@ -31,6 +33,21 @@ const padding = 'py-1 md:py-4';
           {{ permission.name ? t(permission.name) : permission.id }}
         </div>
         <ly-dimmed v-if="permission.description" class="text-xs" :text="permission.description" />
+        <div v-if="permissionsStore.groups.length" class="mt-1 flex flex-wrap gap-1" data-id="permission-groups">
+          <button
+            v-for="group in permissionsStore.groups"
+            :key="group.id"
+            type="button"
+            :aria-pressed="permission.groupIds.includes(group.id)"
+            :class="[
+              'rounded-full border px-2 text-xs',
+              permission.groupIds.includes(group.id) ? 'border-primary bg-primary text-white' : 'border-divide',
+            ]"
+            :title="t('workspaces.groups.grant')"
+            @click="permissionsStore.toggleGroup(permission, group.id)">
+            {{ group.name }}
+          </button>
+        </div>
       </div>
     </th>
     <td :class="['hidden w-auto whitespace-nowrap md:table-cell', padding]">

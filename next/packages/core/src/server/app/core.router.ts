@@ -9,12 +9,14 @@ import { usersRouter } from '../users/users.router';
 import { liveRouter } from '../live/live.router';
 import { workspacesRouter } from '../workspaces/workspaces.router';
 import { organizationsRouter } from '../workspaces/organizations.router';
+import { groupsRouter } from '../workspaces/groups.router';
 
 export const coreRouter = {
   app: appRouter,
   auth: authRouter,
   workspaces: workspacesRouter,
   organizations: organizationsRouter,
+  groups: groupsRouter,
   content: contentRouter,
   invitations: invitationsRouter,
   tags: tagsRouter,

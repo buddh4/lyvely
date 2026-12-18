@@ -28,6 +28,8 @@ export const content = pgTable(
     assigneeIds: uuid('assignee_ids').array().notNull().default(sql`'{}'::uuid[]`),
     /** Roles of content permissions for this content only, by permission id; they override the workspace settings. */
     permissions: jsonb('permissions').$type<Record<string, ContentRole>>().notNull().default({}),
+    /** Member groups of content permissions for this content only, by permission id; they replace the workspace's. */
+    permissionGroups: jsonb('permission_groups').$type<Record<string, string[]>>().notNull().default({}),
     title: text('title'),
     text: text('text'),
     config: jsonb('config').$type<unknown>().notNull().default({}),

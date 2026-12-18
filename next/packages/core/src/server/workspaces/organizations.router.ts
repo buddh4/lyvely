@@ -33,7 +33,7 @@ export const organizationsRouter = {
         is_organization: { code: 'BAD_REQUEST', message: 'Organizations can not belong to an organization' },
         already_in_organization: { code: 'CONFLICT', message: 'The workspace belongs to another organization' },
       });
-      return toWorkspaceModel(platform, workspace, context.role);
+      return toWorkspaceModel(platform, workspace, context.role, context.groupIds);
     }),
 
   /** Takes a workspace out of its organization, by those who manage the settings of either. */
@@ -50,7 +50,7 @@ export const organizationsRouter = {
         (!!organization &&
           hasWorkspacePermission(platform, organization.workspace, organization.role, WorkspaceSettingsManagePermission));
       if (!allowed) throw new ORPCError('FORBIDDEN');
-      return toWorkspaceModel(platform, await removeFromOrganization(db, workspace), role);
+      return toWorkspaceModel(platform, await removeFromOrganization(db, workspace), role, context.groupIds);
     }),
 
   /** The workspaces of an organization that the viewer can see. */
@@ -61,6 +61,6 @@ export const organizationsRouter = {
       const { db, platform, user, workspace } = context;
       if (workspace.type !== 'organization') throw new ORPCError('BAD_REQUEST', { message: 'Not an organization' });
       const entries = await listOrganizationWorkspaces(db, workspace.id, user, platform.config.visitors);
-      return entries.map((entry) => toWorkspaceModel(platform, entry.workspace, entry.role));
+      return entries.map((entry) => toWorkspaceModel(platform, entry.workspace, entry.role, entry.groupIds));
     }),
 };

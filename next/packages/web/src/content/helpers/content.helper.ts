@@ -1,5 +1,5 @@
 import type { ContentModel, ContentPermission } from '@lyvely/core/shared';
-import { ContentWritePermission, contentRole, hasPermissionRole } from '@lyvely/core/shared';
+import { ContentWritePermission, contentRole, hasPermissionRole, isGrantedToGroups } from '@lyvely/core/shared';
 import { MAX_CONTENT_TITLE_LENGTH } from '@lyvely/legacy-interface';
 import { truncate } from 'lodash-es';
 import { useAuthStore } from '@/auth';
@@ -25,7 +25,10 @@ export function hasContentPermission(content: ContentModel, permission: ContentP
     assignee: content.meta.assigneeIds.includes(uid),
   };
   const role = content.meta.permissions[permission.id] ?? required;
-  return hasPermissionRole('content', contentRole(workspace.role, relations), role);
+  if (hasPermissionRole('content', contentRole(workspace.role, relations), role)) return true;
+  // Groups set on the content replace those of the workspace.
+  const groups = content.meta.permissionGroups[permission.id] ?? workspace.contentPermissionGroups[permission.id];
+  return isGrantedToGroups(groups, workspace.groupIds);
 }
 
 /** Whether to offer editing, by the default `ContentWritePolicy`. */

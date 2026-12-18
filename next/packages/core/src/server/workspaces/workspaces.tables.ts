@@ -10,6 +10,8 @@ export type WorkspaceType = 'user' | 'group' | 'organization';
 export interface WorkspaceSettings {
   /** Roles of workspace and content permissions, by permission id. */
   permissions?: Record<string, ContentRole>;
+  /** Member groups that workspace and content permissions are granted to besides their role, by permission id. */
+  permissionGroups?: Record<string, string[]>;
   features?: Record<string, boolean>;
   calendar?: CalendarPreferences;
 }
@@ -73,3 +75,35 @@ export const follows = pgTable(
   },
   (t) => [uniqueIndex('follows_wid_uid_idx').on(t.wid, t.uid), index('follows_uid_idx').on(t.uid)]
 );
+
+/** Named groups of members of a workspace, which permissions can be granted to. */
+export const memberGroups = pgTable(
+  'member_groups',
+  {
+    ...workspaceColumns(),
+    name: text('name').notNull(),
+    description: text('description'),
+  },
+  (t) => [uniqueIndex('member_groups_wid_name_idx').on(t.wid, t.name)]
+);
+
+/** Members in a group. Referencing the membership removes them from the workspace's groups when they leave it. */
+export const memberGroupMembers = pgTable(
+  'member_group_members',
+  {
+    ...baseColumns(),
+    groupId: uuid('group_id')
+      .notNull()
+      .references(() => memberGroups.id, { onDelete: 'cascade' }),
+    membershipId: uuid('membership_id')
+      .notNull()
+      .references(() => memberships.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    uniqueIndex('member_group_members_group_membership_idx').on(t.groupId, t.membershipId),
+    index('member_group_members_membership_idx').on(t.membershipId),
+  ]
+);
+
+export type MemberGroupRow = typeof memberGroups.$inferSelect;
+

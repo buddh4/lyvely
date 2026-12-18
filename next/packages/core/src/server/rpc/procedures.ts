@@ -6,6 +6,7 @@ import type { ContentRow } from '../content/content.tables';
 import {
   contentRole,
   hasRole,
+  isGrantedToGroups,
   type ContentPermission,
   type GlobalFeature,
   type WorkspaceFeature,
@@ -26,6 +27,8 @@ export interface WorkspaceContext extends SessionContext {
   workspace: WorkspaceRow;
   /** The viewer's role in `workspace`. */
   role: WorkspaceRole;
+  /** Ids of the viewer's member groups in `workspace`. */
+  groupIds: string[];
 }
 
 const base = os.$context<BaseContext>();
@@ -53,7 +56,7 @@ export const requireWorkspace = (required: WorkspaceRole = 'visitor') =>
     const access = await getWorkspaceAccess(context.db, wid, context.user, context.platform.config.visitors);
     if (!access) throw new ORPCError('NOT_FOUND', { message: 'Workspace not found' });
     if (!hasRole(access.role, required)) throw new ORPCError('FORBIDDEN');
-    return next({ context: { workspace: access.workspace, role: access.role } });
+    return next({ context: { workspace: access.workspace, role: access.role, groupIds: access.groupIds } });
   });
 
 export interface ContentContext extends WorkspaceContext {
@@ -68,13 +71,13 @@ export function can(context: SessionContext, permission: GlobalPermission): bool
 export function can(context: WorkspaceContext, permission: WorkspacePermission): boolean;
 export function can(context: ContentContext, permission: ContentPermission): boolean;
 export function can(context: SessionContext & Partial<ContentContext>, permission: Permission): boolean {
-  const { platform, workspace, role, content, user } = context;
+  const { platform, workspace, role, content, user, groupIds = [] } = context;
   switch (permission.type) {
     case 'global':
       return platform.hasPermission(permission, user?.role ?? 'visitor');
     case 'workspace':
       if (!workspace || !role) throw new Error(`Workspace permission ${permission.id} checked without a workspace`);
-      return hasWorkspacePermission(platform, workspace, role, permission);
+      return hasWorkspacePermission(platform, workspace, role, permission, groupIds);
     case 'content':
       if (!workspace || !role || !content) throw new Error(`Content permission ${permission.id} checked without a content`);
       if (workspace.archivedAt) return false;
@@ -85,7 +88,10 @@ export function can(context: SessionContext & Partial<ContentContext>, permissio
             assignee: content.assigneeIds.includes(user.id),
           }
         : {};
-      return platform.hasPermission(permission, contentRole(role, relations), workspace.settings, content);
+      if (platform.hasPermission(permission, contentRole(role, relations), workspace.settings, content)) return true;
+      // Groups set on the content replace those of the workspace.
+      const granted = content.permissionGroups[permission.id] ?? workspace.settings.permissionGroups?.[permission.id];
+      return isGrantedToGroups(granted, groupIds);
   }
 }
 

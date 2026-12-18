@@ -8,6 +8,7 @@ export type { SessionOptions } from './auth/session';
 export * from './auth/tokens';
 export * from './workspaces/workspaces.tables';
 export * from './workspaces/workspaces.service';
+export * from './workspaces/groups.service';
 export * from './invitations/invitations.tables';
 export * from './invitations/invitations.service';
 export * from './tags/tags.tables';

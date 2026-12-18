@@ -10,6 +10,7 @@ import {
   canSee,
   hasRole,
   isGrantable,
+  isGrantedToGroups,
   roleLevel,
   roleOfLevel,
   type MembershipRole,
@@ -21,11 +22,13 @@ import { fail, ok, type Result } from '../common/result';
 import { users } from '../users/users.tables';
 import { toAvatarModel, type AvatarModel } from '../avatars/avatars.service';
 import { content } from '../content/content.tables';
-import { follows, memberships, workspaces, type WorkspaceRow, type WorkspaceType } from './workspaces.tables';
+import { follows, memberGroupMembers, memberships, workspaces, type WorkspaceRow, type WorkspaceType } from './workspaces.tables';
 
 export interface WorkspaceAccess {
   workspace: WorkspaceRow;
   role: WorkspaceRole;
+  /** Ids of the viewer's member groups in the workspace; empty for non-members. */
+  groupIds: string[];
 }
 
 /**
@@ -53,6 +56,8 @@ export async function getWorkspaceAccess(
       membershipRole: memberships.role,
       organizationMember: orgMemberships.id,
       follower: follows.id,
+      groupIds: sql<string[]>`coalesce((select array_agg(${memberGroupMembers.groupId}) from ${memberGroupMembers}
+        where ${memberGroupMembers.membershipId} = ${memberships.id}), '{}')`,
     })
     .from(workspaces)
     .leftJoin(memberships, uid ? and(eq(memberships.wid, workspaces.id), eq(memberships.uid, uid)) : sql`false`)
@@ -77,7 +82,7 @@ export async function getWorkspaceAccess(
     return null;
   }
 
-  return { workspace: row.workspace, role };
+  return { workspace: row.workspace, role, groupIds: row.groupIds };
 }
 
 /** A handle for a new workspace from its name, e.g. `book-club-k3x9q2`. The suffix keeps it unique. */
@@ -243,10 +248,14 @@ export function hasWorkspacePermission(
   platform: LyvelyPlatform,
   workspace: WorkspaceRow,
   role: WorkspaceRole,
-  permission: WorkspacePermission
+  permission: WorkspacePermission,
+  groupIds: readonly string[] = []
 ): boolean {
   if (workspace.archivedAt && permission.id !== WorkspaceSettingsManagePermission.id) return false;
-  return platform.hasPermission(permission, role, workspace.settings);
+  return (
+    platform.hasPermission(permission, role, workspace.settings) ||
+    isGrantedToGroups(workspace.settings.permissionGroups?.[permission.id], groupIds)
+  );
 }
 
 /** The user's role in each workspace they are a member of. */
@@ -257,7 +266,12 @@ export async function listMembershipRoles(db: Db, uid: string): Promise<Map<stri
 
 export async function listUserWorkspaces(db: Db, uid: string) {
   return db
-    .select({ workspace: workspaces, role: memberships.role })
+    .select({
+      workspace: workspaces,
+      role: memberships.role,
+      groupIds: sql<string[]>`coalesce((select array_agg(${memberGroupMembers.groupId}) from ${memberGroupMembers}
+        where ${memberGroupMembers.membershipId} = ${memberships.id}), '{}')`,
+    })
     .from(memberships)
     .innerJoin(workspaces, eq(workspaces.id, memberships.wid))
     .where(eq(memberships.uid, uid))
@@ -270,6 +284,7 @@ export async function updateWorkspaceSetting(
   wid: string,
   setting:
     | { permissions: { id: string; value: ContentRole } }
+    | { permissionGroups: { id: string; value: string[] } }
     | { features: { id: string; value: boolean } }
     | { calendar: { id: string; value: number } }
 ) {
@@ -299,6 +314,8 @@ export function toWorkspaceSettings(platform: LyvelyPlatform, workspace: Workspa
         name: permission.name,
         description: permission.description,
         role: platform.permissionRole(permission, settings),
+        /** Member groups the permission is granted to besides the role. */
+        groupIds: settings.permissionGroups?.[permission.id] ?? [],
         /** Roles the permission can be granted to. */
         roles: PERMISSION_ROLES[permission.type].filter((role) => isGrantable(permission, role)),
       })),
@@ -317,7 +334,13 @@ export function toWorkspaceSettings(platform: LyvelyPlatform, workspace: Workspa
   };
 }
 
-export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceRow, role: WorkspaceRole) {
+/** The workspace for a viewer with `role` and the member groups `groupIds`, which live sync leaves out. */
+export function toWorkspaceModel(
+  platform: LyvelyPlatform,
+  workspace: WorkspaceRow,
+  role: WorkspaceRole,
+  groupIds: string[] = []
+) {
   return {
     id: workspace.id,
     name: workspace.name,
@@ -338,8 +361,16 @@ export function toWorkspaceModel(platform: LyvelyPlatform, workspace: WorkspaceR
     /** Ids of the workspace permissions the viewer has. */
     permissions: platform
       .listPermissions('workspace')
-      .filter((permission) => hasWorkspacePermission(platform, workspace, role, permission))
+      .filter((permission) => hasWorkspacePermission(platform, workspace, role, permission, groupIds))
       .map((permission) => permission.id),
+    /** Ids of the viewer's member groups in the workspace. */
+    groupIds,
+    /** Member groups that content permissions are granted to besides their role, by permission id. */
+    contentPermissionGroups: Object.fromEntries(
+      platform
+        .listPermissions('content')
+        .map((permission) => [permission.id, workspace.settings.permissionGroups?.[permission.id] ?? []])
+    ),
     /** The least privileged content role granted each content permission, by id, see `contentRole`. */
     contentPermissions: Object.fromEntries(
       platform.listPermissions('content').map((permission) => [permission.id, platform.permissionRole(permission, workspace.settings)])

@@ -9,14 +9,21 @@ export type PermissionSetting = WorkspaceSettings['permissions'][number];
 
 export const useWorkspacePermissionsStore = defineStore('workspace-permissions-store', () => {
   const permissions = ref<PermissionSetting[]>([]);
+  /** The member groups of the workspace, which permissions can be granted to. */
+  const groups = ref<Array<{ id: string; name: string }>>([]);
 
   function isGranted(permissionId: string) {
     return useWorkspaceStore().hasPermission(permissionId);
   }
 
   async function load() {
-    const settings = await v2().core.workspaces.settings({ wid: useWorkspaceStore().workspace!.id });
+    const wid = useWorkspaceStore().workspace!.id;
+    const [settings, workspaceGroups] = await Promise.all([
+      v2().core.workspaces.settings({ wid }),
+      v2().core.groups.list({ wid }),
+    ]);
     permissions.value = settings.permissions.sort((a, b) => (a.moduleId > b.moduleId ? 1 : -1));
+    groups.value = workspaceGroups;
   }
 
   async function setRole(permission: PermissionSetting, role: PermissionSetting['role']) {
@@ -30,5 +37,20 @@ export const useWorkspacePermissionsStore = defineStore('workspace-permissions-s
     }
   }
 
-  return { permissions, isGranted, load, setRole };
+  /** Grants or no longer grants a permission to a member group, besides its role. */
+  async function toggleGroup(permission: PermissionSetting, groupId: string) {
+    const wid = useWorkspaceStore().workspace!.id;
+    const groupIds = permission.groupIds.includes(groupId)
+      ? permission.groupIds.filter((id) => id !== groupId)
+      : [...permission.groupIds, groupId];
+    try {
+      await v2().core.workspaces.setPermissionGroups({ wid, permission: permission.id, groupIds });
+      permission.groupIds = groupIds;
+    } catch (e) {
+      console.error(e);
+      useGlobalDialogStore().showUnknownError();
+    }
+  }
+
+  return { permissions, groups, isGranted, load, setRole, toggleGroup };
 });

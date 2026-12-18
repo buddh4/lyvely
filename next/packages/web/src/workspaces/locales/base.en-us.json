@@ -176,6 +176,20 @@
         "title": "Remove from organization",
         "confirm": "Do you really want to remove {name} from this organization?"
       }
+    },
+    "groups": {
+      "members": "Members",
+      "edit": "Edit group",
+      "title": "Groups",
+      "none": "No groups yet.",
+      "name": "Group name",
+      "create": "Create group",
+      "empty": "No members yet.",
+      "grant": "Also grant to this group",
+      "delete": {
+        "title": "Delete group",
+        "confirm": "Do you really want to delete the group {name}?"
+      }
     }
   }
 }

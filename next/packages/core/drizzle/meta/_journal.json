@@ -204,6 +204,13 @@
       "when": 1797598290351,
       "tag": "0028_otp-expiry-index",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797600361954,
+      "tag": "0029_member-groups",
+      "breakpoints": true
     }
   ]
 }
