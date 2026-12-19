@@ -32,7 +32,7 @@ export async function sendInvitations(
 
   for (const email of new Set(input.emails.map((e) => e.toLowerCase()))) {
     const secret = randomBytes(32).toString('hex');
-    const row = await crudTransaction(db, platform, async (_tx, crud) => {
+    const row = await crudTransaction(db, platform, async ({ crud }) => {
       await crud.delete(
         invitations,
         and(
@@ -128,9 +128,9 @@ export async function acceptInvitation(
   invitation: InvitationRow,
   uid: string
 ) {
-  await crudTransaction(db, platform, async (tx, crud) => {
+  await crudTransaction(db, platform, async ({ tx, crud }) => {
     if (invitation.wid) {
-      await setMembership(tx, invitation.wid, uid, invitation.role);
+      await setMembership(tx, platform, invitation.wid, uid, invitation.role);
     }
     await crud.update(invitations, invitation.id, { acceptedAt: new Date() });
   });

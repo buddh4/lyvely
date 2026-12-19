@@ -15,7 +15,7 @@ import {
   type WorkspacePermission,
   type WorkspaceRole,
 } from '@/shared';
-import type { AuthSession, BaseContext, SessionUser } from './context';
+import { runWithActor, type AuthSession, type BaseContext, type SessionUser } from './context';
 import type { Policy } from '../platform/policies';
 
 export interface SessionContext extends BaseContext {
@@ -34,9 +34,10 @@ export interface WorkspaceContext extends SessionContext {
 const base = os.$context<BaseContext>();
 
 /** Callable by anyone; `context.user` is `null` for guests. */
-export const publicProcedure = base.use(async ({ context, next }) =>
-  next({ context: (await readSession(context)) ?? { user: null, session: null } })
-);
+export const publicProcedure = base.use(async ({ context, next }) => {
+  const session = (await readSession(context)) ?? { user: null, session: null };
+  return runWithActor(session.user, () => next({ context: session }));
+});
 
 /** Requires a signed-in user and an active session. */
 export const authedProcedure = publicProcedure.use(({ context, next }) => {

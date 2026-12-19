@@ -4,7 +4,6 @@ import {
   crudTransaction,
   fail,
   ok,
-  tableEvent,
   type ContentRow,
   type Db,
   type LyvelyPlatform,
@@ -61,6 +60,7 @@ export async function listDataPoints(
           : isNull(dataPoints.uid),
         eq(content.type, query.type),
         isNull(content.deletedAt),
+        isNull(dataPoints.deletedAt),
         gte(content.visibility, roleLevel(query.role))
       )
     );
@@ -85,19 +85,22 @@ export async function findDataPoint(
       and(
         eq(dataPoints.cid, query.content.id),
         eq(dataPoints.tid, workspaceTimingId(query.date, config.interval, query.workspace)),
-        owner ? eq(dataPoints.uid, owner) : isNull(dataPoints.uid)
+        owner ? eq(dataPoints.uid, owner) : isNull(dataPoints.uid),
+        isNull(dataPoints.deletedAt)
       )
     )
     .limit(1);
   return row;
 }
 
-export type DataPointFailure = 'invalid_value';
+export type DataPointFailure = 'invalid_value' | 'not_found' | 'conflict';
 
 export interface DataPointChange {
   dataPoint: DataPoint;
   /** The value before, `undefined` for a new value. */
   oldValue?: DataPointValue;
+  /** The locked content row used for this write, so downstream scoring/publishing stay consistent. */
+  content: ContentRow;
 }
 
 /**
@@ -116,44 +119,54 @@ export async function upsertDataPoint(
   }
 ): Promise<Result<DataPointChange, DataPointFailure>> {
   const { workspace, content: row, uid, date } = input;
-  const config = row.config as TimeSeriesConfig;
-  const current = await findDataPoint(db, input);
-  const oldValue = current?.valueType === config.valueType ? current.value : undefined;
-  const value = prepareDataPointValue(config, input.value, oldValue);
-  if (value === undefined) return fail('invalid_value');
+  return crudTransaction(db, platform, async ({ tx, crud }) => {
+    // Lock and reload the parent content row so writes and downstream score deltas stay consistent.
+    const [freshRow] = await tx
+      .select()
+      .from(content)
+      .where(and(eq(content.id, row.id), isNull(content.deletedAt)))
+      .for('update');
+    if (!freshRow) return fail('not_found');
 
-  const values = { valueType: config.valueType, interval: config.interval, date, value };
-  const saved = await crudTransaction(db, platform, async (tx) => {
-    const [inserted] = await tx
-      .insert(dataPoints)
-      .values({
+    const config = freshRow.config as TimeSeriesConfig;
+    if (config.userStrategy !== (row.config as TimeSeriesConfig).userStrategy) {
+      return fail('conflict');
+    }
+    const current = await findDataPoint(tx, { ...input, content: freshRow });
+    const oldValue = current?.valueType === config.valueType ? current.value : undefined;
+    const value = prepareDataPointValue(config, input.value, oldValue);
+    if (value === undefined) return fail('invalid_value');
+
+    const values = {
+      valueType: config.valueType,
+      interval: config.interval,
+      date,
+      value,
+      deletedAt: null,
+    };
+    const saved = await crud.upsert(dataPoints, {
+      values: {
         wid: workspace.id,
         oid: workspace.oid,
-        cid: row.id,
+        cid: freshRow.id,
         uid: ownerOf(config, uid),
         tid: workspaceTimingId(date, config.interval, workspace),
         ...values,
-      })
-      .onConflictDoUpdate({ target: [dataPoints.cid, dataPoints.uid, dataPoints.tid], set: values })
-      .returning();
-    if (!inserted) throw new Error('Data point upsert returned no row');
-    await platform.events.emit(
-      tableEvent(dataPoints, current ? 'updated' : 'created'),
-      { db: tx, row: inserted },
-      { sequential: true, throwOnError: true }
-    );
-    return inserted;
+      },
+      onConflict: { target: [dataPoints.cid, dataPoints.uid, dataPoints.tid], set: values },
+    });
+    return ok({ dataPoint: toDataPoint(saved), oldValue, content: freshRow });
   });
-  return ok({ dataPoint: toDataPoint(saved), oldValue });
 }
 
 export async function deleteDataPoints(
   db: Db,
   platform: LyvelyPlatform,
-  cid: string
+  cid: string,
+  deletedAt?: Date
 ): Promise<void> {
-  await crudTransaction(db, platform, async (_tx, crud) => {
-    await crud.delete(dataPoints, eq(dataPoints.cid, cid));
+  await crudTransaction(db, platform, async ({ crud }) => {
+    await crud.softDelete(dataPoints, eq(dataPoints.cid, cid), { deletedAt });
   });
 }
 
@@ -177,6 +190,7 @@ export async function sumDataPoints(
       and(
         eq(dataPoints.cid, query.cid),
         query.uid ? eq(dataPoints.uid, query.uid) : isNull(dataPoints.uid),
+        isNull(dataPoints.deletedAt),
         between(dataPoints.date, query.from, query.to)
       )
     )

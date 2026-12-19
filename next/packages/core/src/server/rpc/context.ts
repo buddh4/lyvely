@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { UserGlobalRole } from '@/shared';
 import type { Db } from '../db/database';
 import type { LyvelyPlatform } from '../platform/platform';
@@ -25,4 +26,16 @@ export interface SessionUser {
   email: string;
   displayName: string;
   role: UserGlobalRole;
+}
+
+const actorStorage = new AsyncLocalStorage<SessionUser | null>();
+
+/** Runs `fn` with `actor` as the ambient actor for CRUD events emitted during its async execution. */
+export function runWithActor<T>(actor: SessionUser | null, fn: () => T): T {
+  return actorStorage.run(actor, fn);
+}
+
+/** The signed-in user of the active RPC call (or `runWithActor`), or `null` outside one. */
+export function currentActor(): SessionUser | null {
+  return actorStorage.getStore() ?? null;
 }

@@ -158,16 +158,17 @@ close: contentProcedure(PollType, 'write', {}).handler(({ context }) =>
 
 ### Content Events
 
-The core module emits `ContentCreatedEvent`, `ContentUpdatedEvent` and `ContentDeletedEvent` after content of any type
-was written. Handlers run after the write, and their failures do not undo it. Use them in the `setup` function of
-your module, for example to clean up data of deleted content:
+Content writes run through `crudTransaction` and emit `tableEvent(content, 'created' | 'updated' | 'deleted')` inside
+the transaction. Handlers receive `{ db, row, actor, afterCommit }` — run database cleanups directly on `db` so they
+succeed or roll back together with the write, and wrap post-commit side effects (like notifications or emails) in
+`afterCommit((db) => ...)`:
 
 ```typescript title=src/modules/polls/server.ts
 setup(platform) {
   // Content is deleted softly, so foreign keys don't cascade.
-  platform.events.on(ContentDeletedEvent, async ({ db, model }) => {
-    if (model.type === PollType.type) {
-      await deleteVotes(db, model.id);
+  platform.events.on(tableEvent(content, 'deleted'), async ({ db, row }) => {
+    if (row.type === PollType.type) {
+      await deleteVotes(db, row.id);
     }
   });
 },

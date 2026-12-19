@@ -135,7 +135,7 @@ export async function createWorkspace(
     oid?: string;
   }
 ): Promise<WorkspaceRow> {
-  return crudTransaction(db, platform, async (_tx, crud) => {
+  return crudTransaction(db, platform, async ({ crud }) => {
     const inserted = await crud.insert(workspaces, {
       ...data,
       visibility: roleLevel(data.visibility),
@@ -202,11 +202,19 @@ export async function getMembershipRole(
   return membership?.role ?? null;
 }
 
-export async function setMembership(db: Db, wid: string, uid: string, role: MembershipRole) {
-  await db
-    .insert(memberships)
-    .values({ wid, uid, role })
-    .onConflictDoUpdate({ target: [memberships.wid, memberships.uid], set: { role } });
+export async function setMembership(
+  db: Db,
+  platform: LyvelyPlatform,
+  wid: string,
+  uid: string,
+  role: MembershipRole
+) {
+  await crudTransaction(db, platform, async ({ crud }) => {
+    await crud.upsert(memberships, {
+      values: { wid, uid, role },
+      onConflict: { target: [memberships.wid, memberships.uid] },
+    });
+  });
 }
 
 export type MemberChangeFailure = 'not_found' | 'self' | 'forbidden';
@@ -234,13 +242,16 @@ async function checkMemberChange(
 
 export async function changeMemberRole(
   db: Db,
+  platform: LyvelyPlatform,
   wid: string,
   actor: { uid: string; role: WorkspaceRole },
   uid: string,
   role: MembershipRole
 ): Promise<Result<void, MemberChangeFailure>> {
   const check = await checkMemberChange(db, wid, actor, uid, role);
-  if (check.ok) await setMembership(db, wid, uid, role);
+  if (check.ok) {
+    await setMembership(db, platform, wid, uid, role);
+  }
   return check;
 }
 
@@ -253,7 +264,7 @@ export async function removeMember(
 ): Promise<Result<void, MemberChangeFailure>> {
   const check = await checkMemberChange(db, wid, actor, uid);
   if (check.ok) {
-    await crudTransaction(db, platform, async (_tx, crud) => {
+    await crudTransaction(db, platform, async ({ crud }) => {
       await crud.delete(memberships, and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
     });
   }
@@ -270,7 +281,7 @@ export async function leaveWorkspace(
   const role = await getMembershipRole(db, wid, uid);
   if (!role) return fail('not_member');
   if (role === 'owner') return fail('owner');
-  await crudTransaction(db, platform, async (_tx, crud) => {
+  await crudTransaction(db, platform, async ({ crud }) => {
     await crud.delete(memberships, and(eq(memberships.wid, wid), eq(memberships.uid, uid)));
   });
   return ok(undefined);
@@ -283,7 +294,7 @@ export async function updateWorkspace(
   data: { name?: string; description?: string | null; visibility?: WorkspaceRole }
 ): Promise<WorkspaceRow> {
   const { visibility, ...rest } = data;
-  const workspace = await crudTransaction(db, platform, (_tx, crud) =>
+  const workspace = await crudTransaction(db, platform, ({ crud }) =>
     crud.update(workspaces, wid, {
       ...rest,
       ...(visibility ? { visibility: roleLevel(visibility) } : {}),
@@ -299,7 +310,7 @@ export async function setWorkspaceArchived(
   wid: string,
   archived: boolean
 ): Promise<WorkspaceRow> {
-  const workspace = await crudTransaction(db, platform, (_tx, crud) =>
+  const workspace = await crudTransaction(db, platform, ({ crud }) =>
     crud.update(workspaces, wid, { archivedAt: archived ? new Date() : null })
   );
   if (!workspace) throw new Error(`Workspace ${wid} not found`);
@@ -380,7 +391,7 @@ export async function updateWorkspaceSetting(
     string,
     { id: string; value: unknown },
   ];
-  await crudTransaction(db, platform, async (_tx, crud) => {
+  await crudTransaction(db, platform, async ({ crud }) => {
     await crud.update(workspaces, wid, {
       settings: sql`${workspaces.settings} || jsonb_build_object(${key}::text,
         coalesce(${workspaces.settings} -> ${key}::text, '{}'::jsonb) || jsonb_build_object(${id}::text, ${JSON.stringify(value)}::jsonb))`,
@@ -501,8 +512,15 @@ export async function listOrganizationWorkspaces(
 }
 
 /** Follows a workspace; following it again changes nothing. */
-export async function followWorkspace(db: Db, wid: string, uid: string): Promise<void> {
-  await db.insert(follows).values({ wid, uid }).onConflictDoNothing();
+export async function followWorkspace(
+  db: Db,
+  platform: LyvelyPlatform,
+  wid: string,
+  uid: string
+): Promise<void> {
+  await crudTransaction(db, platform, async ({ crud }) => {
+    await crud.insert(follows, { wid, uid }, { ignoreConflicts: true });
+  });
 }
 
 export async function unfollowWorkspace(
@@ -511,7 +529,7 @@ export async function unfollowWorkspace(
   wid: string,
   uid: string
 ): Promise<void> {
-  await crudTransaction(db, platform, async (_tx, crud) => {
+  await crudTransaction(db, platform, async ({ crud }) => {
     await crud.delete(follows, and(eq(follows.wid, wid), eq(follows.uid, uid)));
   });
 }

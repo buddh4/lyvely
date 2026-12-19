@@ -15,7 +15,7 @@ import {
 import type { z } from 'zod';
 import { fail, ok, type Result } from '../common/result';
 import type { Db } from '../db/database';
-import type { EventDefinition } from '../platform/events';
+import { crudTransaction } from '../db/table-crud';
 import type { SessionUser } from '../rpc/context';
 import type { WorkspaceContext } from '../rpc/procedures';
 import {
@@ -23,7 +23,6 @@ import {
   roleLevel,
   roleOfLevel,
   isGrantable,
-  type ContentChangeAction,
   type ContentModel,
   type ContentRole,
   TagsManagePermission,
@@ -32,12 +31,6 @@ import {
   type StreamPage,
   type StreamState,
 } from '@/shared';
-import {
-  ContentCreatedEvent,
-  ContentDeletedEvent,
-  ContentUpdatedEvent,
-  type ContentEventPayload,
-} from './content.events';
 import { content, type ContentRow } from './content.tables';
 import { memberships } from '../workspaces/workspaces.tables';
 import { areGroupsOf, grantsGroup, withoutGroup } from '../workspaces/groups.service';
@@ -228,33 +221,29 @@ export async function createContent<
   }
 
   const parts = definition.build(input);
-  const tagIds = await resolveTagIds(
-    context.db,
-    context.platform,
-    context.workspace,
-    tagNames,
-    can(context, TagsManagePermission)
-  );
-  const row = await context.db.transaction(async (tx) => {
-    const [inserted] = await tx
-      .insert(content)
-      .values({
-        wid: context.workspace.id,
-        oid: context.workspace.oid,
-        type: definition.type,
-        title: parts.title ?? null,
-        text: parts.text ?? null,
-        config: parts.config,
-        state: parts.state,
-        visibility: roleLevel(definition.visibility ?? 'member'),
-        createdBy: context.user.id,
-        parentId: parentId ?? null,
-        tagIds,
-        // Milliseconds, like the stream cursor; the column default would store microseconds.
-        streamAt: new Date(),
-      })
-      .returning();
-    if (!inserted) throw new Error('Content insert returned no row');
+  const row = await crudTransaction(context.db, context.platform, async ({ tx, crud }) => {
+    const tagIds = await resolveTagIds(
+      tx,
+      context.platform,
+      context.workspace,
+      tagNames,
+      can(context, TagsManagePermission)
+    );
+    const inserted = await crud.insert(content, {
+      wid: context.workspace.id,
+      oid: context.workspace.oid,
+      type: definition.type,
+      title: parts.title ?? null,
+      text: parts.text ?? null,
+      config: parts.config,
+      state: parts.state,
+      visibility: roleLevel(definition.visibility ?? 'member'),
+      createdBy: context.user.id,
+      parentId: parentId ?? null,
+      tagIds,
+      // Milliseconds, like the stream cursor; the column default would store microseconds.
+      streamAt: new Date(),
+    });
 
     if (parentId) {
       await changeChildCount(tx, parentId, 1);
@@ -262,7 +251,6 @@ export async function createContent<
     return inserted;
   });
 
-  await afterWrite(context, 'created', row);
   return ok(toContentModel(row));
 }
 
@@ -280,14 +268,16 @@ export async function updateContent<
 ): Promise<ContentModel<TType, TConfig, TState>> {
   const changes = definition.applyUpdate(toContentModel(row), input);
   if (!tagNames) return setContentParts(context, row, changes);
-  const tagIds = await resolveTagIds(
-    context.db,
-    context.platform,
-    context.workspace,
-    tagNames,
-    can(context, TagsManagePermission)
-  );
-  return setContentParts(context, row, { ...changes, tagIds });
+  return crudTransaction(context.db, context.platform, async ({ tx }) => {
+    const tagIds = await resolveTagIds(
+      tx,
+      context.platform,
+      context.workspace,
+      tagNames,
+      can(context, TagsManagePermission)
+    );
+    return setContentParts({ ...context, db: tx }, row, { ...changes, tagIds });
+  });
 }
 
 /**
@@ -309,32 +299,22 @@ export async function setContentParts<TType extends string, TConfig, TState>(
     permissionGroups: Record<string, string[]>;
   }>
 ): Promise<ContentModel<TType, TConfig, TState>> {
-  const [updated] = await context.db
-    .update(content)
-    .set(changes)
-    .where(eq(content.id, row.id))
-    .returning();
+  const updated = await crudTransaction(context.db, context.platform, ({ crud }) =>
+    crud.update(content, row.id, changes)
+  );
   if (!updated) throw new Error('Content update returned no row');
 
-  await afterWrite(context, 'updated', updated);
   return toContentModel(updated);
 }
 
 /** Soft-deletes content. */
 export async function deleteContent(context: WriteContext, row: ContentRow): Promise<void> {
-  const deleted = await context.db.transaction(async (tx) => {
-    const [updated] = await tx
-      .update(content)
-      .set({ deletedAt: new Date() })
-      .where(and(eq(content.id, row.id), isNull(content.deletedAt)))
-      .returning();
-
-    if (updated?.parentId) {
-      await changeChildCount(tx, updated.parentId, -1);
+  await crudTransaction(context.db, context.platform, async ({ tx, crud }) => {
+    const deleted = await crud.softDelete(content, row.id);
+    if (deleted?.parentId) {
+      await changeChildCount(tx, deleted.parentId, -1);
     }
-    return updated;
   });
-  await afterWrite(context, 'deleted', deleted ?? row);
 }
 
 /** Changes a parent's reply count. A reply doesn't edit its parent, so `updatedAt` stays as it is. */
@@ -346,21 +326,6 @@ async function changeChildCount(db: Db, parentId: string, change: 1 | -1) {
       updatedAt: sql`${content.updatedAt}`,
     })
     .where(eq(content.id, parentId));
-}
-
-const events: Record<ContentChangeAction, EventDefinition<ContentEventPayload>> = {
-  created: ContentCreatedEvent,
-  updated: ContentUpdatedEvent,
-  deleted: ContentDeletedEvent,
-};
-
-async function afterWrite(context: WriteContext, action: ContentChangeAction, row: ContentRow) {
-  const model = toContentModel(row);
-  await context.platform.events.emit(events[action], {
-    db: context.db,
-    model,
-    actor: context.user,
-  });
 }
 
 export type ContentRoleAssignment = 'manager' | 'assignee';

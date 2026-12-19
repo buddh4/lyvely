@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { check, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import type { CalendarPreferences, UserGlobalRole } from '@/shared';
 import { baseColumns } from '../db/columns';
 
@@ -36,3 +36,12 @@ export const users = pgTable(
 );
 
 export type UserRow = typeof users.$inferSelect;
+
+/**
+ * Audit columns tracking which user created and last updated a row.
+ * `tableCrud` populates them automatically from `currentActor()` when not explicitly provided.
+ */
+export const auditColumns = () => ({
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+});

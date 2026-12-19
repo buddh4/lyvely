@@ -1,5 +1,5 @@
 import { date, index, jsonb, pgTable, smallint, text, unique, uuid } from 'drizzle-orm/pg-core';
-import { content, users, workspaceColumns } from '@lyvely/core/server';
+import { content, softDeleteColumns, users, workspaceColumns } from '@lyvely/core/server';
 import type { CalendarInterval } from '@lyvely/dates';
 import type { DataPointValue, DataPointValueType } from '../shared';
 
@@ -11,6 +11,7 @@ export const dataPoints = pgTable(
   'data_points',
   {
     ...workspaceColumns(),
+    ...softDeleteColumns(),
     cid: uuid('cid')
       .notNull()
       .references(() => content.id, { onDelete: 'cascade' }),

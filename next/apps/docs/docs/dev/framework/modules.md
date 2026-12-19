@@ -131,11 +131,12 @@ content type is used by more than one module.
 ```typescript
 import { z } from 'zod';
 import {
-  ContentDeletedEvent,
+  content,
   contentCrud,
   contentProcedure,
   defineModule,
   findMigrations,
+  tableEvent,
 } from '@lyvely/core/server';
 import { POLLS_MODULE_ID, PollType, PollsFeature, VotePollPermission } from './shared';
 import { countVotes, deleteVotes, findVote } from './polls.service';
@@ -159,9 +160,9 @@ export const pollsModule = defineModule({
   },
 
   setup(platform) {
-    platform.events.on(ContentDeletedEvent, async ({ db, model }) => {
-      if (model.type === PollType.type) {
-        await deleteVotes(db, model.id);
+    platform.events.on(tableEvent(content, 'deleted'), async ({ db, row }) => {
+      if (row.type === PollType.type) {
+        await deleteVotes(db, row.id);
       }
     });
   },
@@ -181,10 +182,10 @@ handled with `platform.events.on(event, handler)`, usually in `setup`. Events ar
 | `emit(event, payload)`                                           | Concurrently (typically after a change was committed).           | Is logged and doesn't affect the change or the others. |
 | `emit(event, payload, { sequential: true, throwOnError: true })` | One after another (e.g. inside a transaction carrying `db: tx`). | Aborts remaining handlers and propagates the error.    |
 
-`ContentCreatedEvent`, `ContentUpdatedEvent` and `ContentDeletedEvent` are emitted after the change.
-Table-level CRUD events can be subscribed to on demand with `tableEvent(table, action)` and emitted through
-`tableCrud` / `crudTransaction`. For example, deleting a member group emits `tableEvent(memberGroups, 'deleted')`
-inside the transaction, so a module that stores group ids removes them there:
+Table-level CRUD events can be subscribed to on demand with `tableEvent(table, action)` (`'created'`, `'updated'`, or
+`'deleted'`) and emitted through `tableCrud` / `crudTransaction`. Handlers receive `{ db, row, actor, afterCommit }`
+inside the transaction so DB cleanups roll back on failure, and can schedule post-commit side effects (notifications,
+emails, live publishes) via `afterCommit((db) => ...)`:
 
 ```typescript
 platform.events.on(tableEvent(memberGroups, 'deleted'), async ({ db, row }) => {

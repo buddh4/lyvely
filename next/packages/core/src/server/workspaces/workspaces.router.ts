@@ -222,7 +222,7 @@ export const workspacesRouter = {
       const current = await getMembershipRole(context.db, input.wid, user.id);
       if (current && !hasRole(context.role, current)) throw new ORPCError('FORBIDDEN');
 
-      await setMembership(context.db, input.wid, user.id, input.role);
+      await setMembership(context.db, context.platform, input.wid, user.id, input.role);
     }),
 
   /** Changes the role of another member, within the actor's own role, see `checkMemberChange`. */
@@ -234,6 +234,7 @@ export const workspacesRouter = {
       unwrapOrThrow(
         await changeMemberRole(
           context.db,
+          context.platform,
           input.wid,
           { uid: context.user.id, role: context.role },
           input.uid,
@@ -266,7 +267,7 @@ export const workspacesRouter = {
     .use(requireWorkspace(), (input) => input.wid)
     .use(requirePermission(FollowWorkspacePermission))
     .handler(async ({ context, input }) => {
-      await followWorkspace(context.db, input.wid, context.user.id);
+      await followWorkspace(context.db, context.platform, input.wid, context.user.id);
     }),
 
   unfollow: authedProcedure.input(z.object({ wid: zId })).handler(async ({ context, input }) => {

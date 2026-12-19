@@ -1,12 +1,13 @@
 import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import {
-  ContentDeletedEvent,
+  content,
   contentCrud,
   contentProcedure,
   defineModule,
   findMigrations,
   requirePermission,
+  tableEvent,
   unwrapOrThrow,
 } from '@lyvely/core/server';
 import { roleOfLevel } from '@lyvely/core/shared';
@@ -72,9 +73,9 @@ export const pollsModule = defineModule({
 
   setup(platform) {
     // Content is soft-deleted, so the foreign key cascade doesn't fire; clean up through the event instead.
-    platform.events.on(ContentDeletedEvent, async ({ db, model }) => {
-      if (model.type === PollType.type) {
-        await deleteVotes(db, model.id);
+    platform.events.on(tableEvent(content, 'deleted'), async ({ db, row }) => {
+      if (row.type === PollType.type) {
+        await deleteVotes(db, row.id);
       }
     });
   },

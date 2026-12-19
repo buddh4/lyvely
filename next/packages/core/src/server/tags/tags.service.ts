@@ -45,7 +45,7 @@ export async function createTag(
   const [existing] = await db.select().from(tags).where(byName(workspace.id, input.name)).limit(1);
   if (existing) return fail('name_taken');
   const color = input.color ?? COLORS[Math.floor(Math.random() * COLORS.length)]!;
-  const row = await crudTransaction(db, platform, (_tx, crud) =>
+  const row = await crudTransaction(db, platform, ({ crud }) =>
     crud.insert(tags, {
       wid: workspace.id,
       oid: workspace.oid,
@@ -69,7 +69,7 @@ export async function updateTag(
     if (existing && existing.id !== id) return fail('name_taken');
   }
   const { archived, ...rest } = changes;
-  const row = await crudTransaction(db, platform, (_tx, crud) =>
+  const row = await crudTransaction(db, platform, ({ crud }) =>
     crud.update(
       tags,
       id,

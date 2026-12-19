@@ -2,7 +2,7 @@ import { ORPCError } from '@orpc/server';
 import { z } from 'zod';
 import {
   authedProcedure,
-  ContentDeletedEvent,
+  content,
   contentCrud,
   contentProcedure,
   ContentWritePolicy,
@@ -10,6 +10,8 @@ import {
   findMigrations,
   requireFeature,
   requireWorkspace,
+  tableEvent,
+  unwrapOrThrow,
   type ContentPolicyContext,
   type SessionUser,
 } from '@lyvely/core/server';
@@ -75,7 +77,13 @@ async function closeOrOpen(
 ): Promise<TaskDoneResult> {
   const shared = (context.content.config as TaskConfig).userStrategy === UserStrategy.Shared;
   await assertCanChange(context, shared);
-  const { result, userState } = await setTaskDone(context, context.content, date, done);
+  const { result, userState } = unwrapOrThrow(
+    await setTaskDone(context, context.content, date, done),
+    {
+      not_found: { code: 'NOT_FOUND', message: 'Task not found' },
+      conflict: { code: 'CONFLICT', message: 'Task configuration changed; please retry' },
+    }
+  );
   if (userState) publishUserState(context, userState);
   return result;
 }
@@ -140,9 +148,9 @@ export const tasksModule = defineModule({
       getTasksProgress(db, tasks, user?.id ?? null)
     );
     // Content is soft-deleted, so the foreign key cascade doesn't fire; clean up through the event instead.
-    platform.events.on(ContentDeletedEvent, async ({ db, model }) => {
-      if (model.type === TaskType.type) {
-        await deleteUserStates(db, platform, model.id);
+    platform.events.on(tableEvent(content, 'deleted'), async ({ db, row, soft }) => {
+      if (soft && row.type === TaskType.type) {
+        await deleteUserStates(db, platform, row.id);
       }
     });
   },

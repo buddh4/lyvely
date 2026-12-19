@@ -10,6 +10,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import type { ContentRole } from '@/shared';
+import { softDeleteColumns } from '../db/columns';
 import { workspaceColumns } from '../workspaces/workspaces.tables';
 import { users } from '../users/users.tables';
 
@@ -64,7 +65,7 @@ export const content = pgTable(
     streamAt: timestamp('stream_at', { withTimezone: true }).defaultNow().notNull(),
     /** Archived content stays readable, but streams only show it when asked for archived content. */
     archivedAt: timestamp('archived_at', { withTimezone: true }),
-    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    ...softDeleteColumns(),
   },
   (t) => [
     index('content_wid_stream_idx').on(t.wid, t.streamAt),

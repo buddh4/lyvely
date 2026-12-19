@@ -20,7 +20,6 @@ export * from './system-messages/system-messages.service';
 export * from './scores/scores.tables';
 export * from './scores/scores.service';
 export * from './content/content.tables';
-export * from './content/content.events';
 export * from './content/content.service';
 export * from './content/content.middleware';
 export * from './content/content-crud';

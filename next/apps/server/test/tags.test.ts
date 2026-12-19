@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { content, tableEvent } from '@lyvely/core/server';
 import { signUp, startTestServer } from './helpers';
 
 let server: Awaited<ReturnType<typeof startTestServer>>;
@@ -93,4 +94,39 @@ it('archives content out of the stream and restores it', async () => {
 
   await alice.rpc.content.restore({ wid, cid: message.id });
   expect((await alice.rpc.content.stream({ wid })).models.map((m) => m.id)).toEqual([message.id]);
+});
+
+it('rolls back auto-created tags when content creation or update fails', async () => {
+  const alice = await signUp(server.baseUrl, 'tag-rollback-alice');
+  const wid = alice.workspace.id;
+
+  const offCreate = server.app.platform.events.on(tableEvent(content, 'created'), () => {
+    throw new Error('reject content create');
+  });
+  try {
+    await expect(
+      alice.rpc.messages.create({ wid, data: { text: 'fail' }, tagNames: ['OrphanCreate'] })
+    ).rejects.toBeDefined();
+  } finally {
+    offCreate();
+  }
+  expect(await alice.rpc.tags.list({ wid })).toEqual([]);
+
+  const saved = await alice.rpc.messages.create({ wid, data: { text: 'ok' } });
+  const offUpdate = server.app.platform.events.on(tableEvent(content, 'updated'), () => {
+    throw new Error('reject content update');
+  });
+  try {
+    await expect(
+      alice.rpc.messages.update({
+        wid,
+        cid: saved.id,
+        data: { text: 'fail' },
+        tagNames: ['OrphanUpdate'],
+      })
+    ).rejects.toBeDefined();
+  } finally {
+    offUpdate();
+  }
+  expect(await alice.rpc.tags.list({ wid })).toEqual([]);
 });

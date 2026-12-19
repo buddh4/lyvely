@@ -63,7 +63,7 @@ export async function registerUser(
   const verifyEmail = platform.config.auth.verifyEmail && !invitation;
   const passwordHash = await hashPassword(input.password);
 
-  return crudTransaction(db, platform, async (tx, crud) => {
+  return crudTransaction(db, platform, async ({ tx, crud }) => {
     if (await findUserByEmail(tx, input.email)) return fail('email_taken');
 
     const email = input.email.toLowerCase();
@@ -113,7 +113,7 @@ export async function verifyUserEmail(
   const user = await findUserByEmail(db, email);
   if (!user || user.emailVerifiedAt) return fail('invalid_code');
 
-  return crudTransaction(db, platform, async (tx, crud) => {
+  return crudTransaction(db, platform, async ({ tx, crud }) => {
     const result = await consumeOtp(tx, user.id, 'verify-email', code);
     if (!result.ok) return result;
     const verified = await crud.update(
@@ -183,7 +183,7 @@ export async function resetPassword(
   const [uid = '', code = ''] = token.split('.');
   if (!z.uuid().safeParse(uid).success) return fail('invalid_token');
 
-  return crudTransaction(db, platform, async (tx, crud) => {
+  return crudTransaction(db, platform, async ({ tx, crud }) => {
     const result = await consumeOtp(tx, uid, 'reset-password', code);
     if (!result.ok) return fail('invalid_token');
     const updated = await crud.update(

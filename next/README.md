@@ -106,7 +106,7 @@ export const pollsModule = defineModule({
       }),
   },
   setup(platform) {
-    platform.events.on(ContentDeletedEvent, async ({ db, model }) => {
+    platform.events.on(tableEvent(content, 'deleted'), async ({ db, row }) => {
       /* … */
     });
   },

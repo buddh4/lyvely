@@ -24,7 +24,7 @@ export interface EmitOptions {
 export class EventBus {
   private readonly handlers = new Map<string, Handler<any>[]>();
 
-  constructor(private readonly log: Logger) {}
+  constructor(readonly log: Logger) {}
 
   on<TPayload>(event: EventDefinition<TPayload>, handler: Handler<TPayload>): () => void {
     const handlers = this.handlers.get(event.id) ?? [];

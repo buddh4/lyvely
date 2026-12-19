@@ -1,14 +1,18 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { workspaceTimingId } from '@lyvely/calendar-plan/server';
 import {
   addScore,
+  content,
   crudTransaction,
+  fail,
+  ok,
   setContentParts,
-  tableEvent,
   toContentModel,
+  workspaces,
   type ContentRow,
   type Db,
   type LyvelyPlatform,
+  type Result,
   type SessionUser,
   type WorkspaceContext,
   type WorkspaceRow,
@@ -88,24 +92,14 @@ async function saveUserState(
   db: Db,
   platform: LyvelyPlatform,
   key: UserStateKey,
-  changes: Partial<Pick<TaskUserStateRow, 'doneTid' | 'doneAt' | 'timer'>>,
-  existed: boolean
+  changes: Partial<Pick<TaskUserStateRow, 'doneTid' | 'doneAt' | 'timer'>>
 ): Promise<TaskUserState> {
-  const row = await crudTransaction(db, platform, async (tx) => {
-    const [saved] = await tx
-      .insert(taskUserStates)
-      .values({ ...key, ...changes })
-      .onConflictDoUpdate({ target: [taskUserStates.cid, taskUserStates.uid], set: changes })
-      .returning();
-    if (saved) {
-      await platform.events.emit(
-        tableEvent(taskUserStates, existed ? 'updated' : 'created'),
-        { db: tx, row: saved },
-        { sequential: true, throwOnError: true }
-      );
-    }
-    return saved;
-  });
+  const row = await crudTransaction(db, platform, ({ crud }) =>
+    crud.upsert(taskUserStates, {
+      values: { ...key, ...changes },
+      onConflict: { target: [taskUserStates.cid, taskUserStates.uid], set: changes },
+    })
+  );
   return toUserState(key.cid, row);
 }
 
@@ -124,54 +118,71 @@ export async function setTaskDone(
   task: ContentRow,
   date: string,
   done: boolean
-): Promise<{ result: TaskDoneResult; userState?: TaskUserState }> {
-  const { db, workspace, user } = context;
-  const config = task.config as TaskConfig;
-  const key = keyOf(context, task);
-  const current = await findUserState(db, task.id, user.id);
-  const wasDone = !!getTaskDone(toContentModel(task) as TaskModel, toUserState(task.id, current));
-  const tid = done ? taskTimingId(task, date, workspace) : null;
-  const timer =
-    done && current && isTimerStarted(current.timer) ? { timer: stopTimer(current.timer) } : {};
-  let userState: TaskUserState | undefined;
+): Promise<
+  Result<{ result: TaskDoneResult; userState?: TaskUserState }, 'not_found' | 'conflict'>
+> {
+  const { db, platform, workspace, user } = context;
 
-  if (config.userStrategy === UserStrategy.PerUser) {
-    userState = await saveUserState(
-      db,
-      context.platform,
-      key,
-      {
+  return crudTransaction(db, platform, async ({ tx }) => {
+    // Lock and reload the task row so state transitions use the latest committed config/state.
+    const [freshTask] = await tx
+      .select()
+      .from(content)
+      .where(and(eq(content.id, task.id), isNull(content.deletedAt)))
+      .for('update');
+    if (!freshTask) return fail('not_found');
+
+    const config = freshTask.config as TaskConfig;
+    if (config.userStrategy !== (task.config as TaskConfig).userStrategy) return fail('conflict');
+    const key = keyOf(context, freshTask);
+    const tid = done ? taskTimingId(freshTask, date, workspace) : null;
+    const current = await findUserState(tx, freshTask.id, user.id);
+    const wasDone = !!getTaskDone(
+      toContentModel(freshTask) as TaskModel,
+      toUserState(freshTask.id, current)
+    );
+    const timer =
+      done && current && isTimerStarted(current.timer) ? { timer: stopTimer(current.timer) } : {};
+    let userState: TaskUserState | undefined;
+
+    if (config.userStrategy === UserStrategy.PerUser) {
+      userState = await saveUserState(tx, platform, key, {
         doneTid: tid,
         doneAt: done ? new Date() : null,
         ...timer,
-      },
-      !!current
-    );
-  } else {
-    const state = task.state as TaskState;
-    const at = new Date().toISOString();
-    await setContentParts<string, TaskConfig, TaskState>(context, task, {
-      state: { ...state, done: tid ? { tid, uid: user.id, at } : null },
-    });
-    if (timer.timer) {
-      userState = await saveUserState(db, context.platform, key, timer, !!current);
+      });
+    } else {
+      const state = freshTask.state as TaskState;
+      const at = new Date().toISOString();
+      await setContentParts<string, TaskConfig, TaskState>({ ...context, db: tx }, freshTask, {
+        state: { ...state, done: tid ? { tid, uid: user.id, at } : null },
+      });
+      if (timer.timer) {
+        userState = await saveUserState(tx, platform, key, timer);
+      }
     }
-  }
 
-  let score = workspace.score;
-  if (wasDone !== done && config.score) {
-    const points = done ? config.score : -config.score;
-    score = await addScore(db, context.platform, {
-      wid: workspace.id,
-      oid: workspace.oid,
-      uid: user.id,
-      cid: task.id,
-      points,
-      date,
-    });
-  }
+    let score: number;
+    if (wasDone !== done && config.score) {
+      const points = done ? config.score : -config.score;
+      score = await addScore(tx, platform, {
+        wid: workspace.id,
+        oid: workspace.oid,
+        uid: user.id,
+        cid: freshTask.id,
+        points,
+        date,
+      });
+    } else {
+      const [ws] = await tx
+        .select({ score: workspaces.score })
+        .from(workspaces)
+        .where(eq(workspaces.id, workspace.id));
+      score = ws?.score ?? workspace.score;
+    }
 
-  return { result: { done: tid, score }, userState };
+    return ok({ result: { done: tid, score }, userState });
+  });
 }
 
 /** Changes the viewer's timer of a task. */
@@ -181,15 +192,9 @@ export async function changeTaskTimer(
   change: (timer: Timer) => Timer
 ): Promise<TaskUserState> {
   const current = await findUserState(context.db, task.id, context.user.id);
-  return saveUserState(
-    context.db,
-    context.platform,
-    keyOf(context, task),
-    {
-      timer: change(current?.timer ?? emptyTimer()),
-    },
-    !!current
-  );
+  return saveUserState(context.db, context.platform, keyOf(context, task), {
+    timer: change(current?.timer ?? emptyTimer()),
+  });
 }
 
 /** Whether the viewer closed each task, as milestone progress: 1 if closed, 0 if open. */
@@ -216,7 +221,7 @@ export async function deleteUserStates(
   platform: LyvelyPlatform,
   cid: string
 ): Promise<void> {
-  await crudTransaction(db, platform, async (_tx, crud) => {
+  await crudTransaction(db, platform, async ({ crud }) => {
     await crud.delete(taskUserStates, eq(taskUserStates.cid, cid));
   });
 }

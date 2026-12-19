@@ -40,7 +40,7 @@ Keys consist of segments of letters, digits, `-` and `_`, separated by `/`, e.g.
 your module with its id, e.g. `polls/covers/<cid>`, so that they don't collide with the keys of other modules.
 
 Files are not tied to database rows. Delete the files of your module when the data they belong to is deleted, e.g. in
-a handler of `ContentDeletedEvent`.
+an `afterCommit` callback of a `tableEvent(content, 'deleted')` handler.
 
 ### Local Storage
 

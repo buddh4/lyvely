@@ -45,14 +45,14 @@ export async function setAvatar(
   const type = SIGNATURES.find(({ bytes }) => bytes.every((byte, i) => data[i] === byte))?.type;
   if (!type) return fail('invalid_image');
 
-  await platform.storage.put(avatarKey(owner.id), data, { contentType: type });
   const values = { avatarType: type, avatarUpdatedAt: new Date() };
-  await crudTransaction(db, platform, async (_tx, crud) => {
+  await crudTransaction(db, platform, async ({ crud }) => {
     if (owner.kind === 'user') {
       await crud.update(users, owner.id, values);
     } else {
       await crud.update(workspaces, owner.id, values);
     }
+    await platform.storage.put(avatarKey(owner.id), data, { contentType: type });
   });
   return ok({ guid: owner.id, timestamp: values.avatarUpdatedAt.getTime() });
 }

@@ -24,7 +24,7 @@ export async function addScore(
   platform: LyvelyPlatform,
   entry: ScoreEntryInput
 ): Promise<number> {
-  return crudTransaction(db, platform, async (_tx, crud) => {
+  return crudTransaction(db, platform, async ({ crud }) => {
     await crud.insert(scoreEntries, { ...entry, cid: entry.cid ?? null });
     const updated = await crud.update(workspaces, entry.wid, {
       score: sql`${workspaces.score} + ${entry.points}`,

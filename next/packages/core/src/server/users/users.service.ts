@@ -55,7 +55,7 @@ export async function updateAccount(
     calendar?: CalendarPreferences;
   }
 ): Promise<AccountModel | undefined> {
-  const user = await crudTransaction(db, platform, (_tx, crud) =>
+  const user = await crudTransaction(db, platform, ({ crud }) =>
     crud.update(users, uid, {
       displayName: input.displayName,
       description: input.description,
@@ -133,7 +133,7 @@ export async function changeUser(
   >
 > {
   if (uid === actor.id) return fail('self');
-  return crudTransaction(db, platform, async (tx, crud) => {
+  return crudTransaction(db, platform, async ({ tx, crud }) => {
     const [user] = await tx.select().from(users).where(eq(users.id, uid)).for('update');
     if (!user) return fail('not_found');
     if (!hasPermissionRole('global', actor.role, user.role)) return fail('forbidden');

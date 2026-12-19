@@ -1,5 +1,7 @@
 import { CalendarInterval } from '@lyvely/dates';
+import { content, scoreEntries, tableEvent } from '@lyvely/core/server';
 import { UserStrategy } from '@lyvely/core/shared';
+import { dataPoints } from '@lyvely/time-series/server';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { signUp, startTestServer } from './helpers';
 
@@ -132,4 +134,80 @@ it('only lets authors and managers record shared values', async () => {
   });
   expect(dataPoint.value).toBe('hi');
   expect(await bob.rpc.journals.dataPoints({ wid, date: '2026-11-14' })).toHaveLength(1);
+});
+
+it('rolls back habit data point when a score listener fails so retrying awards points', async () => {
+  const alice = await signUp(server.baseUrl, 'habits-rollback-alice');
+  const wid = alice.workspace.id;
+  const habit = await alice.rpc.habits.create({
+    wid,
+    data: { title: 'Squats', score: 2, inputType: 'spinner', max: 5 },
+  });
+
+  const off = server.app.platform.events.on(tableEvent(scoreEntries, 'created'), () => {
+    throw new Error('score listener failed');
+  });
+  try {
+    await expect(
+      alice.rpc.habits.updateDataPoint({ wid, cid: habit.id, date: '2026-11-14', value: 3 })
+    ).rejects.toBeDefined();
+  } finally {
+    off();
+  }
+
+  expect(await alice.rpc.habits.dataPoints({ wid, date: '2026-11-14' })).toEqual([]);
+  expect((await alice.rpc.workspaces.get({ wid })).score).toBe(0);
+
+  await alice.rpc.habits.updateDataPoint({ wid, cid: habit.id, date: '2026-11-14', value: 3 });
+  expect((await alice.rpc.workspaces.get({ wid })).score).toBe(6);
+});
+
+it('awards habit score only once for simultaneous identical updates', async () => {
+  const alice = await signUp(server.baseUrl, 'habits-concurrent-alice');
+  const wid = alice.workspace.id;
+  const habit = await alice.rpc.habits.create({
+    wid,
+    data: { title: 'Plank', score: 2, inputType: 'spinner', max: 5 },
+  });
+
+  await Promise.all([
+    alice.rpc.habits.updateDataPoint({ wid, cid: habit.id, date: '2026-11-14', value: 3 }),
+    alice.rpc.habits.updateDataPoint({ wid, cid: habit.id, date: '2026-11-14', value: 3 }),
+  ]);
+
+  expect((await alice.rpc.workspaces.get({ wid })).score).toBe(6);
+});
+
+it('soft-deletes data points when their content is soft-deleted', async () => {
+  const alice = await signUp(server.baseUrl, 'habits-soft-delete-alice');
+  const wid = alice.workspace.id;
+  const habit = await alice.rpc.habits.create({
+    wid,
+    data: { title: 'Stretch', score: 1, inputType: 'spinner', max: 5 },
+  });
+  const saved = await alice.rpc.habits.updateDataPoint({
+    wid,
+    cid: habit.id,
+    date: '2026-11-14',
+    value: 2,
+  });
+
+  const deletedPointIds: string[] = [];
+  const off = server.app.platform.events.on(tableEvent(dataPoints, 'deleted'), ({ row }) => {
+    deletedPointIds.push(row.id);
+  });
+  try {
+    await alice.rpc.habits.delete({ wid, cid: habit.id });
+  } finally {
+    off();
+  }
+
+  expect(deletedPointIds).toEqual([saved.id]);
+  expect(await alice.rpc.habits.dataPoints({ wid, date: '2026-11-14' })).toEqual([]);
+  const rows = await server.app.db.select().from(dataPoints);
+  const raw = rows.find((r) => r.id === saved.id);
+  const contentRows = await server.app.db.select().from(content);
+  const deletedHabit = contentRows.find((r) => r.id === habit.id);
+  expect(deletedHabit?.deletedAt).toBeInstanceOf(Date);
+  expect(raw?.deletedAt?.getTime()).toBe(deletedHabit?.deletedAt?.getTime());
 });

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { tableEvent, users } from '@lyvely/core/server';
 import { signUp, startTestServer } from './helpers';
 
 let server: Awaited<ReturnType<typeof startTestServer>>;
@@ -50,4 +51,27 @@ it('only accepts images and leaves workspace avatars to those who manage the wor
   await alice.rpc.workspaces.setAvatar({ wid, file: png });
   expect(await bob.rpc.workspaces.get({ wid })).toMatchObject({ avatar: { guid: wid } });
   expect(await fetch(`${server.baseUrl}/avatars/${wid}`).then((r) => r.status)).toBe(200);
+});
+
+it('keeps the existing avatar file untouched when the update transaction rolls back', async () => {
+  const alice = await signUp(server.baseUrl, 'avatar-rollback-alice');
+  const jpeg = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 4, 5, 6])], 'a.jpg', {
+    type: 'image/jpeg',
+  });
+  await alice.rpc.account.setAvatar({ file: jpeg });
+
+  const off = server.app.platform.events.on(tableEvent(users, 'updated'), () => {
+    throw new Error('avatar update rejected');
+  });
+  try {
+    await expect(alice.rpc.account.setAvatar({ file: png })).rejects.toBeDefined();
+  } finally {
+    off();
+  }
+
+  const response = await fetch(`${server.baseUrl}/avatars/${alice.user.id}`);
+  expect(response.headers.get('content-type')).toBe('image/jpeg');
+  expect(new Uint8Array(await response.arrayBuffer()).slice(0, 3)).toEqual(
+    new Uint8Array([0xff, 0xd8, 0xff])
+  );
 });

@@ -25,3 +25,8 @@ export const baseColumns = () => ({
   oid: uuid('oid'),
   ...timestampColumns(),
 });
+
+/** Soft-deletion column; spread into tables that use `crud.softDelete`. */
+export const softDeleteColumns = () => ({
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+});

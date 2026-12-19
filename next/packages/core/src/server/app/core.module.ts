@@ -1,6 +1,6 @@
 import { findMigrations } from '../db/migrations';
 import { tableEvent } from '../db/table-crud';
-import { ContentCreatedEvent } from '../content/content.events';
+import { content } from '../content/content.tables';
 import { findContent, removeGroupFromContent } from '../content/content.service';
 import { memberGroups } from '../workspaces/workspaces.tables';
 import { notify } from '../notifications/notifications.service';
@@ -26,21 +26,23 @@ export const coreModule = defineModule({
       removeGroupFromContent(db, row)
     );
 
-    // Tells authors about replies by others.
-    platform.events.on(ContentCreatedEvent, async ({ db, model, actor }) => {
-      if (!model.meta.parentId) return;
-      const parent = await findContent(db, model.wid, model.meta.parentId);
-      if (!parent) return;
-      await notify(db, platform.live, {
-        uids: [parent.createdBy],
-        type: 'content.replied',
-        params: {
-          author: actor.displayName,
-          text: (model.content.title || model.content.text || '').slice(0, 100),
-        },
-        route: { path: `/stream/${parent.id}`, wid: model.wid },
-        wid: model.wid,
-        actorId: actor.id,
+    // Tells authors about replies by others, after the reply commits.
+    platform.events.on(tableEvent(content, 'created'), ({ row, actor, afterCommit }) => {
+      if (!row.parentId || !actor) return;
+      afterCommit(async (db) => {
+        const parent = await findContent(db, row.wid, row.parentId!);
+        if (!parent) return;
+        await notify(db, platform.live, {
+          uids: [parent.createdBy],
+          type: 'content.replied',
+          params: {
+            author: actor.displayName,
+            text: (row.title || row.text || '').slice(0, 100),
+          },
+          route: { path: `/stream/${parent.id}`, wid: row.wid },
+          wid: row.wid,
+          actorId: actor.id,
+        });
       });
     });
   },

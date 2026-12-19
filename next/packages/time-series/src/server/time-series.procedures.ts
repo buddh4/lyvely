@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   contentProcedure,
   ContentWritePolicy,
+  crudTransaction,
   publicProcedure,
   requireFeature,
   requireWorkspace,
@@ -96,20 +97,25 @@ export function timeSeriesProcedures(
   ) {
     await assertCanRecord(context);
     const { workspace, content, user } = context;
-    const change = unwrapOrThrow(
-      await upsertDataPoint(context.db, context.platform, {
-        workspace,
-        content,
-        uid: user.id,
-        date,
-        value,
-      }),
-      {
-        invalid_value: { code: 'BAD_REQUEST', message: 'Invalid value' },
-      }
-    );
-    publish(context, change.dataPoint);
-    await options.onChange?.(context, change);
+    const change = await crudTransaction(context.db, context.platform, async ({ tx }) => {
+      const saved = unwrapOrThrow(
+        await upsertDataPoint(tx, context.platform, {
+          workspace,
+          content,
+          uid: user.id,
+          date,
+          value,
+        }),
+        {
+          invalid_value: { code: 'BAD_REQUEST', message: 'Invalid value' },
+          not_found: { code: 'NOT_FOUND', message: 'Content not found' },
+          conflict: { code: 'CONFLICT', message: 'Content configuration changed; please retry' },
+        }
+      );
+      await options.onChange?.({ ...context, db: tx, content: saved.content }, saved);
+      return saved;
+    });
+    publish({ ...context, content: change.content }, change.dataPoint);
     return change.dataPoint;
   }
 
